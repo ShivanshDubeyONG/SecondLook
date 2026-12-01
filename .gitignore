@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+node_modules/
+.vite/
+dist-ssr/
+
+# Artifacts & Data
+artifacts/
+*.parquet
+*.joblib
+*.jsonl
+
+# Environment & IDE
+.env
+.env.local
+.DS_Store
+.vscode/
+.idea/
