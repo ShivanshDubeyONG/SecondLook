@@ -7,21 +7,62 @@ venv/
 *.egg-info/
 dist/
 build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+htmlcov/
 
 # Node / Frontend
 node_modules/
 .vite/
 dist-ssr/
+*.tsbuildinfo
 
-# Artifacts & Data
+# Model weights & caches (downloaded or generated, never committed)
+models/
+hf_cache/
+.cache/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.gguf
+*.onnx
+
+# Generated data & experiment outputs
+data/raw/
+data/processed/
+data/cache/
 artifacts/
+runs/
+outputs/
 *.parquet
 *.joblib
-*.jsonl
+*.duckdb
+*.duckdb.wal
 
-# Environment & IDE
+# Intentionally committed small fixtures (re-include)
+!tests/fixtures/
+!tests/fixtures/**
+
+# Secrets & environment
 .env
-.env.local
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials*.json
+.netrc
+
+# IDE / OS
 .DS_Store
+Thumbs.db
 .vscode/
 .idea/
