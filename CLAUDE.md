@@ -42,6 +42,7 @@ Out of scope unless the user explicitly changes it: RAG, vector databases, retri
 
 - Never commit secrets, credentials, `.env` files, datasets, model weights, caches or generated artifacts. Check `git status` before proposing a commit.
 - Small hand-written fixtures under `tests/fixtures/` may be committed.
+- Commits must be authored only by the repository owner. Never add `Co-authored-by`, `Generated-by`, Claude or AI attribution trailers to commit messages or pull request descriptions.
 
 ## Actions that need explicit approval
 

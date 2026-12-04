@@ -1,6 +1,6 @@
 # Architecture
 
-> **Provisional.** This document defines conceptual boundaries only. It will be revised after the feasibility spike measures memory, latency and output quality on the target machine. It does not prescribe a folder layout.
+> **Provisional.** This document defines conceptual boundaries only. §6 was revised on 2026-12-05 with memory and latency measured in the feasibility spikes on the target machine. Output quality has not yet been evaluated. It does not prescribe a folder layout.
 
 ## 1. Principles
 
@@ -66,17 +66,22 @@ Offline (per dataset partition):
 - **Reject incompatible caches:** a cache entry whose run identity or schema version does not match the requested configuration is rejected with an explicit error. It is never reused silently.
 - Caches and generated artifacts are local and git-ignored.
 
-## 6. GPU memory strategy (8 GB VRAM)
+## 6. GPU and memory strategy (8 GB VRAM)
 
-- Sequential model loading is one candidate strategy: run generation for a batch of questions, release the language model, then load the NLI model for comparison. Offline runs can stage work this way; live mode may need both models resident or a swap.
-- Rough sizing: a 1.5B-parameter model in 16-bit precision needs about 3 GB for weights alone, before activations and KV cache. The NLI model's footprint depends on which model is chosen.
-- The feasibility spike must measure real peak VRAM and latency before this strategy is fixed.
+Measured in the feasibility spikes (`experiments/README.md`, `DECISIONS.md` D12–D15). These are feasibility measurements, not final benchmarks.
+
+- **Both models may stay resident.** Qwen2.5-1.5B-Instruct (bf16) and `cross-encoder/nli-deberta-v3-small` (fp32) together reserved about 3.7 GiB on `cuda:0`. No load/unload swapping is needed for live or offline runs.
+- **Directed NLI pairs are evaluated as one batch.** The 30 directed pairs for six answers ran in about 43 ms as one batch. Batched and one-at-a-time probabilities matched to within 4e-6.
+- **Raw logits are kept only as long as needed.** Generation requests `output_logits` and holds the raw per-step logits only until the derived token statistics (probability, log probability, surprisal, entropy, top-k next-token alternatives) are computed, then releases them.
+- **Full-vocabulary tensors are not cached.** The cache stores only derived per-token statistics and the top-k alternatives.
+- **System RAM needs monitoring.** System RAM, not VRAM, was the tighter resource: about 2.1–2.5 GB stayed available during the spikes. Long runs should record process and system RAM.
 
 ## 7. Unresolved decisions
 
-- Primary decoding (deterministic or not), exact generation parameters, and whether token statistics use raw logits or processed logits.
-- NLI model choice, input template, entailment decision rule (label argmax vs probability threshold) and clustering algorithm version.
+- Primary decoding (deterministic or not) and exact generation parameters.
+- Final entropy and vocabulary policy for token statistics (`DECISIONS.md` D14).
+- Final NLI model choice (`DECISIONS.md` D15 names only the initial candidate), input template and entailment decision rule (label argmax vs probability threshold).
+- Clustering algorithm and entailment threshold. Neither has been validated (`DECISIONS.md` D17).
 - State thresholds and the method for selecting them.
 - Exact storage formats and schema (README candidates: DuckDB, Parquet, JSON/JSONL).
 - Deployment target for the public demo.
-- Whether live mode keeps both models loaded or swaps them.
