@@ -1,0 +1,70 @@
+# Feasibility experiments
+
+Throwaway measurement scripts used to check that the planned pipeline fits the target laptop. They are not production code. The engine will be written separately and must not import from this folder.
+
+**These are feasibility measurements, not final benchmarks.** Each number below comes from a small number of runs on one machine in one system state. Timings varied by 10–20% between runs of the same configuration.
+
+## Scripts
+
+| Script | Purpose |
+|---|---|
+| `generation_spike.py` | Loads Qwen offline. Measures load time, RAM/VRAM and greedy generation speed, plus a batched five-sample run. Checks that per-step raw logits and processed scores can be recovered, and measures probability mass on model-vocabulary IDs with no tokenizer entry. |
+| `generation_perf_probe.py` | Compares single-sequence generation speed with no returned tensors, `output_scores`, `output_logits` and both. Every run is forced to exactly 64 tokens, and the mode order is interleaved. Also times a five-sequence batch. |
+| `nli_spike.py` | Runs question-aware, bidirectional NLI on hand-written answer pairs and on six answers to one question (30 directed pairs). Measures latency, RAM and VRAM for the NLI model alone, then with Qwen resident on the same GPU. The hand-written cases are a smoke test only and do not establish accuracy. |
+
+All three scripts load with `trust_remote_code=False`, `use_kernels=False` and `USE_HUB_KERNELS=NO`, pinned to a revision, with `local_files_only=True` and the Hub set to offline mode. They never download anything. Model files go in the git-ignored `hf_cache/` folder in the repository.
+
+## Tested models
+
+| Model | Revision | dtype |
+|---|---|---|
+| `Qwen/Qwen2.5-1.5B-Instruct` | `989aa7980e4cf806f80c7fef2b1adb7bc71aa306` | bfloat16 |
+| `cross-encoder/nli-deberta-v3-small` | `fa2804872c3b4bd748f38c0185cc85775361e735` | float32 (stored dtype) |
+
+The NLI label order is read from the checkpoint's config at runtime: `{0: contradiction, 1: entailment, 2: neutral}`.
+
+## Tested environment
+
+- **Hardware:** NVIDIA RTX 4060 Laptop GPU, 8 GB VRAM, driver 610.91. Windows 11.
+- **Python:** 3.11.9 in the project `.venv`.
+- **Packages:** torch 2.15.0+cu132, transformers 5.26.0, accelerate 1.16.0, safetensors 0.8.0, tokenizers 0.23.3, huggingface_hub 2.6.0, psutil 7.2.2, numpy 2.4.6.
+
+## Measured results (approximate)
+
+| Measurement | Result |
+|---|---|
+| Qwen load time | About 6–14 s, depending on cache and system state |
+| Single-sequence generation (greedy, batch size 1) | About 9.5–10 tokens/s (about 100–105 ms per token) |
+| Collecting raw logits or processed scores | No material slowdown: within run-to-run noise |
+| Five batched 64-token sequences | About 5–6 s |
+| Qwen VRAM | About 3.0 GiB |
+| NLI, 30 directed pairs in one batch | About 43 ms |
+| Qwen and NLI resident together | About 3.7 GiB reserved VRAM |
+
+- **System RAM was the tighter resource.** About 2.1–2.5 GB of system RAM was available during the runs, while VRAM stayed well below 8 GB.
+- **The 9.5–10 tokens/s rate is not a hardware ceiling.** A five-sequence batch took less time per decoding step than a single sequence did. That points to per-step overhead, which has not been diagnosed or optimised.
+
+## Not committed
+
+Generated artifacts (`artifacts/`) and model caches (`hf_cache/`) are intentionally not committed and are ignored by `.gitignore`. Each script writes its full results as JSON to `artifacts/feasibility/`, or prints them to the console.
+
+## Reproduction
+
+Run all commands from the repository root in PowerShell.
+
+**1. Download the pinned model files once (needs network access):**
+
+```powershell
+$env:HF_HOME = "$PWD\hf_cache"; $env:HF_HUB_DISABLE_XET = "1"
+.venv\Scripts\python.exe -c "from huggingface_hub import snapshot_download as d; d('Qwen/Qwen2.5-1.5B-Instruct', revision='989aa7980e4cf806f80c7fef2b1adb7bc71aa306', allow_patterns=['*.json','*.safetensors','merges.txt']); d('cross-encoder/nli-deberta-v3-small', revision='fa2804872c3b4bd748f38c0185cc85775361e735', allow_patterns=['*.json','model.safetensors','spm.model'])"
+```
+
+**2. Run the scripts (fully offline):**
+
+```powershell
+.venv\Scripts\python.exe experiments\generation_spike.py
+.venv\Scripts\python.exe experiments\generation_perf_probe.py
+.venv\Scripts\python.exe experiments\nli_spike.py
+```
+
+Each script accepts `--help`, which prints its description without loading any model.
