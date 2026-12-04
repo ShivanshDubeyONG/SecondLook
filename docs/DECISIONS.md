@@ -71,3 +71,43 @@ This log was first written on 2026-12-05. Entries marked "established before imp
 - **Decision:** An incorrect answer is the positive class. `ambiguous` judge labels are excluded from the primary binary metrics and counted separately. The science OOD dataset and containment matching remain Open.
 - **Reason:** The system estimates the risk of an incorrect answer. Forcing ambiguous cases into a binary label would distort the metrics.
 - **Consequence:** Every evaluation set reports its ambiguous count next to its metrics (`EXPERIMENT_CONTRACT.md` §3, §8).
+
+### D12 — Qwen generation is feasible at a measured ~9.5–10 tokens/s (2026-12-05)
+
+- **Decision:** Keep `Qwen/Qwen2.5-1.5B-Instruct` (revision `989aa7980e4cf806f80c7fef2b1adb7bc71aa306`, bf16, `cuda:0`) as the generation model. Record about 9.5–10 tokens/s (about 100–105 ms per token) as the honest measured single-sequence speed.
+- **Reason:** In the feasibility spikes (`experiments/README.md`), the model loaded offline in about 6–14 s, used about 3.0 GiB VRAM, generated at 9.5–10 tokens/s with batch size 1, and produced five batched 64-token sequences in about 5–6 s. These are feasibility measurements from a few runs, not final benchmarks. A five-sequence batch took less time per step than a single sequence, so the single-sequence rate reflects undiagnosed per-step overhead, not a hardware limit.
+- **Consequence:** Latency estimates and the live demo use the measured speed, not a theoretical one. Speed optimisation is deferred and needs its own measurement and entry.
+
+### D13 — Raw logits are the minimum required generation output (2026-12-05)
+
+- **Decision:** Token statistics are computed from raw logits (`output_logits=True`). `output_scores` is not required.
+- **Reason:** `output_scores` returns logits after the generation processors have changed them. For example, `min_new_tokens` suppresses EOS in the processed scores. Requesting scores, logits or both caused no material slowdown: the medians stayed within run-to-run noise.
+- **Consequence:** Resolves the "raw vs processed logits" item left provisional in D8 and `PRODUCT_SPEC.md` §4. Raw logits are held only until derived statistics are computed, and full-vocabulary tensors are not cached (`ARCHITECTURE.md` §6).
+
+### D14 — Full model-vocabulary entropy is the likely definition; final policy pending (2026-12-05)
+
+- **Decision:** Entropy over the full model vocabulary (151,936 logits) remains the likely definition. The final policy is not fixed.
+- **Reason:** The model vocabulary has 271 more IDs than the tokenizer (151,665–151,935). In the generation spike, those extra IDs carried about 1e-10 of the probability mass, and entropy with or without them matched at float32 precision. That was checked on one prompt only.
+- **Consequence:** The final entropy and vocabulary policy awaits checks on broader prompts and sampled answers. Whatever policy is chosen is recorded in the run configuration.
+
+### D15 — Initial NLI candidate: `cross-encoder/nli-deberta-v3-small` (2026-12-05)
+
+- **Decision:** `cross-encoder/nli-deberta-v3-small` (revision `fa2804872c3b4bd748f38c0185cc85775361e735`, fp32) is the initial NLI candidate. It is not a final choice.
+- **Reason:** It loads offline with Transformers alone (no extra packages and no remote code). Its label order is read from its config (`{0: contradiction, 1: entailment, 2: neutral}`). With Qwen resident, both models reserved about 3.7 GiB of VRAM, and a batch of 30 directed pairs took about 43 ms.
+- **Consequence:** Input format for the spikes: `Question: <question>\nAnswer: <answer>`. Directed pairs are scored as one batch. Changing the NLI model is a new entry and invalidates cached NLI results.
+
+### D16 — The NLI smoke test showed asymmetric behaviour (2026-12-05)
+
+- **Decision:** Record the known failure modes from the 14 hand-written cases. These cases do not measure accuracy.
+- **Reason:** These directions were judged neutral rather than entailment:
+  - shorter names to the full name ("Armstrong" → "Neil Armstrong"; "Da Vinci" → "Leonardo da Vinci");
+  - partial or less specific answers to fuller ones ("Spain" → "Spain and Portugal"; "1989" → "November 9, 1989").
+
+  The reverse directions were mostly entailment. "Spain and Portugal" → "Spain" was the exception (neutral, entailment 0.23). Unrelated answers gave contradiction in one direction and neutral in the other ("Leonardo da Vinci" ↔ "The speed of light"), and "Photosynthesis" → "Paris" was contradiction at only 0.67.
+- **Consequence:** Under strict bidirectional entailment, a short or partial form of the same answer would be split into its own cluster. The contradiction probability is not stable across directions. Both points must be addressed and evaluated before any clustering rule is adopted.
+
+### D17 — No entailment threshold or clustering rule validated yet (2026-12-05)
+
+- **Decision:** No entailment threshold, decision rule or clustering algorithm has been selected or validated.
+- **Reason:** The only NLI evidence so far is a hand-written smoke test (D16), which cannot establish accuracy or support choosing a threshold.
+- **Consequence:** These stay Open (`EXPERIMENT_CONTRACT.md` §4). Any choice is made on training/calibration data only, with sensitivity reported across a threshold grid declared in advance, and is recorded as a new entry.
