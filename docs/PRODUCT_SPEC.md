@@ -1,0 +1,112 @@
+# Product Specification
+
+Status: specification only. Nothing described here is implemented yet.
+
+## 1. Claim
+
+SecondLook shows how uncertain a local language model is about a short answer, and estimates how likely that answer is to be wrong based on held-out evaluation. It is **a confidence signal, not a truth detector**.
+
+It does not detect hallucinations, check facts, verify truth or guarantee correctness. A model that is consistently and confidently wrong can receive a low-risk result.
+
+## 2. User workflow
+
+1. The user enters a short factual question.
+2. The system generates one **primary answer** with a local open-weight model.
+3. The system generates **five sampled answers** to the same question under controlled sampling settings.
+4. The UI shows:
+   - the primary answer, with token-level uncertainty highlighting;
+   - the five samples, grouped into meaning clusters;
+   - an answer-level state (Consistent / Uncertain / Can't tell) with the calibrated risk and the signals behind it;
+   - a permanent limitations notice.
+5. The user decides whether the answer is worth verifying elsewhere. SecondLook does not do that verification.
+
+## 3. Local answer generation
+
+- Runs locally on open weights. Initial candidate model: `Qwen2.5-1.5B-Instruct` (see `DECISIONS.md`).
+- Targets short answers (an entity, number, date or short phrase), not long-form text.
+- The five samples use stochastic sampling with fixed, recorded settings and seeds.
+- **Provisional until the feasibility spike:** deterministic decoding for the primary answer, and the exact primary generation parameters.
+- The prompt template, decoding parameters, seeds and model revision are part of the run configuration.
+
+## 4. Token-level uncertainty
+
+For each generated token of the primary answer (prompt tokens and special tokens excluded), record:
+
+| Field | Definition |
+|---|---|
+| token text | decoded text of the selected token |
+| probability | p(selected token) from the model's next-token distribution |
+| log probability | ln p(selected token) |
+| surprisal | −ln p(selected token), in nats |
+| entropy | Shannon entropy of the **full** next-token distribution over the vocabulary, in nats |
+| next-token alternatives | top-k tokens with their probabilities at that position (k from config) |
+| character offsets | start/end offsets of the token in the final answer string, for highlighting |
+
+**Provisional until the feasibility spike:** whether these statistics use the raw logits or the logits after the generation processors (temperature, top-k/top-p and similar).
+
+**Invariant:** the selected-token probability and the entropy must have one mathematically explicit definition: which logits, which softmax, which vocabulary, which log base. That same definition is used in generation, caching and evaluation, and it is recorded in the run configuration.
+
+Token values describe the model's next-token distribution only. They are **not** correctness probabilities for the token, phrase or sentence. Any token or sentence colouring in the UI is labelled exactly:
+
+> "Local uncertainty indicator—not a calibrated sentence correctness probability."
+
+## 5. Semantic disagreement (five samples)
+
+- The five sampled answers are compared pairwise with a natural-language-inference (NLI) model.
+- Comparisons are **question-aware**: each answer is placed in the context of the question before the NLI model compares it, so short answers such as "Paris" are judged as answers to that question.
+- Two answers are treated as equivalent only if entailment holds **in both directions**.
+- Answers are grouped into clusters by a deterministic procedure: fixed input order and fixed tie-breaking, so the same inputs always give the same clusters.
+- Clusters show that answers agree in meaning. They say nothing about whether those answers are correct.
+
+The full clustering contract, including stored NLI pairs, threshold sensitivity, known failure cases and the entropy definition, is in `EXPERIMENT_CONTRACT.md` §4. The NLI model and the entailment decision rule are still Open.
+
+## 6. Answer-level calibrated risk
+
+- Features from token uncertainty and semantic disagreement are combined by a model fitted on the training partition and calibrated on a separate calibration partition (`EXPERIMENT_CONTRACT.md`).
+- The output is the **estimated probability that the primary answer is incorrect**, as measured on held-out data from the evaluation distribution (TriviaQA).
+- The calibration holds only roughly, and only for questions like those in the evaluation data. The UI must say that it can degrade on other kinds of questions.
+
+## 7. Answer states
+
+| State | Meaning |
+|---|---|
+| **Consistent** | Low calibrated risk and high sample agreement. Still not a guarantee of correctness. |
+| **Uncertain** | High calibrated risk or strong sample disagreement. Worth verifying. |
+| **Can't tell** | Risk in the ambiguous middle range, malformed/empty/too-short output, or a failure in generation, NLI or feature extraction. |
+
+- State thresholds are selected on the calibration partition, never on the test partition (`EXPERIMENT_CONTRACT.md` §6). Their values are Open.
+- Any pipeline failure maps to **Can't tell**, never to Consistent.
+
+## 8. Frontend views
+
+1. **Ask view** — question input, primary answer, state badge, calibrated risk and the limitations notice.
+2. **Token view** — the primary answer with each token highlighted by a selectable measure (surprisal or entropy). Hover or keyboard focus shows that token's probability, entropy and next-token alternatives. The colouring carries the label from §4. Colour is never the only way information is shown.
+3. **Samples view** — the five sampled answers grouped by cluster, with cluster sizes, and whether the primary answer falls in the largest cluster.
+4. **Evaluation view** — reliability diagrams, selective-accuracy curves and metric tables with confidence intervals, loaded only from real evaluation outputs.
+5. **Failure view** — documented real failure cases (for example confident mistakes, NLI clustering errors, tokenization artifacts), loaded from real runs.
+
+## 9. Public demo strategy
+
+- **Primary mode: replay.** The demo mainly plays back pre-computed results from real model runs. It labels the model, the configuration and the fact that results are pre-computed.
+- **Optional: slower live analysis.** Where hardware allows, the demo may also run the full pipeline on a new question. It is labelled as live and slower.
+- No synthetic or hard-coded results are ever presented as evaluation evidence.
+- Replay examples are chosen by a documented rule and must include failures and confident mistakes, not only successes.
+- The deployment target is Open.
+
+## 10. Visible limitations (shown in the UI)
+
+- Measures model uncertainty, not factual truth.
+- Confident, consistent answers can be wrong.
+- Calibration was measured on a specific dataset and model, and can degrade on other kinds of questions.
+- Token colouring is a local uncertainty indicator, not a calibrated correctness probability.
+- The model may have seen evaluation questions during pretraining (see `EXPERIMENT_CONTRACT.md`).
+
+## 11. Non-goals
+
+- Hallucination detection, fact-checking or truth verification.
+- Retrieval-augmented generation, vector databases or retrieval benchmarking.
+- Fine-tuning the language or NLI model.
+- Agents or tool-using workflows.
+- Long-form or multi-turn chat answers.
+- Sentence-level calibrated correctness scores.
+- Product features unrelated to uncertainty display and evaluation.
