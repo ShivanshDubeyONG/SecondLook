@@ -1,0 +1,118 @@
+{
+  "configuration": "unfiltered.nocontext",
+  "dataset_name": "TriviaQA",
+  "inspection_script_version": "inspect_triviaqa_v1",
+  "manifest_schema_version": "secondlook.dataset_manifest.v1",
+  "matching_rule_version": "nfkc_casefold_unicode_punctuation_articles_v1",
+  "question_dedup_normalization_version": "nfkc_casefold_whitespace_v1",
+  "retrieved_at_utc": "2026-12-05T20:46:17Z",
+  "source_homepage": "https://nlp.cs.washington.edu/triviaqa/",
+  "source_repository": "mandarjoshi/trivia_qa",
+  "source_repository_type": "dataset",
+  "source_revision": "0f7faf33a3908546c6fd5b73a660e0f8ff173c2f",
+  "splits": [
+    {
+      "local_path": "data/raw/triviaqa/0f7faf33a3908546c6fd5b73a660e0f8ff173c2f/unfiltered.nocontext/train-00000-of-00001.parquet",
+      "row_count": 87622,
+      "schema": [
+        {
+          "name": "question",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "question_id",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "question_source",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "entity_pages",
+          "type": "STRUCT(doc_source VARCHAR[], filename VARCHAR[], title VARCHAR[], wiki_context VARCHAR[])"
+        },
+        {
+          "name": "search_results",
+          "type": "STRUCT(description VARCHAR[], filename VARCHAR[], rank INTEGER[], title VARCHAR[], url VARCHAR[], search_context VARCHAR[])"
+        },
+        {
+          "name": "answer",
+          "type": "STRUCT(aliases VARCHAR[], normalized_aliases VARCHAR[], matched_wiki_entity_name VARCHAR, normalized_matched_wiki_entity_name VARCHAR, normalized_value VARCHAR, \"type\" VARCHAR, \"value\" VARCHAR)"
+        }
+      ],
+      "sha256": "0a7253ec32dbf5b6fb07d71ce344d028e38f9cf86a27082033ce8957f5709100",
+      "size_bytes": 33210864,
+      "split": "train",
+      "url": "https://huggingface.co/datasets/mandarjoshi/trivia_qa/resolve/0f7faf33a3908546c6fd5b73a660e0f8ff173c2f/unfiltered.nocontext/train-00000-of-00001.parquet"
+    },
+    {
+      "local_path": "data/raw/triviaqa/0f7faf33a3908546c6fd5b73a660e0f8ff173c2f/unfiltered.nocontext/validation-00000-of-00001.parquet",
+      "row_count": 11313,
+      "schema": [
+        {
+          "name": "question",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "question_id",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "question_source",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "entity_pages",
+          "type": "STRUCT(doc_source VARCHAR[], filename VARCHAR[], title VARCHAR[], wiki_context VARCHAR[])"
+        },
+        {
+          "name": "search_results",
+          "type": "STRUCT(description VARCHAR[], filename VARCHAR[], rank INTEGER[], title VARCHAR[], url VARCHAR[], search_context VARCHAR[])"
+        },
+        {
+          "name": "answer",
+          "type": "STRUCT(aliases VARCHAR[], normalized_aliases VARCHAR[], matched_wiki_entity_name VARCHAR, normalized_matched_wiki_entity_name VARCHAR, normalized_value VARCHAR, \"type\" VARCHAR, \"value\" VARCHAR)"
+        }
+      ],
+      "sha256": "58925ac87e2e2031154899e9c1226f15d81e1675237da1a308e234b77b7bdcaf",
+      "size_bytes": 4390956,
+      "split": "validation",
+      "url": "https://huggingface.co/datasets/mandarjoshi/trivia_qa/resolve/0f7faf33a3908546c6fd5b73a660e0f8ff173c2f/unfiltered.nocontext/validation-00000-of-00001.parquet"
+    },
+    {
+      "local_path": "data/raw/triviaqa/0f7faf33a3908546c6fd5b73a660e0f8ff173c2f/unfiltered.nocontext/test-00000-of-00001.parquet",
+      "row_count": 10832,
+      "schema": [
+        {
+          "name": "question",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "question_id",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "question_source",
+          "type": "VARCHAR"
+        },
+        {
+          "name": "entity_pages",
+          "type": "STRUCT(doc_source VARCHAR[], filename VARCHAR[], title VARCHAR[], wiki_context VARCHAR[])"
+        },
+        {
+          "name": "search_results",
+          "type": "STRUCT(description VARCHAR[], filename VARCHAR[], rank INTEGER[], title VARCHAR[], url VARCHAR[], search_context VARCHAR[])"
+        },
+        {
+          "name": "answer",
+          "type": "STRUCT(aliases VARCHAR[], normalized_aliases VARCHAR[], matched_wiki_entity_name VARCHAR, normalized_matched_wiki_entity_name VARCHAR, normalized_value VARCHAR, \"type\" VARCHAR, \"value\" VARCHAR)"
+        }
+      ],
+      "sha256": "0d33d414c43dba22c6dced6c8508f72e7e90f2931f072c1c61f1957a51292569",
+      "size_bytes": 762213,
+      "split": "test",
+      "url": "https://huggingface.co/datasets/mandarjoshi/trivia_qa/resolve/0f7faf33a3908546c6fd5b73a660e0f8ff173c2f/unfiltered.nocontext/test-00000-of-00001.parquet"
+    }
+  ],
+  "usage_note": "Used locally for research and evaluation only. Raw files are git-ignored and are not committed or redistributed; this repository tracks only hashes, schema and aggregate statistics. The Hugging Face dataset card lists the license as 'unknown', and the questions and answers come from third-party trivia websites, so copyright status is uncertain: do not republish questions or answers without checking the source terms."
+}

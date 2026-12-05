@@ -13,7 +13,8 @@ This document fixes how SecondLook is evaluated **before** any results are seen.
 | Out-of-distribution | a short-answer science QA set with references that can be matched deterministically | evaluation only |
 
 - OOD sets are never used to fit, calibrate or tune anything. They are evaluated with the model and calibration fitted on TriviaQA.
-- **Open:** TriviaQA configuration (for example `rc.nocontext` or `unfiltered.nocontext`); which science dataset to use and how it is converted to short answers; TruthfulQA matching strategy (§3).
+- TriviaQA source: `unfiltered.nocontext` from Hugging Face `mandarjoshi/trivia_qa` at a pinned commit (`DECISIONS.md` D30). Raw files are local and git-ignored.
+- **Open:** which science dataset to use and how it is converted to short answers; TruthfulQA matching strategy (§3).
 - Dataset identifiers, revisions and checksums are recorded with every run.
 
 ## 2. Partitions
@@ -23,7 +24,7 @@ This document fixes how SecondLook is evaluated **before** any results are seen.
   - **calibration**: fit Platt scaling and choose state thresholds;
   - **test**: untouched until final evaluation.
 - **Invariant:** no question appears in more than one of the training, calibration and test partitions.
-- **Open:** exact partition construction (which TriviaQA splits feed which partition) and sizes. This is decided only after the dataset and its configuration have been inspected.
+- **Open:** exact partition construction (which TriviaQA splits feed which partition) and sizes. Inspection (`DECISIONS.md` D30) found that the source test split has no answers, so it cannot serve as a labelled partition.
 - A partition manifest (IDs and content hashes) is written once and versioned with the run configuration.
 - A check confirms there are no exact duplicates of the normalized question text across partitions.
 - The test partition is evaluated only after the feature set, model, calibration, thresholds and analysis plan are frozen. Any later re-run on test must be reported as such.

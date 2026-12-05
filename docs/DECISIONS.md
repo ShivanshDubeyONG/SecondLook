@@ -280,3 +280,25 @@ Answer: <answer>`; for A→B the premise is A's text and the hypothesis is B's. 
   - A title made only of articles, such as "The The", normalizes to an empty string and cannot be used as an alias.
 
   No special cases are added. Any change is a new rule version and a new entry. The label audit (§9) must check how often these collisions affect real labels.
+
+### D30 — TriviaQA source: `unfiltered.nocontext`, pinned and local-only (2026-12-06)
+
+- **Decision:** The primary dataset is TriviaQA `unfiltered.nocontext` from Hugging Face `mandarjoshi/trivia_qa` at commit `0f7faf33a3908546c6fd5b73a660e0f8ff173c2f`. SecondLook answers open-domain questions without evidence passages, and the TriviaQA authors describe the unfiltered data as the open-domain version; the `nocontext` conversion keeps the question and answer metadata only.
+  - Exactly three files were downloaded (38,364,033 bytes in total), through revision-pinned URLs, never `main`. Each was checked against its size and Hugging Face LFS SHA-256.
+    - `train-00000-of-00001.parquet`: 33,210,864 bytes, `0a7253ec32dbf5b6fb07d71ce344d028e38f9cf86a27082033ce8957f5709100`;
+    - `validation-00000-of-00001.parquet`: 4,390,956 bytes, `58925ac87e2e2031154899e9c1226f15d81e1675237da1a308e234b77b7bdcaf`;
+    - `test-00000-of-00001.parquet`: 762,213 bytes, `0d33d414c43dba22c6dced6c8508f72e7e90f2931f072c1c61f1957a51292569`.
+  - `experiments/inspect_triviaqa.py` pins, downloads and inspects them. The tracked manifest `data/manifests/triviaqa_unfiltered_nocontext.json` records the revision, URLs, sizes, hashes, row counts, column types and retrieval time.
+- **Raw data policy:** Raw files stay in the git-ignored `data/raw/triviaqa/<revision>/unfiltered.nocontext/`. The full inspection report, including a ten-record sample per split, stays in the git-ignored `artifacts/dataset_inspection/`. The repository tracks only hashes, schema and aggregate statistics; it does not redistribute questions or aliases.
+- **Copyright caution:** The dataset card lists the license as `unknown`, and the questions come from third-party trivia websites. TriviaQA is used locally for research and evaluation only. Questions and answers must not be republished, including in the demo, without checking the source terms.
+- **Original aliases are authoritative:** `answer.aliases` are the correctness references for `secondlook.matching` (D29). The provided `answer.normalized_aliases` are a diagnostic only and never replace the originals.
+- **Question deduplication is separate:** question keys use `nfkc_casefold_whitespace_v1` (NFKC, casefold, whitespace collapse; punctuation and articles kept). The answer normalizer (D29) is not used for questions.
+- **Inspection findings** (from `inspect_triviaqa_v1`; aggregates only):
+  - Rows: train 87,622; validation 11,313; test 10,832. Question IDs are present and unique in every split. No split has blank questions or duplicate questions, exactly or after conservative normalization.
+  - No ID, exact question text or conservatively normalized question text is shared between any two splits.
+  - The `entity_pages` and `search_results` columns exist, but no row in any split holds any value in them. The only field outside the question and answer is `question_source`.
+  - **The test split has no answers:** every test record has an empty alias list and an empty answer type. It cannot be labelled locally.
+  - Train and validation: every record has at least one alias (median 8; maximum 438 in train, 230 in validation). The answer types are WikipediaEntity, FreeForm, Numerical and Range.
+  - **Records the exact matcher rejects:** 281 train aliases and 10 validation aliases normalize to an empty string under D29. Examples are punctuation-only variants such as "@" or "?" and alias pairs such as "A'a". Because the matcher rejects a record when any alias is invalid, 55 train and 4 validation records would currently be rejected, although each still has other usable aliases.
+  - Our normalized alias set equals the provided one for 96.0% of train records (84,087 of 87,622) and 96.1% of validation records (10,869 of 11,313). The differences come from dashes, `ß`, symbols such as `+` and `$`, and similar characters.
+- **Open:** how to treat records with some rejected aliases (exclude the record, or drop the rejected aliases with a recorded count); which splits feed the training, calibration and test partitions; and the subset sizes. Because the Hugging Face test split carries no answers, the held-out test partition must come from labelled data (validation is the natural candidate). That choice is not made here.

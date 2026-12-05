@@ -11,8 +11,9 @@ Throwaway measurement scripts used to check that the planned pipeline fits the t
 | `generation_spike.py` | Loads Qwen offline. Measures load time, RAM/VRAM and greedy generation speed, plus a batched five-sample run. Checks that per-step raw logits and processed scores can be recovered, and measures probability mass on model-vocabulary IDs with no tokenizer entry. |
 | `generation_perf_probe.py` | Compares single-sequence generation speed with no returned tensors, `output_scores`, `output_logits` and both. Every run is forced to exactly 64 tokens, and the mode order is interleaved. Also times a five-sequence batch. |
 | `nli_spike.py` | Runs question-aware, bidirectional NLI on hand-written answer pairs and on six answers to one question (30 directed pairs). Measures latency, RAM and VRAM for the NLI model alone, then with Qwen resident on the same GPU. The hand-written cases are a smoke test only and do not establish accuracy. |
+| `inspect_triviaqa.py` | Not a spike. Pins TriviaQA `unfiltered.nocontext` to a commit, downloads its three Parquet files with hash checks into the git-ignored `data/raw/`, and writes a deterministic inspection report to the git-ignored `artifacts/dataset_inspection/` (`docs/DECISIONS.md` D30). Subcommands `pin`, `download`, `inspect`; it loads no model. It is linted, type-checked and tested like the engine. |
 
-All three scripts load with `trust_remote_code=False`, `use_kernels=False` and `USE_HUB_KERNELS=NO`, pinned to a revision, with `local_files_only=True` and the Hub set to offline mode. They never download anything. Model files go in the git-ignored `hf_cache/` folder in the repository.
+The three spike scripts load with `trust_remote_code=False`, `use_kernels=False` and `USE_HUB_KERNELS=NO`, pinned to a revision, with `local_files_only=True` and the Hub set to offline mode. They never download anything. Model files go in the git-ignored `hf_cache/` folder in the repository.
 
 ## Tested models
 
