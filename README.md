@@ -48,6 +48,6 @@ These signals are combined into a calibrated answer-level risk score (logistic r
 
 ## Repository Status
 
-The core Python engine runs one question end to end on a local GPU: a greedy primary answer with token statistics, five sampled answers, directed NLI scores, provisional semantic clusters and features, and DuckDB storage of the result. Seven of the eight planned initial features are implemented; `entity_surprisal` is still open. An exact alias matcher for correctness labels exists, but no dataset has been ingested or evaluated.
+The core Python engine runs one question end to end on a local GPU: a greedy primary answer with token statistics, five sampled answers, directed NLI scores, provisional semantic clusters and features, and DuckDB storage of the result. Seven of the eight planned initial features are implemented; `entity_surprisal` is still open. An exact alias matcher for correctness labels exists. A TriviaQA adapter reads the pinned local source, and a deterministic 500-question pilot has been selected from the source train split; no model has been run on it and nothing has been evaluated.
 
-Not built yet: dataset ingestion, correctness labelling runs, calibration, answer states, evaluation, backend API and frontend. The NLI clustering rule is a provisional baseline and has not been validated. See `docs/DECISIONS.md` for details.
+Not built yet: training and calibration partitions, correctness labelling runs, calibration, answer states, evaluation, backend API and frontend. The NLI clustering rule is a provisional baseline and has not been validated. See `docs/DECISIONS.md` for details.

@@ -1,0 +1,75 @@
+{
+  "adapter_version": "triviaqa_adapter_v1",
+  "configuration": "unfiltered.nocontext",
+  "dataset_name": "TriviaQA",
+  "digest_rules": {
+    "membership_sha256": "SHA-256 of the canonical JSON list of selected question IDs sorted ascending",
+    "ordered_question_ids_sha256": "SHA-256 of the canonical JSON list of selected question IDs in pilot order"
+  },
+  "local_output": {
+    "git_ignored": true,
+    "relative_path": "data/processed/triviaqa/0f7faf33a3908546c6fd5b73a660e0f8ff173c2f/pilot_v1.jsonl",
+    "sha256": "aa025a5b6f851289f52c792e9e78873a9c7253bf93602d5bc9a852266d5ea42d",
+    "size_bytes": 659533
+  },
+  "matching_rule_version": "nfkc_casefold_unicode_punctuation_articles_v1",
+  "membership_sha256": "32a66bebc5c9103e416be407202d8c8e5b021bd1f12771a22f131838c352f4df",
+  "ordered_question_ids_sha256": "6553cf7f893a614fea9556e77e7b4a976588e2443481f44129896f0c3f859b43",
+  "pilot_alias_sanitation": {
+    "dropped_alias_count": 0,
+    "dropped_aliases_by_reason": {
+      "blank_alias": 0,
+      "invalid_alias_type": 0,
+      "invalid_unicode": 0,
+      "normalizes_to_empty": 0
+    },
+    "records_with_dropped_aliases": 0,
+    "valid_alias_count": 7021
+  },
+  "pilot_manifest_schema_version": "secondlook.triviaqa_pilot_manifest.v1",
+  "pilot_role": "development/pilot data; excluded from calibration and final testing; whether it may join the training partition is Open",
+  "protected_content_note": "Question IDs, questions, aliases and answer values are not tracked. They exist only in the git-ignored local output.",
+  "protected_content_tracked": false,
+  "requested_count": 500,
+  "selected_count": 500,
+  "selection_algorithm_version": "sha256_ranked_triviaqa_pilot_v1",
+  "selection_schema_version": "secondlook.triviaqa_pilot_selection.v1",
+  "selection_seed": "secondlook-triviaqa-pilot-v1",
+  "source_file": {
+    "relative_path": "data/raw/triviaqa/0f7faf33a3908546c6fd5b73a660e0f8ff173c2f/unfiltered.nocontext/train-00000-of-00001.parquet",
+    "sha256": "0a7253ec32dbf5b6fb07d71ce344d028e38f9cf86a27082033ce8957f5709100",
+    "size_bytes": 33210864
+  },
+  "source_load_report": {
+    "adapter_version": "triviaqa_adapter_v1",
+    "dropped_alias_count": 281,
+    "dropped_aliases_by_reason": {
+      "blank_alias": 0,
+      "invalid_alias_type": 0,
+      "invalid_unicode": 0,
+      "normalizes_to_empty": 281
+    },
+    "matching_rule_version": "nfkc_casefold_unicode_punctuation_articles_v1",
+    "records_with_dropped_aliases": 55,
+    "rejected_record_count": 0,
+    "rejected_records_by_reason": {
+      "blank_question": 0,
+      "missing_aliases": 0,
+      "no_usable_alias": 0
+    },
+    "source_row_count": 87622,
+    "usable_question_ids_digest_rule": "SHA-256 of the canonical JSON list of usable question IDs in source order",
+    "usable_question_ids_sha256": "16c14ac97bd834aa76d2f104863b55eff13c4388cbe3f0dc963433b5089779ea",
+    "usable_record_count": 87622,
+    "valid_alias_count": 1199327
+  },
+  "source_manifest_schema_version": "secondlook.dataset_manifest.v1",
+  "source_repository": "mandarjoshi/trivia_qa",
+  "source_revision": "0f7faf33a3908546c6fd5b73a660e0f8ff173c2f",
+  "source_split": "train",
+  "source_split_roles": {
+    "test": "excluded_no_answer_aliases",
+    "train": "development_pool",
+    "validation": "reserved_final_test_pool"
+  }
+}

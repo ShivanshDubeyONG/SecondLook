@@ -302,3 +302,34 @@ Answer: <answer>`; for A→B the premise is A's text and the hypothesis is B's. 
   - **Records the exact matcher rejects:** 281 train aliases and 10 validation aliases normalize to an empty string under D29. Examples are punctuation-only variants such as "@" or "?" and alias pairs such as "A'a". Because the matcher rejects a record when any alias is invalid, 55 train and 4 validation records would currently be rejected, although each still has other usable aliases.
   - Our normalized alias set equals the provided one for 96.0% of train records (84,087 of 87,622) and 96.1% of validation records (10,869 of 11,313). The differences come from dashes, `ß`, symbols such as `+` and `$`, and similar characters.
 - **Open:** how to treat records with some rejected aliases (exclude the record, or drop the rejected aliases with a recorded count); which splits feed the training, calibration and test partitions; and the subset sizes. Because the Hugging Face test split carries no answers, the held-out test partition must come from labelled data (validation is the natural candidate). That choice is not made here.
+
+### D31 — TriviaQA adapter, split roles and the 500-question pilot (2026-12-06)
+
+- **Adapter:** `secondlook.datasets.triviaqa` reads only the local files named in the tracked source manifest (D30). Before reading, each file must match the manifest's revision-pinned URL, repository-relative path, size and SHA-256, and its columns and DuckDB types must equal the pinned schema exactly. Queries are static, with the file path as the only parameter. The context columns and `answer.normalized_aliases` are never read. Records are processed in file order. A null or blank question ID, a duplicate question ID, or a non-list alias field fails the whole load.
+- **Split roles:**
+  - source `train` is the development pool;
+  - source `validation` is reserved as the untouched final-test pool;
+  - source `test` is excluded from any label-bearing use because it has no answer aliases. The adapter refuses to load it as labelled data.
+- **Alias policy:**
+  - The original `answer.aliases` are authoritative.
+  - Each alias is checked individually against the D29 matcher. An alias the matcher would reject is dropped with a stable reason (`blank_alias`, `normalizes_to_empty`, `invalid_unicode`, `invalid_alias_type`) and its index, and is recorded on the example.
+  - The usable aliases keep their source order and duplicates.
+  - A record is rejected (`blank_question`, `missing_aliases` or `no_usable_alias`) only when its question is blank or no usable alias remains.
+  - The strict matcher itself is unchanged. Questions are kept exactly and never answer-normalized.
+- **Load results** (real run, adapter `triviaqa_adapter_v1`):
+  - train: 87,622 rows, all usable, with 1,199,327 valid aliases; 281 aliases dropped (all `normalizes_to_empty`) in 55 records; 0 records rejected.
+  - validation: 11,313 rows, all usable, with 158,671 valid aliases; 10 aliases dropped in 4 records; 0 records rejected.
+  - test: 10,832 rows, 0 with any alias.
+- **Pilot:** 500 records from source train only, chosen by `sha256_ranked_triviaqa_pilot_v1` with seed `secondlook-triviaqa-pilot-v1`.
+  - Every usable record is ranked by the SHA-256 of the canonical JSON object `{algorithm_version, seed, dataset_revision, configuration, source_split, question_id}` (sorted keys, compact separators, UTF-8).
+  - Records are sorted by that digest ascending, then by question ID, and the first 500 are kept.
+  - Question text, aliases and row position do not affect the selection.
+  - Ordered-ID digest (pilot order): `6553cf7f893a614fea9556e77e7b4a976588e2443481f44129896f0c3f859b43`. Membership digest (sorted IDs): `32a66bebc5c9103e416be407202d8c8e5b021bd1f12771a22f131838c352f4df`.
+  - None of the 500 records has a dropped alias.
+- **Role of the pilot:** development data for checking throughput, truncation and labelling on real questions. It never enters calibration or the final test. Whether it may join the training partition is Open.
+- **Outputs:**
+  - The full pilot (questions, aliases, answers) is written only to the git-ignored `data/processed/triviaqa/<revision>/pilot_v1.jsonl`, as canonical JSON lines.
+  - The tracked `data/manifests/triviaqa_pilot_v1.json` holds only versions, hashes, counts and relative paths. It contains no question ID, question, alias or answer value, and no timestamp.
+  - Regeneration is byte-identical. An existing output with different content is never replaced without an explicit rebuild.
+  - Raw and processed dataset content is never committed.
+- **Open:** training and calibration sizes and their construction, the size of the final-test draw from validation, and whether the pilot joins training. `analysis_pipeline_version` is unchanged: the adapter does not affect live analysis output.

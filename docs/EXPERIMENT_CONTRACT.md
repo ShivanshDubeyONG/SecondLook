@@ -24,7 +24,9 @@ This document fixes how SecondLook is evaluated **before** any results are seen.
   - **calibration**: fit Platt scaling and choose state thresholds;
   - **test**: untouched until final evaluation.
 - **Invariant:** no question appears in more than one of the training, calibration and test partitions.
-- **Open:** exact partition construction (which TriviaQA splits feed which partition) and sizes. Inspection (`DECISIONS.md` D30) found that the source test split has no answers, so it cannot serve as a labelled partition.
+- **Source split roles (`DECISIONS.md` D31):** the source train split is the development pool; training and calibration are drawn from it. The source validation split is reserved as the untouched final-test pool. The source test split is excluded from any label-bearing use because it has no answer aliases.
+- **Pilot (D31):** 500 source-train records chosen by `sha256_ranked_triviaqa_pilot_v1` with seed `secondlook-triviaqa-pilot-v1`. They are development data only and never enter calibration or the final test. Whether they may join the training partition is Open.
+- **Open:** training and calibration sizes and their construction within the source train split, and the size of the final-test draw from source validation.
 - A partition manifest (IDs and content hashes) is written once and versioned with the run configuration.
 - A check confirms there are no exact duplicates of the normalized question text across partitions.
 - The test partition is evaluated only after the feature set, model, calibration, thresholds and analysis plan are frozen. Any later re-run on test must be reported as such.
@@ -36,7 +38,7 @@ Primary labelling is **alias-aware normalized matching** (`secondlook.matching`,
 - Only the primary answer is labelled. Sampled answers never receive correctness labels.
 - Normalize the model answer and every reference alias with rule `nfkc_casefold_unicode_punctuation_articles_v1`, in this order: Unicode NFKC; Unicode casefolding; replace every character whose Unicode category starts with `P` with a space; split on whitespace; drop tokens exactly equal to `a`, `an` or `the`; join with single spaces. Symbols, digits and letters (including accents) are kept.
 - An answer is `correct` if its normalized form is exactly equal to at least one normalized alias, otherwise `incorrect`. The first matching alias in input order is recorded, along with every normalized alias.
-- An answer that normalizes to an empty string is `incorrect`. An alias that is blank or normalizes to an empty string is an error, not a silent skip.
+- An answer that normalizes to an empty string is `incorrect`. An alias that is blank or normalizes to an empty string is an error for the matcher. The TriviaQA adapter (D31) drops such aliases individually before matching, records each with a reason code, and rejects a record only when no usable alias remains.
 - The rule has not been compared with TriviaQA's official evaluator and is not claimed to reproduce it.
 - **Open:** whether containment matching (alias found inside a longer answer) is allowed, and how. Containment raises false positives and must be audited if used.
 

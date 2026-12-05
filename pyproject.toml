@@ -25,5 +25,10 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 [tool.mypy]
 python_version = "3.11"
 mypy_path = "src,experiments"
-files = ["src", "tests", "experiments/inspect_triviaqa.py"]
+files = [
+    "src",
+    "tests",
+    "experiments/inspect_triviaqa.py",
+    "experiments/build_triviaqa_pilot.py",
+]
 strict = true
