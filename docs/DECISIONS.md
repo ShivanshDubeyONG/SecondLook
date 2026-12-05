@@ -333,3 +333,23 @@ Answer: <answer>`; for A→B the premise is A's text and the hypothesis is B's. 
   - Regeneration is byte-identical. An existing output with different content is never replaced without an explicit rebuild.
   - Raw and processed dataset content is never committed.
 - **Open:** training and calibration sizes and their construction, the size of the final-test draw from validation, and whether the pilot joins training. `analysis_pipeline_version` is unchanged: the adapter does not affect live analysis output.
+
+### D32 — Resumable pilot evaluation runner, ledger and labelling stage (2026-12-06)
+
+- **Scope:** the 500-question pilot (D31) only, with the existing model revisions, prompt, sampling, NLI, clustering and matching settings unchanged. No source validation or test record is processed. `analysis_pipeline_version` is unchanged: the runner does not alter analysis output.
+- **Code:** `secondlook.evaluation` (pilot loading, run identity, labelling, flattening, statistics and audit queue), `secondlook.evaluation_storage` (the ledger) and `experiments/run_triviaqa_pilot.py` (`preflight`, `run`, `report`, `verify`). Neither module imports a web framework.
+- **Two git-ignored DuckDB files:**
+  - `artifacts/evaluation/triviaqa_pilot_v1_analyses.duckdb` is an ordinary D28 `AnalysisStore`, unchanged in schema. It holds the authoritative `complete`/`cant_tell` analysis JSON.
+  - `artifacts/evaluation/triviaqa_pilot_v1_evaluations.duckdb` is the evaluation ledger (schema version 1): run identity and configuration, one row per pilot record (ordinal, question ID, analysis ID, status, failure stage and reason, label, matched alias index, flattened features and timings, canonical record JSON), and one row per runner session (counts, wall time, model load time, peak RSS and VRAM, minimum free RAM, `hf_cache` listing digest before and after). Columns are re-checked against the record JSON on every read.
+- **Evaluation run ID:** SHA-256 of the canonical JSON of the evaluator and matching-rule versions, the pilot identity (source revision, selection algorithm and seed, ordered-ID and membership digests, pilot JSONL hash, adapter version), the analysis configuration, the execution fingerprint and the record limit.
+- **Order of work per record**, strictly sequential:
+  1. skip the record if the ledger already holds it;
+  2. otherwise reuse the stored analysis with the expected analysis ID, or run the analyzer and save the result;
+  3. label from the **stored** canonical JSON only, by exact D29 matching of the primary answer against that record's usable aliases;
+  4. save the ledger row, read it back and compare.
+  Labels never reach generation, sampling, NLI, clustering or the analysis JSON. If the ledger save fails after an analysis was saved, the next session reuses that analysis instead of rerunning inference. `cant_tell` analyses are stored with their reason and stage and get no label. Only one analysis result is held in memory at a time.
+- **Offline:** the runner sets Hugging Face offline mode and loads from the local `hf_cache/hub` only. The sorted (path, size) listing of `hf_cache` is hashed before and after every session; a change would show a download.
+- **Statistics:** exact-match accuracy of complete analyses with a Wilson 95% interval; distributions of cluster count, dominant share and truncated samples; per-feature descriptions for correct and incorrect answers; and tie-aware single-feature AUROCs with incorrect as the positive class. The direction of each feature was declared in code before the run. These are development diagnostics on source-train data: no threshold, feature selection or calibration is chosen from them.
+- **Audit queue:** a deterministic, git-ignored JSONL file of records for manual review (every `cant_tell`; incorrect answers with full sample agreement; incorrect answers sharing a normalized token run with an alias; correct answers with dominant share at most 0.4; and ten hash-ranked records per label). It contains dataset text and is never tracked. Only its counts appear in tracked files.
+- **Tracked output:** `docs/PILOT_RESULTS.md`, generated from the stored run. It holds aggregates only and is checked to contain no question ID, question, alias, answer or absolute path.
+- **Open:** manual audit of the queue, whether exact matching needs a reviewed relaxation, and whether the pilot joins the training partition.

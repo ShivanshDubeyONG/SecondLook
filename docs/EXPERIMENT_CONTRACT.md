@@ -25,7 +25,7 @@ This document fixes how SecondLook is evaluated **before** any results are seen.
   - **test**: untouched until final evaluation.
 - **Invariant:** no question appears in more than one of the training, calibration and test partitions.
 - **Source split roles (`DECISIONS.md` D31):** the source train split is the development pool; training and calibration are drawn from it. The source validation split is reserved as the untouched final-test pool. The source test split is excluded from any label-bearing use because it has no answer aliases.
-- **Pilot (D31):** 500 source-train records chosen by `sha256_ranked_triviaqa_pilot_v1` with seed `secondlook-triviaqa-pilot-v1`. They are development data only and never enter calibration or the final test. Whether they may join the training partition is Open.
+- **Pilot (D31):** 500 source-train records chosen by `sha256_ranked_triviaqa_pilot_v1` with seed `secondlook-triviaqa-pilot-v1`. They are development data only and never enter calibration or the final test. Whether they may join the training partition is Open. They are evaluated by the resumable pilot runner (D32), whose AUROCs and summaries are development diagnostics only.
 - **Open:** training and calibration sizes and their construction within the source train split, and the size of the final-test draw from source validation.
 - A partition manifest (IDs and content hashes) is written once and versioned with the run configuration.
 - A check confirms there are no exact duplicates of the normalized question text across partitions.
