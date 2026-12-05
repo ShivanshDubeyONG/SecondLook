@@ -6,6 +6,7 @@ alignment and validation logic only and must never feed reported results.
 
 from __future__ import annotations
 
+import dataclasses
 import itertools
 import json
 import math
@@ -16,6 +17,7 @@ from typing import Any, ClassVar
 import pytest
 import torch
 
+from secondlook.features import extract_basic_token_features
 from secondlook.generation import (
     GeneratedAnswer,
     GeneratedToken,
@@ -292,6 +294,7 @@ def test_serialization_is_deterministic_and_json_safe() -> None:
         "tokens",
         "character_offsets_available",
         "character_offsets_unavailable_reason",
+        "basic_token_features",
         "config",
         "decoding_parameters",
         "model",
@@ -318,6 +321,55 @@ def test_serialization_is_deterministic_and_json_safe() -> None:
     # Statistics appear once, inside each token; no parallel statistics list.
     assert "token_statistics" not in data
     assert "generated_token_ids" not in data
+
+
+# --- basic token features through the generator ------------------------------
+
+
+def test_generator_attaches_basic_token_features() -> None:
+    result = make_generator(FakeModel([0, SPECIAL_NON_EOS, 1, EOS])).generate("Q?")
+    f = result.basic_token_features
+    answer_stats = [s for s in result_statistics(result) if not s.is_special_token]
+    assert f == extract_basic_token_features(result)
+    assert f.answer_token_count == 2
+    assert f.is_truncated is False
+    assert f.mean_nll == pytest.approx(sum(s.surprisal for s in answer_stats) / 2)
+    assert f.mean_token_entropy == pytest.approx(sum(s.entropy for s in answer_stats) / 2)
+    assert f.minimum_selected_probability_diagnostic == pytest.approx(
+        min(s.selected_probability for s in answer_stats)
+    )
+    data = result.to_dict()["basic_token_features"]
+    assert data["answer_token_count"] == 2
+
+
+def test_generator_truncated_answer_features() -> None:
+    result = make_generator(FakeModel([0, 1, 2, 3, 4, 5])).generate("Q?")
+    assert result.basic_token_features.is_truncated is True
+    assert result.basic_token_features.answer_token_count == 6
+
+
+def test_unavailable_offsets_do_not_change_features() -> None:
+    with_offsets = make_generator(FakeModel([0, 1, EOS])).generate("Q?")
+    gen = make_generator(FakeModel([0, 1, EOS]))
+    tok = gen._tokenizer
+    assert isinstance(tok, FakeChatTokenizer)
+    tok.reencode_shift = True
+    without_offsets = gen.generate("Q?")
+    assert without_offsets.character_offsets_available is False
+    assert with_offsets.character_offsets_available is True
+    assert without_offsets.basic_token_features == with_offsets.basic_token_features
+
+
+def test_answer_of_only_special_tokens_fails_closed() -> None:
+    with pytest.raises(GenerationError, match="no non-special tokens"):
+        make_generator(FakeModel([EOS])).generate("Q?")
+
+
+def test_answer_rejects_features_that_do_not_match_tokens() -> None:
+    result = make_generator(FakeModel([0, 1, EOS])).generate("Q?")
+    stale = dataclasses.replace(result.basic_token_features, answer_token_count=99)
+    with pytest.raises(ValueError, match="do not match"):
+        dataclasses.replace(result, basic_token_features=stale)
 
 
 # --- character offsets through the generator --------------------------------
