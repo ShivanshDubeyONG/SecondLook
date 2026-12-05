@@ -41,9 +41,12 @@ question
   -> clustering + semantic features, samples only             (clustering_failed)
   -> cross-stage consistency checks                           (incompatible_component_output)
   -> CompleteAnalysis (status "complete") with deterministic analysis_id and timings
+
+optional, called explicitly by the caller:
+  result -> AnalysisStore.save -> DuckDB row (canonical JSON + query columns)   (D28)
 ```
 
-`complete` means the pipeline ran and its outputs are consistent; it does not mean the answer is correct. `cant_tell` here is an operational state, not a risk category. Nothing below the clustering stage of the conceptual flow (combiner, Platt scaling, risk, state thresholds, cache, API, frontend) is implemented yet.
+`complete` means the pipeline ran and its outputs are consistent; it does not mean the answer is correct. `cant_tell` here is an operational state, not a risk category. Persisted results are not calibrated, and agreement between stored samples is not factual correctness. The canonical JSON in each row is authoritative; the other columns are query aids. The analyzer never looks up stored results: automatic cache reuse is not implemented. Combiner, Platt scaling, risk, state thresholds, API and frontend are not implemented yet.
 
 Conceptual flow (provisional):
 
@@ -78,11 +81,13 @@ Offline (per dataset partition):
   - code version (Git commit);
   - key library versions.
 - The **run identity** is a hash of the canonical, serialized configuration. Results carry their run identity and a schema version.
+- **Implemented for live analysis** (`DECISIONS.md` D27): the `analysis_id` is the SHA-256 of canonical JSON of the result schema version, the manual `analysis_pipeline_version`, the question, the prompt record, the full analysis configuration and the execution fingerprint (Python, OS, torch, transformers, tokenizers, CUDA runtime, devices and GPUs). The manual pipeline version stands in for the code version; the Git commit is not used. Dataset, partition and feature-set identity will be added for offline runs.
 - The same configuration and inputs should give the same results. Known sources of GPU nondeterminism are documented rather than hidden.
 
 ## 5. Cache rules
 
-- **Atomic writes:** write to a temporary file in the same directory, then rename it into place. A crash must never leave a partial record readable as valid.
+- **Atomic writes:** write to a temporary file in the same directory, then rename it into place. A crash must never leave a partial record readable as valid. In the DuckDB result store (`DECISIONS.md` D28) the same guarantee comes from transactions: schema creation and each save commit fully or roll back.
+- **Never overwrite:** a stored result is returned unchanged when an identical one (ignoring timing fields) is saved again; different content under the same identity is an error.
 - **Reject incompatible caches:** a cache entry whose run identity or schema version does not match the requested configuration is rejected with an explicit error. It is never reused silently.
 - Caches and generated artifacts are local and git-ignored.
 
@@ -103,6 +108,6 @@ Measured in the feasibility spikes (`experiments/README.md`, `DECISIONS.md` D12â
 - Final NLI model choice (`DECISIONS.md` D15 names only the initial candidate) and entailment decision rule (label argmax vs probability threshold). The input template is fixed (`DECISIONS.md` D23).
 - Clustering algorithm and entailment threshold. Neither has been validated (`DECISIONS.md` D17).
 - State thresholds and the method for selecting them.
-- Exact storage formats and schema (README candidates: DuckDB, Parquet, JSON/JSONL).
-- Caching of analysis results: the D26 `analysis_id` identifies a requested analysis but is not yet a full run identity (no code or library versions) and no cache exists.
+- Storage formats for offline datasets, labels, fitted models and evaluation outputs. Live analysis results are stored in DuckDB (`DECISIONS.md` D28).
+- Automatic cache reuse of stored analysis results, and a policy for replacing a stored transient `cant_tell`.
 - Deployment target for the public demo.

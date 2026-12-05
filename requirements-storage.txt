@@ -1,0 +1,2 @@
+# Result persistence (docs/DECISIONS.md D28). Installed alone into .venv; no dependencies.
+duckdb==2.0.1

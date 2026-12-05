@@ -8,6 +8,9 @@ scores → sample-only clustering → one validated result.
 correct. ``status="cant_tell"`` is an operational failure or insufficient
 result (for example an empty sample); it is not a calibrated risk category.
 
+The analysis ID covers the question, prompt, configuration and execution
+fingerprint (``secondlook.fingerprint``, D27), never timings or outputs.
+
 Expected runtime or model-output failures return :class:`CannotAnalyze`.
 Configuration errors, violated internal invariants and other programming
 errors raise :class:`AnalysisError`.
@@ -35,6 +38,12 @@ from secondlook.clustering import (
     semantic_features_from_sizes,
 )
 from secondlook.features import extract_basic_token_features
+from secondlook.fingerprint import (
+    ANALYSIS_PIPELINE_VERSION,
+    ExecutionFingerprint,
+    FingerprintError,
+    capture_execution_fingerprint,
+)
 from secondlook.generation import (
     EmptyAnswerError,
     GeneratedAnswer,
@@ -66,10 +75,12 @@ __all__ = [
     "CompleteAnalysis",
     "ReasonCode",
     "SecondLookAnalyzer",
+    "Stage",
+    "analysis_id_payload",
     "compute_analysis_id",
 ]
 
-ANALYSIS_SCHEMA_VERSION = "secondlook.analysis.v1"
+ANALYSIS_SCHEMA_VERSION = "secondlook.analysis.v2"
 PRIMARY_ANSWER_ID = "primary"
 SAMPLE_ANSWER_IDS = tuple(f"sample-{i}" for i in range(PRODUCTION_SAMPLE_COUNT))
 _COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
@@ -121,6 +132,11 @@ class Stage:
     SAMPLING = "sampling"
     NLI = "nli"
     CLUSTERING = "clustering"
+
+
+_STAGES = frozenset(
+    {Stage.INPUT, Stage.PRIMARY_GENERATION, Stage.SAMPLING, Stage.NLI, Stage.CLUSTERING}
+)
 
 
 # --- configuration --------------------------------------------------------------------
@@ -185,22 +201,35 @@ class AnalysisConfig:
         }
 
 
-def compute_analysis_id(config: AnalysisConfig, question: str) -> str:
-    """SHA-256 of the canonical JSON of the requested run configuration.
+def analysis_id_payload(
+    config: AnalysisConfig, question: str, fingerprint: ExecutionFingerprint
+) -> dict[str, Any]:
+    """The exact object hashed by :func:`compute_analysis_id`.
 
-    Included: analysis schema version, the exact question, the prompt version
-    and both exact chat messages, the full primary, sampling (including seed)
-    and NLI configurations (model IDs, revisions, devices, dtypes), and the
-    equivalence-rule and clustering-algorithm versions. Excluded: timings,
-    generated outputs and the runtime environment (library versions and
-    hardware are recorded separately in the model metadata).
+    Included: analysis schema version, analysis pipeline version, the exact
+    question, the prompt version and both exact chat messages, the full
+    primary, sampling (including seed) and NLI configurations (model IDs,
+    revisions, devices, dtypes), the equivalence-rule and clustering-algorithm
+    versions, and the complete execution fingerprint. Excluded: timings,
+    generated outputs, timestamps, random identifiers and local paths.
     """
-    payload = {
+    if not isinstance(fingerprint, ExecutionFingerprint):
+        raise AnalysisError("fingerprint must be an ExecutionFingerprint")
+    return {
         "analysis_schema_version": ANALYSIS_SCHEMA_VERSION,
+        "analysis_pipeline_version": fingerprint.analysis_pipeline_version,
         "question": question,
         "prompt": config.primary.prompt.build(question).to_dict(),
         "config": config.to_dict(),
+        "execution_fingerprint": fingerprint.to_dict(),
     }
+
+
+def compute_analysis_id(
+    config: AnalysisConfig, question: str, fingerprint: ExecutionFingerprint
+) -> str:
+    """SHA-256 hex digest of the canonical JSON of :func:`analysis_id_payload`."""
+    payload = analysis_id_payload(config, question, fingerprint)
     canonical = json.dumps(
         payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
     )
@@ -249,6 +278,7 @@ class CompleteAnalysis:
     analysis_id: str
     question: str
     config: AnalysisConfig
+    fingerprint: ExecutionFingerprint
     model: ModelMetadata
     prompt: PromptRecord
     primary: GeneratedAnswer
@@ -266,7 +296,7 @@ class CompleteAnalysis:
             raise AnalysisError(f"unknown schema_version {self.schema_version!r}")
         if not self.timings.is_complete():
             raise AnalysisError("a complete analysis needs every timing")
-        if self.analysis_id != compute_analysis_id(self.config, self.question):
+        if self.analysis_id != compute_analysis_id(self.config, self.question, self.fingerprint):
             raise AnalysisError("analysis_id does not match the configuration and question")
         if self.prompt != self.primary.prompt or self.model != self.primary.model:
             raise AnalysisError("top-level prompt or model differs from the primary result")
@@ -286,6 +316,7 @@ class CompleteAnalysis:
             "status": self.status,
             "question": self.question,
             "config": self.config.to_dict(),
+            "execution_fingerprint": self.fingerprint.to_dict(),
             "model": {**asdict(self.model), "eos_token_ids": list(self.model.eos_token_ids)},
             "prompt": self.prompt.to_dict(),
             "primary": self.primary.to_dict(),
@@ -308,6 +339,8 @@ class CannotAnalyze:
     schema_version: str
     analysis_id: str | None
     question: str | None
+    config: AnalysisConfig
+    fingerprint: ExecutionFingerprint
     reason_code: str
     message: str
     failed_stage: str
@@ -321,8 +354,23 @@ class CannotAnalyze:
         return "cant_tell"
 
     def __post_init__(self) -> None:
+        if self.schema_version != ANALYSIS_SCHEMA_VERSION:
+            raise AnalysisError(f"unknown schema_version {self.schema_version!r}")
         if self.reason_code not in _MESSAGES:
             raise AnalysisError(f"unknown reason_code {self.reason_code!r}")
+        if self.failed_stage not in _STAGES:
+            raise AnalysisError(f"unknown failed_stage {self.failed_stage!r}")
+        if not isinstance(self.config, AnalysisConfig):
+            raise AnalysisError("config must be an AnalysisConfig")
+        if not isinstance(self.fingerprint, ExecutionFingerprint):
+            raise AnalysisError("fingerprint must be an ExecutionFingerprint")
+        invalid = self.reason_code == ReasonCode.INVALID_QUESTION
+        if invalid != (self.question is None) or invalid != (self.analysis_id is None):
+            raise AnalysisError("only an invalid question has no question and no analysis_id")
+        if self.question is not None and self.analysis_id != compute_analysis_id(
+            self.config, self.question, self.fingerprint
+        ):
+            raise AnalysisError("analysis_id does not match the configuration and question")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -330,6 +378,8 @@ class CannotAnalyze:
             "analysis_id": self.analysis_id,
             "status": self.status,
             "question": self.question,
+            "config": self.config.to_dict(),
+            "execution_fingerprint": self.fingerprint.to_dict(),
             "reason_code": self.reason_code,
             "message": self.message,
             "failed_stage": self.failed_stage,
@@ -537,6 +587,7 @@ class SecondLookAnalyzer:
         scorer: DirectedScorer,
         config: AnalysisConfig,
         *,
+        fingerprint: ExecutionFingerprint,
         sampler: Sampler | None = None,
         clusterer: Clusterer = cluster_samples,
         timer: Callable[[], float] = time.perf_counter,
@@ -547,6 +598,15 @@ class SecondLookAnalyzer:
             raise AnalysisError("the generator's config differs from config.primary")
         if scorer.config != config.nli:
             raise AnalysisError("the NLI scorer's config differs from config.nli")
+        if not isinstance(fingerprint, ExecutionFingerprint):
+            raise AnalysisError("fingerprint must be an ExecutionFingerprint")
+        if fingerprint.analysis_pipeline_version != ANALYSIS_PIPELINE_VERSION:
+            raise AnalysisError(
+                f"fingerprint pipeline {fingerprint.analysis_pipeline_version!r} is not the "
+                f"implemented {ANALYSIS_PIPELINE_VERSION!r}"
+            )
+        if fingerprint.device_names != {config.primary.device, config.nli.device}:
+            raise AnalysisError("fingerprint devices differ from the configured devices")
         if sampler is None:
             if not isinstance(generator, QwenGenerator):
                 raise AnalysisError("a sampler is required unless the generator is a QwenGenerator")
@@ -559,6 +619,7 @@ class SecondLookAnalyzer:
         self._generator = generator
         self._scorer = scorer
         self._config = config
+        self._fingerprint = fingerprint
         self._sampler = sampler
         self._clusterer = clusterer
         self._timer = timer
@@ -567,12 +628,24 @@ class SecondLookAnalyzer:
     def config(self) -> AnalysisConfig:
         return self._config
 
+    @property
+    def fingerprint(self) -> ExecutionFingerprint:
+        return self._fingerprint
+
     @classmethod
     def load(cls, config: AnalysisConfig, cache_dir: str | os.PathLike[str]) -> SecondLookAnalyzer:
-        """Load both pinned models from ``cache_dir`` once, offline (nothing is downloaded)."""
+        """Load both pinned models from ``cache_dir`` once, offline (nothing is downloaded).
+
+        The execution fingerprint is captured after loading, so the loaders'
+        own failures (such as CUDA being unavailable) surface unchanged.
+        """
         generator = QwenGenerator.load(config.primary, cache_dir, local_files_only=True)
         scorer = NLIScorer.load(config.nli, cache_dir)
-        return cls(generator, scorer, config)
+        try:
+            fingerprint = capture_execution_fingerprint({config.primary.device, config.nli.device})
+        except FingerprintError as exc:
+            raise AnalysisError(f"could not fingerprint the runtime: {exc}") from exc
+        return cls(generator, scorer, config, fingerprint=fingerprint)
 
     def _now(self) -> float:
         value = self._timer()
@@ -598,14 +671,23 @@ class SecondLookAnalyzer:
             )
 
         valid_question = isinstance(question, str) and bool(question.strip())
+        if valid_question:
+            try:
+                question.encode("utf-8")  # lone surrogates cannot be hashed or stored
+            except UnicodeEncodeError:
+                valid_question = False
 
         def cant_tell(stage: str, reason: str, message: str | None = None) -> CannotAnalyze:
             result = CannotAnalyze(
                 schema_version=ANALYSIS_SCHEMA_VERSION,
                 analysis_id=(
-                    compute_analysis_id(self._config, question) if valid_question else None
+                    compute_analysis_id(self._config, question, self._fingerprint)
+                    if valid_question
+                    else None
                 ),
                 question=question if valid_question else None,
+                config=self._config,
+                fingerprint=self._fingerprint,
                 reason_code=reason,
                 message=message or _MESSAGES[reason],
                 failed_stage=stage,
@@ -674,9 +756,10 @@ class SecondLookAnalyzer:
 
         result = CompleteAnalysis(
             schema_version=ANALYSIS_SCHEMA_VERSION,
-            analysis_id=compute_analysis_id(self._config, question),
+            analysis_id=compute_analysis_id(self._config, question, self._fingerprint),
             question=question,
             config=self._config,
+            fingerprint=self._fingerprint,
             model=primary.model,
             prompt=primary.prompt,
             primary=primary,
