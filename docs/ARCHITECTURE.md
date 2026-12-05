@@ -27,6 +27,26 @@
 
 ## 3. Conceptual data flow
 
+**Implemented live analysis** (`secondlook.analysis`, `DECISIONS.md` D26). Each stage runs once, in order; a failure stops the flow and returns `cant_tell` with a reason code:
+
+```
+question
+  -> validate question                                        (invalid_question)
+  -> greedy primary answer + token statistics + token features (primary_generation_failed,
+                                                                 empty_primary_answer)
+  -> 5 samples, same prompt, isolated seed                    (sampling_failed,
+                                                                 wrong_sample_count, empty_sample)
+  -> NLI answers: primary, sample-0 ... sample-4
+  -> 30 directed NLI scores                                   (nli_scoring_failed)
+  -> clustering + semantic features, samples only             (clustering_failed)
+  -> cross-stage consistency checks                           (incompatible_component_output)
+  -> CompleteAnalysis (status "complete") with deterministic analysis_id and timings
+```
+
+`complete` means the pipeline ran and its outputs are consistent; it does not mean the answer is correct. `cant_tell` here is an operational state, not a risk category. Nothing below the clustering stage of the conceptual flow (combiner, Platt scaling, risk, state thresholds, cache, API, frontend) is implemented yet.
+
+Conceptual flow (provisional):
+
 ```
 Live (per question):
   question
@@ -84,4 +104,5 @@ Measured in the feasibility spikes (`experiments/README.md`, `DECISIONS.md` D12â
 - Clustering algorithm and entailment threshold. Neither has been validated (`DECISIONS.md` D17).
 - State thresholds and the method for selecting them.
 - Exact storage formats and schema (README candidates: DuckDB, Parquet, JSON/JSONL).
+- Caching of analysis results: the D26 `analysis_id` identifies a requested analysis but is not yet a full run identity (no code or library versions) and no cache exists.
 - Deployment target for the public demo.
