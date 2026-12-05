@@ -5,7 +5,10 @@ from the raw logits of each generation step (``docs/DECISIONS.md`` D13, D18)
 and describe the model's next-token distribution only. They are not
 correctness probabilities for a token, phrase or answer.
 
-Out of scope here: sampling, NLI, clustering, character offsets, caching.
+Character offsets come from ``secondlook.offsets`` and are omitted, never
+estimated, when they cannot be verified.
+
+Out of scope here: sampling, NLI, clustering, caching.
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ from typing import Any, Protocol, cast
 
 import torch
 
+from secondlook.offsets import OffsetTokenizer, compute_character_offsets
 from secondlook.token_stats import TokenizerLike, TokenStatistic, compute_token_statistic
 
 __all__ = [
@@ -27,6 +31,7 @@ __all__ = [
     "QWEN_REVISION",
     "ChatTokenizer",
     "GeneratedAnswer",
+    "GeneratedToken",
     "GenerationError",
     "ModelMetadata",
     "PrimaryGenerationConfig",
@@ -45,7 +50,7 @@ class GenerationError(RuntimeError):
     """Generation produced output that cannot be trusted; the caller must fail closed."""
 
 
-class ChatTokenizer(TokenizerLike, Protocol):
+class ChatTokenizer(TokenizerLike, OffsetTokenizer, Protocol):
     """The subset of a Hugging Face chat tokenizer the generator needs."""
 
     def apply_chat_template(
@@ -56,7 +61,13 @@ class ChatTokenizer(TokenizerLike, Protocol):
         add_generation_prompt: bool,
     ) -> str: ...
 
-    def __call__(self, text: str, *, add_special_tokens: bool) -> Mapping[str, Any]: ...
+    def __call__(
+        self,
+        text: str,
+        *,
+        add_special_tokens: bool,
+        return_offsets_mapping: bool = False,
+    ) -> Mapping[str, Any]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,26 +134,79 @@ class ModelMetadata:
 
 
 @dataclass(frozen=True, slots=True)
-class GeneratedAnswer:
-    """One greedy primary answer with per-token statistics.
+class GeneratedToken:
+    """One generated token: its position, statistics and character span.
 
-    ``answer_text`` excludes special tokens; ``token_statistics`` keeps one
-    entry per generated token, special tokens included, in generation order.
-    Timings are wall-clock seconds on this machine and vary between runs.
+    ``char_start``/``char_end`` index ``GeneratedAnswer.answer_text`` (end
+    exclusive). Both are ``None`` for special tokens and whenever offsets are
+    unavailable for the answer.
+    """
+
+    generation_index: int
+    statistic: TokenStatistic
+    char_start: int | None
+    char_end: int | None
+
+    def __post_init__(self) -> None:
+        if self.generation_index < 0:
+            raise ValueError("generation_index must be >= 0")
+        if (self.char_start is None) != (self.char_end is None):
+            raise ValueError("char_start and char_end must both be set or both be None")
+        if self.char_start is not None and self.char_end is not None:
+            if not 0 <= self.char_start <= self.char_end:
+                raise ValueError(f"invalid span ({self.char_start}, {self.char_end})")
+            if self.statistic.is_special_token:
+                raise ValueError("special tokens have no character span")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "generation_index": self.generation_index,
+            "statistic": self.statistic.to_dict(),
+            "char_start": self.char_start,
+            "char_end": self.char_end,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class GeneratedAnswer:
+    """One greedy primary answer with its generated tokens.
+
+    ``answer_text`` is the decoded non-special generated tokens. ``tokens``
+    holds every generated token in order, special tokens included, each with
+    its statistics and character span. Timings are wall-clock seconds on this
+    machine and vary between runs.
     """
 
     question: str
     prompt_text: str
     prompt_token_ids: tuple[int, ...]
-    generated_token_ids: tuple[int, ...]
     answer_text: str
     stopped_on_eos: bool
-    token_statistics: tuple[TokenStatistic, ...]
+    tokens: tuple[GeneratedToken, ...]
+    character_offsets_available: bool
+    character_offsets_unavailable_reason: str | None
     config: PrimaryGenerationConfig
     decoding_parameters: Mapping[str, Any] = field(hash=False)
     model: ModelMetadata
     generation_seconds: float
     token_statistics_seconds: float
+
+    def __post_init__(self) -> None:
+        if [t.generation_index for t in self.tokens] != list(range(len(self.tokens))):
+            raise ValueError("tokens must be in generation order with indices 0..n-1")
+        if self.character_offsets_available != (self.character_offsets_unavailable_reason is None):
+            raise ValueError("a reason is required exactly when offsets are unavailable")
+        if not self.character_offsets_available and any(
+            t.char_start is not None for t in self.tokens
+        ):
+            raise ValueError("offsets are unavailable but a token has a span")
+        n = len(self.answer_text)
+        if any(t.char_end is not None and t.char_end > n for t in self.tokens):
+            raise ValueError("a token span exceeds the answer text")
+
+    @property
+    def generated_token_ids(self) -> tuple[int, ...]:
+        return tuple(t.statistic.token_id for t in self.tokens)
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-compatible dict with a fixed key order."""
@@ -150,10 +214,11 @@ class GeneratedAnswer:
             "question": self.question,
             "prompt_text": self.prompt_text,
             "prompt_token_ids": list(self.prompt_token_ids),
-            "generated_token_ids": list(self.generated_token_ids),
             "answer_text": self.answer_text,
             "stopped_on_eos": self.stopped_on_eos,
-            "token_statistics": [s.to_dict() for s in self.token_statistics],
+            "tokens": [t.to_dict() for t in self.tokens],
+            "character_offsets_available": self.character_offsets_available,
+            "character_offsets_unavailable_reason": self.character_offsets_unavailable_reason,
             "config": asdict(self.config),
             "decoding_parameters": dict(self.decoding_parameters),
             "model": {**asdict(self.model), "eos_token_ids": list(self.model.eos_token_ids)},
@@ -338,15 +403,25 @@ class QwenGenerator:
         token_statistics_seconds = self._timer() - t1
         del step_logits  # raw full-vocabulary logits are not kept (ARCHITECTURE.md §6)
 
-        answer_ids = [i for i in generated_ids if i not in self._special_ids]
+        offsets = compute_character_offsets(self._tokenizer, generated_ids, self._special_ids)
+        tokens = tuple(
+            GeneratedToken(
+                generation_index=index,
+                statistic=statistic,
+                char_start=None if span is None else span[0],
+                char_end=None if span is None else span[1],
+            )
+            for index, (statistic, span) in enumerate(zip(statistics, offsets.spans, strict=True))
+        )
         return GeneratedAnswer(
             question=question,
             prompt_text=prompt_text,
             prompt_token_ids=tuple(prompt_ids),
-            generated_token_ids=tuple(generated_ids),
-            answer_text=self._tokenizer.decode(answer_ids),
+            answer_text=offsets.answer_text,
             stopped_on_eos=generated_ids[-1] in self._eos_ids,
-            token_statistics=statistics,
+            tokens=tokens,
+            character_offsets_available=offsets.available,
+            character_offsets_unavailable_reason=offsets.unavailable_reason,
             config=self._config,
             decoding_parameters=self._config.decoding_parameters(),
             model=self._metadata,

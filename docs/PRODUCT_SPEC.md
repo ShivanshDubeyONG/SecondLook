@@ -25,7 +25,7 @@ It does not detect hallucinations, check facts, verify truth or guarantee correc
 - Runs locally on open weights. Initial candidate model: `Qwen2.5-1.5B-Instruct` (see `DECISIONS.md`).
 - Targets short answers (an entity, number, date or short phrase), not long-form text.
 - The five samples use stochastic sampling with fixed, recorded settings and seeds.
-- **Provisional until the feasibility spike:** deterministic decoding for the primary answer, and the exact primary generation parameters.
+- The primary answer uses deterministic greedy decoding (`DECISIONS.md` D19). Its exact defaults (maximum new tokens, system prompt, number of next-token alternatives) remain provisional.
 - The prompt template, decoding parameters, seeds and model revision are part of the run configuration.
 
 ## 4. Token-level uncertainty
@@ -40,7 +40,7 @@ For each generated token of the primary answer (prompt tokens and special tokens
 | surprisal | −ln p(selected token), in nats |
 | entropy | Shannon entropy of the **full** next-token distribution over the vocabulary, in nats |
 | next-token alternatives | top-k tokens with their probabilities at that position (k from config) |
-| character offsets | start/end offsets of the token in the final answer string, for highlighting |
+| character offsets | start/end offsets of the token in the final answer string, for highlighting; absent for special tokens, and absent for the whole answer (with a recorded reason) when they cannot be verified (`DECISIONS.md` D20) |
 
 **Provisional until the feasibility spike:** whether these statistics use the raw logits or the logits after the generation processors (temperature, top-k/top-p and similar).
 

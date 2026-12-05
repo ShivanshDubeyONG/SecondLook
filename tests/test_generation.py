@@ -18,6 +18,7 @@ import torch
 
 from secondlook.generation import (
     GeneratedAnswer,
+    GeneratedToken,
     GenerationError,
     ModelMetadata,
     PrimaryGenerationConfig,
@@ -43,6 +44,7 @@ class FakeChatTokenizer:
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, bool]] = []
+        self.reencode_shift = False
 
     @property
     def all_special_ids(self) -> list[int]:
@@ -51,7 +53,15 @@ class FakeChatTokenizer:
     def __len__(self) -> int:
         return TOKENIZER_SIZE
 
-    def decode(self, token_ids: Sequence[int]) -> str:
+    def decode(
+        self,
+        token_ids: Sequence[int],
+        *,
+        skip_special_tokens: bool,
+        clean_up_tokenization_spaces: bool,
+    ) -> str:
+        assert skip_special_tokens is False
+        assert clean_up_tokenization_spaces is False
         return "".join(self._TEXT[int(i)] for i in token_ids)
 
     def apply_chat_template(
@@ -65,9 +75,23 @@ class FakeChatTokenizer:
         assert add_generation_prompt is True
         return "".join(f"[{m['role']}]{m['content']}" for m in conversation) + "[assistant]"
 
-    def __call__(self, text: str, *, add_special_tokens: bool) -> Mapping[str, Any]:
-        self.calls.append((text, add_special_tokens))
-        return {"input_ids": list(PROMPT_IDS)}
+    def __call__(
+        self,
+        text: str,
+        *,
+        add_special_tokens: bool,
+        return_offsets_mapping: bool = False,
+    ) -> Mapping[str, Any]:
+        assert add_special_tokens is False
+        if not return_offsets_mapping:  # prompt encoding
+            self.calls.append((text, add_special_tokens))
+            return {"input_ids": list(PROMPT_IDS)}
+        # Answer re-encoding: one letter per token, offsets (i, i + 1).
+        letters = {v: k for k, v in self._TEXT.items() if len(v) == 1}
+        ids = [letters[ch] for ch in text]
+        if self.reencode_shift:
+            ids = [(i + 1) % 8 for i in ids]
+        return {"input_ids": ids, "offset_mapping": [(i, i + 1) for i in range(len(text))]}
 
 
 def logit_row(token_id: int, vocab: int = MODEL_VOCAB) -> torch.Tensor:
@@ -136,6 +160,10 @@ def _config_fields(config: PrimaryGenerationConfig) -> dict[str, Any]:
     return {name: getattr(config, name) for name in config.__dataclass_fields__}
 
 
+def result_statistics(result: GeneratedAnswer) -> list[Any]:
+    return [t.statistic for t in result.tokens]
+
+
 # --- prompt / generated separation -------------------------------------------
 
 
@@ -145,9 +173,9 @@ def test_prompt_and_generated_ids_are_separated() -> None:
     assert result.prompt_token_ids == tuple(PROMPT_IDS)
     assert result.generated_token_ids == (0, 1, 2, EOS)
     assert result.prompt_text == "[user]Q?[assistant]"
-    assert len(result.token_statistics) == 4
+    assert len(result_statistics(result)) == 4
     # Prompt IDs (including prompt special tokens) never get statistics.
-    assert [s.token_id for s in result.token_statistics] == [0, 1, 2, EOS]
+    assert [s.token_id for s in result_statistics(result)] == [0, 1, 2, EOS]
 
 
 def test_prompt_is_tokenized_without_extra_special_tokens() -> None:
@@ -188,7 +216,7 @@ def test_each_token_uses_its_own_logit_row() -> None:
     # Make each step's distribution distinguishable.
     scaled = tuple(r * (i + 1) for i, r in enumerate(rows))
     result = make_generator(FakeModel(generated, logits=scaled)).generate("Q?")
-    for stat, row, token_id in zip(result.token_statistics, scaled, generated, strict=True):
+    for stat, row, token_id in zip(result_statistics(result), scaled, generated, strict=True):
         expected = torch.softmax(row[0].double(), dim=-1)
         assert stat.token_id == token_id
         assert stat.selected_probability == pytest.approx(float(expected[token_id]), rel=1e-6)
@@ -211,18 +239,18 @@ def test_eos_kept_in_statistics_and_excluded_from_answer_text() -> None:
     result = make_generator(FakeModel([0, 1, EOS])).generate("Q?")
     assert result.answer_text == "ab"
     assert result.stopped_on_eos is True
-    eos_stat = result.token_statistics[-1]
+    eos_stat = result_statistics(result)[-1]
     assert eos_stat.token_id == EOS
     assert eos_stat.is_special_token is True
     assert eos_stat.token_text == "<|eos|>"
-    assert [s.is_special_token for s in result.token_statistics] == [False, False, True]
+    assert [s.is_special_token for s in result_statistics(result)] == [False, False, True]
 
 
 def test_non_eos_special_token_is_kept_in_statistics_only() -> None:
     result = make_generator(FakeModel([0, SPECIAL_NON_EOS, 1, EOS])).generate("Q?")
     assert result.answer_text == "ab"
-    assert result.token_statistics[1].is_special_token is True
-    assert len(result.token_statistics) == 4
+    assert result_statistics(result)[1].is_special_token is True
+    assert len(result_statistics(result)) == 4
 
 
 def test_max_new_tokens_without_eos() -> None:
@@ -238,7 +266,7 @@ def test_eos_before_last_position_is_rejected() -> None:
 
 def test_alternatives_exclude_selected_and_tail_ids() -> None:
     result = make_generator(FakeModel([0, EOS])).generate("Q?")
-    for stat in result.token_statistics:
+    for stat in result_statistics(result):
         ids = [a.token_id for a in stat.top_alternatives]
         assert len(ids) == 3
         assert stat.token_id not in ids
@@ -259,10 +287,11 @@ def test_serialization_is_deterministic_and_json_safe() -> None:
         "question",
         "prompt_text",
         "prompt_token_ids",
-        "generated_token_ids",
         "answer_text",
         "stopped_on_eos",
-        "token_statistics",
+        "tokens",
+        "character_offsets_available",
+        "character_offsets_unavailable_reason",
         "config",
         "decoding_parameters",
         "model",
@@ -276,6 +305,61 @@ def test_serialization_is_deterministic_and_json_safe() -> None:
     assert data["generation_seconds"] == 1.0
     assert data["token_statistics_seconds"] == 1.0
     assert "cache_dir" not in data["config"]
+    assert data["character_offsets_available"] is True
+    assert data["character_offsets_unavailable_reason"] is None
+    assert [list(t) for t in data["tokens"]] == [
+        ["generation_index", "statistic", "char_start", "char_end"]
+    ] * 3
+    assert [(t["char_start"], t["char_end"]) for t in data["tokens"]] == [
+        (0, 1),
+        (1, 2),
+        (None, None),
+    ]
+    # Statistics appear once, inside each token; no parallel statistics list.
+    assert "token_statistics" not in data
+    assert "generated_token_ids" not in data
+
+
+# --- character offsets through the generator --------------------------------
+
+
+def test_generator_attaches_offsets_and_skips_special_tokens() -> None:
+    result = make_generator(FakeModel([0, SPECIAL_NON_EOS, 1, EOS])).generate("Q?")
+    assert result.character_offsets_available is True
+    spans = [(t.char_start, t.char_end) for t in result.tokens]
+    assert spans == [(0, 1), (None, None), (1, 2), (None, None)]
+    assert [t.generation_index for t in result.tokens] == [0, 1, 2, 3]
+    assert result.generated_token_ids == (0, SPECIAL_NON_EOS, 1, EOS)
+    for token in result.tokens:
+        if token.char_start is not None and token.char_end is not None:
+            text = result.answer_text[token.char_start : token.char_end]
+            assert text == token.statistic.token_text
+
+
+def test_generator_reencoding_mismatch_keeps_answer_without_offsets() -> None:
+    gen = make_generator(FakeModel([0, 1, EOS]))
+    tok = gen._tokenizer
+    assert isinstance(tok, FakeChatTokenizer)
+    tok.reencode_shift = True
+    result = gen.generate("Q?")
+    assert result.answer_text == "ab"
+    assert len(result.tokens) == 3
+    assert result.character_offsets_available is False
+    assert result.character_offsets_unavailable_reason == "reencoded_ids_mismatch"
+    assert all(t.char_start is None and t.char_end is None for t in result.tokens)
+
+
+def test_generated_token_validation() -> None:
+    stat = make_generator(FakeModel([0, EOS])).generate("Q?").tokens[0].statistic
+    eos_stat = make_generator(FakeModel([0, EOS])).generate("Q?").tokens[1].statistic
+    with pytest.raises(ValueError, match="both"):
+        GeneratedToken(0, stat, 0, None)
+    with pytest.raises(ValueError, match="invalid span"):
+        GeneratedToken(0, stat, 2, 1)
+    with pytest.raises(ValueError, match="generation_index"):
+        GeneratedToken(-1, stat, None, None)
+    with pytest.raises(ValueError, match="special tokens"):
+        GeneratedToken(1, eos_stat, 0, 1)
 
 
 def test_result_is_immutable() -> None:

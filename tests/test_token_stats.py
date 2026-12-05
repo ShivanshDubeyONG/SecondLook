@@ -34,7 +34,15 @@ class FakeTokenizer:
     def __len__(self) -> int:
         return self._size
 
-    def decode(self, token_ids: Sequence[int]) -> str:
+    def decode(
+        self,
+        token_ids: Sequence[int],
+        *,
+        skip_special_tokens: bool,
+        clean_up_tokenization_spaces: bool,
+    ) -> str:
+        assert skip_special_tokens is False
+        assert clean_up_tokenization_spaces is False
         return "".join(f"<{i}>" for i in token_ids)
 
 
