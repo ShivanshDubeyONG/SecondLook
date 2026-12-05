@@ -75,3 +75,7 @@ Only commands that work today are listed here. Add test, lint, type-check and ru
 | Project interpreter | `.venv\Scripts\python.exe` |
 | Installed packages | `.venv\Scripts\python.exe -m pip list` |
 | Dependency consistency | `.venv\Scripts\python.exe -m pip check` |
+| Tests | `.venv\Scripts\python.exe -m pytest` |
+| Lint | `.venv\Scripts\python.exe -m ruff check .` |
+| Format check | `.venv\Scripts\python.exe -m ruff format --check .` |
+| Type check | `.venv\Scripts\python.exe -m mypy` |

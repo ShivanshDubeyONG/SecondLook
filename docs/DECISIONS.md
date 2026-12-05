@@ -111,3 +111,9 @@ This log was first written on 2026-12-05. Entries marked "established before imp
 - **Decision:** No entailment threshold, decision rule or clustering algorithm has been selected or validated.
 - **Reason:** The only NLI evidence so far is a hand-written smoke test (D16), which cannot establish accuracy or support choosing a threshold.
 - **Consequence:** These stay Open (`EXPERIMENT_CONTRACT.md` §4). Any choice is made on training/calibration data only, with sensitivity reported across a threshold grid declared in advance, and is recorded as a new entry.
+
+### D18 — Token statistic definition implemented in the engine (2026-12-05)
+
+- **Decision:** `secondlook.token_stats.compute_token_statistic` computes, per generation step, from raw logits (D13) cast to float32: `log p = log_softmax(logits)` over the **full model vocabulary**; probability `p[selected]`; log probability and surprisal in nats; entropy `-Σ p log p` over the full model vocabulary; vocabulary-tail mass `Σ p[i]` for `i ≥ len(tokenizer)`; and the top-k next-token alternatives among tokenizer IDs other than the selected one, ordered by probability then ascending ID, with probabilities from the same full-vocabulary distribution (not renormalized). Selected IDs outside the tokenizer and non-finite inputs or outputs are rejected with an error.
+- **Reason:** This follows the likely definition in D14 and makes it explicit in one place, as `PRODUCT_SPEC.md` §4 requires. Recording the tail mass on every token lets the D14 check on broader prompts be made from real runs.
+- **Consequence:** D14's final vocabulary policy is still open; if it changes, this function and every cached statistic change with it under a new entry. Character offsets are not implemented yet.
