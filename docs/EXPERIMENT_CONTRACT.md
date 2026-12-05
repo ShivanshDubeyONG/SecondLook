@@ -63,15 +63,18 @@ All features are computed from the primary answer and the five samples only. Gol
 
 | Feature | Definition |
 |---|---|
-| `mean_nll` | mean negative log-likelihood of the selected tokens in the primary answer |
-| `logprob_p10` | 10th percentile of selected-token log probability in the primary answer |
-| `mean_token_entropy` | mean full next-token distribution entropy over primary-answer tokens |
+| `mean_nll` | arithmetic mean of selected-token surprisal (−ln p, nats) over the primary answer's non-special tokens |
+| `logprob_p10` | 10th percentile of selected-token log probability (ln p) over the primary answer's non-special tokens, by the linear-interpolation convention below |
+| `mean_token_entropy` | arithmetic mean of full next-token distribution entropy (nats) over the primary answer's non-special tokens |
 | `entity_surprisal` | surprisal over tokens belonging to names, numbers and dates in the primary answer |
 | `sample_semantic_entropy` | §4 |
 | `dominant_cluster_share` | fraction of the five samples in the largest semantic cluster |
 | `cluster_count` | number of semantic clusters among the five samples |
-| `answer_token_count` | number of tokens in the primary answer |
+| `answer_token_count` | number of non-special generated tokens in the primary answer |
 
+- **Token set.** The primary-answer token features use every generated token except special tokens (for example `<|im_end|>`). Punctuation and whitespace tokens are included. Character offsets are not used. An answer with no non-special tokens has no features and fails closed (`DECISIONS.md` D21).
+- **Percentile convention.** Sort the values ascending as x₀ … xₙ₋₁; position p = 0.10 · (n − 1); `logprob_p10` = x⌊p⌋ + (p − ⌊p⌋) · (x⌈p⌉ − x⌊p⌋). With one token it equals that token's log probability.
+- **Truncation flag.** `is_truncated` is true when the primary answer did not end with an EOS token (it reached the maximum new tokens). It is recorded with the features. Whether it is used as a model input is decided like any other feature.
 - **Open:** how entity spans are found for `entity_surprisal`, how it is aggregated over those tokens, and its value when the answer has no such span.
 - **Baseline/diagnostic only:** raw minimum selected-token probability. It is promoted to a feature only if training/calibration evidence supports that, with a `DECISIONS.md` entry.
 - Features may be added or removed only on the basis of training/calibration results, and every change is recorded in `DECISIONS.md`.

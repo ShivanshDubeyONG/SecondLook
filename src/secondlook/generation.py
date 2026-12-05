@@ -23,6 +23,7 @@ from typing import Any, Protocol, cast
 
 import torch
 
+from secondlook.features import BasicTokenFeatures, compute_basic_token_features
 from secondlook.offsets import OffsetTokenizer, compute_character_offsets
 from secondlook.token_stats import TokenizerLike, TokenStatistic, compute_token_statistic
 
@@ -173,8 +174,9 @@ class GeneratedAnswer:
 
     ``answer_text`` is the decoded non-special generated tokens. ``tokens``
     holds every generated token in order, special tokens included, each with
-    its statistics and character span. Timings are wall-clock seconds on this
-    machine and vary between runs.
+    its statistics and character span. ``basic_token_features`` is computed
+    from ``tokens`` (special tokens excluded, offsets unused). Timings are
+    wall-clock seconds on this machine and vary between runs.
     """
 
     question: str
@@ -185,6 +187,7 @@ class GeneratedAnswer:
     tokens: tuple[GeneratedToken, ...]
     character_offsets_available: bool
     character_offsets_unavailable_reason: str | None
+    basic_token_features: BasicTokenFeatures
     config: PrimaryGenerationConfig
     decoding_parameters: Mapping[str, Any] = field(hash=False)
     model: ModelMetadata
@@ -203,6 +206,11 @@ class GeneratedAnswer:
         n = len(self.answer_text)
         if any(t.char_end is not None and t.char_end > n for t in self.tokens):
             raise ValueError("a token span exceeds the answer text")
+        expected = compute_basic_token_features(
+            [t.statistic for t in self.tokens], stopped_on_eos=self.stopped_on_eos
+        )
+        if self.basic_token_features != expected:
+            raise ValueError("basic_token_features do not match tokens")
 
     @property
     def generated_token_ids(self) -> tuple[int, ...]:
@@ -219,6 +227,7 @@ class GeneratedAnswer:
             "tokens": [t.to_dict() for t in self.tokens],
             "character_offsets_available": self.character_offsets_available,
             "character_offsets_unavailable_reason": self.character_offsets_unavailable_reason,
+            "basic_token_features": self.basic_token_features.to_dict(),
             "config": asdict(self.config),
             "decoding_parameters": dict(self.decoding_parameters),
             "model": {**asdict(self.model), "eos_token_ids": list(self.model.eos_token_ids)},
@@ -413,15 +422,21 @@ class QwenGenerator:
             )
             for index, (statistic, span) in enumerate(zip(statistics, offsets.spans, strict=True))
         )
+        stopped_on_eos = generated_ids[-1] in self._eos_ids
+        try:
+            features = compute_basic_token_features(statistics, stopped_on_eos=stopped_on_eos)
+        except ValueError as exc:
+            raise GenerationError(f"basic token features failed: {exc}") from exc
         return GeneratedAnswer(
             question=question,
             prompt_text=prompt_text,
             prompt_token_ids=tuple(prompt_ids),
             answer_text=offsets.answer_text,
-            stopped_on_eos=generated_ids[-1] in self._eos_ids,
+            stopped_on_eos=stopped_on_eos,
             tokens=tokens,
             character_offsets_available=offsets.available,
             character_offsets_unavailable_reason=offsets.unavailable_reason,
+            basic_token_features=features,
             config=self._config,
             decoding_parameters=self._config.decoding_parameters(),
             model=self._metadata,
