@@ -236,7 +236,8 @@ class GeneratedAnswer:
         }
 
 
-def _sync(device: str) -> None:
+def sync_device(device: str) -> None:
+    """Wait for queued CUDA work so wall-clock timings are complete."""
     if device.startswith("cuda") and torch.cuda.is_available():
         torch.cuda.synchronize(device)
 
@@ -276,6 +277,19 @@ class QwenGenerator:
     @property
     def metadata(self) -> ModelMetadata:
         return self._metadata
+
+    @property
+    def model(self) -> Any:
+        """The loaded model, shared with other generation paths (for example sampling)."""
+        return self._model
+
+    @property
+    def tokenizer(self) -> ChatTokenizer:
+        return self._tokenizer
+
+    @property
+    def timer(self) -> Callable[[], float]:
+        return self._timer
 
     @classmethod
     def load(
@@ -378,37 +392,41 @@ class QwenGenerator:
             raise GenerationError("chat template did not return a string")
         return prompt
 
-    def generate(self, question: str) -> GeneratedAnswer:
-        """Generate one greedy answer. Raises :class:`GenerationError` on malformed output."""
+    def encode_prompt(self, question: str) -> tuple[str, list[int]]:
+        """Render and tokenize the chat prompt. Every generation path uses this."""
         if not isinstance(question, str) or not question.strip():
             raise ValueError("question must be a non-empty string")
-
         prompt_text = self.render_prompt(question)
         # The chat template already contains the special tokens it needs.
         encoded = self._tokenizer(prompt_text, add_special_tokens=False)
         prompt_ids = [int(i) for i in encoded["input_ids"]]
         if not prompt_ids:
             raise GenerationError("prompt tokenized to zero tokens")
+        return prompt_text, prompt_ids
+
+    def generate(self, question: str) -> GeneratedAnswer:
+        """Generate one greedy answer. Raises :class:`GenerationError` on malformed output."""
+        prompt_text, prompt_ids = self.encode_prompt(question)
         device = self._config.device
         input_ids = torch.tensor([prompt_ids], dtype=torch.long, device=device)
         attention_mask = torch.ones_like(input_ids)
 
-        _sync(device)
+        sync_device(device)
         t0 = self._timer()
         with torch.inference_mode():
             output = self._model.generate(
                 input_ids=input_ids, attention_mask=attention_mask, **self._generate_kwargs()
             )
-        _sync(device)
+        sync_device(device)
         generation_seconds = self._timer() - t0
 
         generated_ids, step_logits = self._split_output(output, prompt_ids)
         del output
 
-        _sync(device)
+        sync_device(device)
         t1 = self._timer()
         statistics = self._token_statistics(generated_ids, step_logits)
-        _sync(device)
+        sync_device(device)
         token_statistics_seconds = self._timer() - t1
         del step_logits  # raw full-vocabulary logits are not kept (ARCHITECTURE.md §6)
 
