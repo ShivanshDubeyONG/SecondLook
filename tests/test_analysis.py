@@ -34,6 +34,11 @@ from secondlook.analysis import (
 )
 from secondlook.clustering import SemanticClusteringError, cluster_samples
 from secondlook.features import compute_basic_token_features
+from secondlook.fingerprint import (
+    ANALYSIS_PIPELINE_VERSION,
+    DeviceFingerprint,
+    ExecutionFingerprint,
+)
 from secondlook.generation import (
     QWEN_MODEL_NAME,
     QWEN_REVISION,
@@ -69,6 +74,20 @@ METADATA = ModelMetadata(
     torch_version="fake",
 )
 SAMPLE_IDS = [f"sample-{i}" for i in range(5)]
+# SYNTHETIC runtime identity for tests; never inspected from the real machine.
+FINGERPRINT = ExecutionFingerprint(
+    analysis_pipeline_version=ANALYSIS_PIPELINE_VERSION,
+    python_implementation="CPython",
+    python_version="3.11.9",
+    os_name="TestOS",
+    os_release="1",
+    machine="test64",
+    torch_version="0.0.0+test",
+    transformers_version="0.0.0+test",
+    tokenizers_version="0.0.0+test",
+    cuda_runtime=None,
+    devices=(DeviceFingerprint("cpu"),),
+)
 
 
 # --- synthetic component outputs ---------------------------------------------------------
@@ -243,6 +262,7 @@ def build(
     clusterer: Callable[[DirectedScoringResult], Any] | None = None,
     timer: Callable[[], float] | None = None,
     config: AnalysisConfig = CONFIG,
+    fingerprint: ExecutionFingerprint = FINGERPRINT,
 ) -> tuple[SecondLookAnalyzer, list[str], dict[str, Any]]:
     events: list[str] = []
     spies: dict[str, Any] = {"sampler_calls": [], "cluster_inputs": []}
@@ -273,6 +293,7 @@ def build(
         generator,
         scorer,
         config,
+        fingerprint=fingerprint,
         sampler=sampler,
         clusterer=recording_clusterer,
         timer=timer or counter_timer(),
@@ -355,6 +376,7 @@ def test_complete_serialization() -> None:
         "status",
         "question",
         "config",
+        "execution_fingerprint",
         "model",
         "prompt",
         "primary",
@@ -399,7 +421,7 @@ def test_analysis_id_is_deterministic_and_ignores_timings() -> None:
     ticks = iter(x * 0.37 for x in range(10_000))
     b = complete(build(timer=lambda: next(ticks))[0].analyze(QUESTION))
     assert a.timings != b.timings
-    assert a.analysis_id == b.analysis_id == compute_analysis_id(CONFIG, QUESTION)
+    assert a.analysis_id == b.analysis_id == compute_analysis_id(CONFIG, QUESTION, FINGERPRINT)
     assert len(a.analysis_id) == 64
     assert all(c in "0123456789abcdef" for c in a.analysis_id)
 
@@ -422,7 +444,9 @@ def _changed(**config_changes: Any) -> AnalysisConfig:
 def test_analysis_id_changes_with_reproducibility_inputs(
     config: AnalysisConfig, question: str
 ) -> None:
-    assert compute_analysis_id(config, question) != compute_analysis_id(CONFIG, QUESTION)
+    assert compute_analysis_id(config, question, FINGERPRINT) != compute_analysis_id(
+        CONFIG, QUESTION, FINGERPRINT
+    )
 
 
 def test_analysis_id_changes_with_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -432,7 +456,9 @@ def test_analysis_id_changes_with_prompt(monkeypatch: pytest.MonkeyPatch) -> Non
         primary=dataclasses.replace(CONFIG.primary, prompt=prompt),
         expected_prompt_version="test_prompt_v2",
     )
-    assert compute_analysis_id(config, QUESTION) != compute_analysis_id(CONFIG, QUESTION)
+    assert compute_analysis_id(config, QUESTION, FINGERPRINT) != compute_analysis_id(
+        CONFIG, QUESTION, FINGERPRINT
+    )
 
 
 @pytest.mark.parametrize(
@@ -445,16 +471,16 @@ def test_analysis_id_changes_with_prompt(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_analysis_id_changes_with_algorithm_version(
     monkeypatch: pytest.MonkeyPatch, constant: str, field_name: str
 ) -> None:
-    baseline = compute_analysis_id(CONFIG, QUESTION)
+    baseline = compute_analysis_id(CONFIG, QUESTION, FINGERPRINT)
     monkeypatch.setattr(analysis_module, constant, "test_version_v2")
     config = _changed(**{field_name: "test_version_v2"})
-    assert compute_analysis_id(config, QUESTION) != baseline
+    assert compute_analysis_id(config, QUESTION, FINGERPRINT) != baseline
 
 
 # --- failure paths --------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("question", ["", "   ", "\n", None, 42, b"Who?"])
+@pytest.mark.parametrize("question", ["", "   ", "\n", None, 42, b"Who?", "Who\ud800?"])
 def test_invalid_question(question: Any) -> None:
     analyzer, events, _ = build()
     result = cant_tell(analyzer.analyze(question), "invalid_question")
@@ -479,7 +505,7 @@ def test_primary_exception(error: BaseException) -> None:
     result = cant_tell(analyzer.analyze(QUESTION), "primary_generation_failed")
     assert events == ["primary"]
     assert result.failed_stage == "primary_generation"
-    assert result.analysis_id == compute_analysis_id(CONFIG, QUESTION)
+    assert result.analysis_id == compute_analysis_id(CONFIG, QUESTION, FINGERPRINT)
     text = json.dumps(result.to_dict())
     assert "hf_cache" not in text and "Traceback" not in text and "CUDA" not in text
     assert result.timings.primary_generation_seconds is not None
@@ -672,16 +698,25 @@ def test_analyzer_rejects_mismatched_component_configs() -> None:
     other = dataclasses.replace(CONFIG.primary, num_alternatives=3)
     with pytest.raises(AnalysisError, match="generator's config"):
         SecondLookAnalyzer(
-            FakeGenerator(events, make_primary, other), RecordingScorer(events), CONFIG
+            FakeGenerator(events, make_primary, other),
+            RecordingScorer(events),
+            CONFIG,
+            fingerprint=FINGERPRINT,
         )
     wrong_nli = _changed(nli=dataclasses.replace(CONFIG.nli, batch_size=4))
     with pytest.raises(AnalysisError, match="NLI scorer's config"):
         SecondLookAnalyzer(
-            FakeGenerator(events, make_primary, CONFIG.primary), RecordingScorer(events), wrong_nli
+            FakeGenerator(events, make_primary, CONFIG.primary),
+            RecordingScorer(events),
+            wrong_nli,
+            fingerprint=FINGERPRINT,
         )
     with pytest.raises(AnalysisError, match="sampler is required"):
         SecondLookAnalyzer(
-            FakeGenerator(events, make_primary, CONFIG.primary), RecordingScorer(events), CONFIG
+            FakeGenerator(events, make_primary, CONFIG.primary),
+            RecordingScorer(events),
+            CONFIG,
+            fingerprint=FINGERPRINT,
         )
 
 
@@ -737,3 +772,48 @@ def test_analysis_does_not_import_transformers() -> None:
         [sys.executable, "-c", code], cwd=root, capture_output=True, text=True, check=False
     )
     assert done.returncode == 0, done.stderr
+
+
+# --- execution fingerprint in results ------------------------------------------------------------
+
+
+def test_results_carry_the_fingerprint_and_config() -> None:
+    done = complete(build()[0].analyze(QUESTION))
+    assert done.fingerprint is FINGERPRINT
+    assert done.to_dict()["execution_fingerprint"] == FINGERPRINT.to_dict()
+    failed = cant_tell(build(samples=RuntimeError("x"))[0].analyze(QUESTION), "sampling_failed")
+    data = failed.to_dict()
+    assert data["execution_fingerprint"] == FINGERPRINT.to_dict()
+    assert data["config"] == CONFIG.to_dict()
+    invalid = cant_tell(build()[0].analyze("  "), "invalid_question")
+    assert invalid.to_dict()["execution_fingerprint"] == FINGERPRINT.to_dict()
+
+
+def test_analyzer_rejects_foreign_pipeline_version() -> None:
+    other = dataclasses.replace(FINGERPRINT, analysis_pipeline_version="analysis_pipeline_v0")
+    with pytest.raises(AnalysisError, match="not the implemented"):
+        build(fingerprint=other)
+
+
+def test_analyzer_rejects_fingerprint_for_other_devices() -> None:
+    cuda = dataclasses.replace(
+        FINGERPRINT,
+        cuda_runtime="13.2",
+        devices=(DeviceFingerprint("cuda:0", "Test GPU", "8.9"),),
+    )
+    with pytest.raises(AnalysisError, match="devices differ"):
+        build(fingerprint=cuda)
+
+
+def test_inconsistent_cant_tell_cannot_be_constructed() -> None:
+    result = cant_tell(build(samples=RuntimeError("x"))[0].analyze(QUESTION), "sampling_failed")
+    with pytest.raises(AnalysisError, match="analysis_id"):
+        dataclasses.replace(result, analysis_id="0" * 64)
+    with pytest.raises(AnalysisError, match="analysis_id"):
+        dataclasses.replace(result, fingerprint=dataclasses.replace(FINGERPRINT, os_release="2"))
+    with pytest.raises(AnalysisError, match="failed_stage"):
+        dataclasses.replace(result, failed_stage="somewhere")
+    with pytest.raises(AnalysisError, match="invalid question"):
+        dataclasses.replace(result, analysis_id=None)
+    with pytest.raises(AnalysisError, match="schema_version"):
+        dataclasses.replace(result, schema_version="secondlook.analysis.v1")

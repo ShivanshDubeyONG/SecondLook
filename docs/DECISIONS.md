@@ -184,3 +184,79 @@ Answer: <answer>`; for A→B the premise is A's text and the hypothesis is B's. 
 - **Reason:** One validated record per question is needed before caching, feature assembly, calibration or an API can be built, and failures must close to "Can't tell" rather than to a default (PRODUCT_SPEC §5). Separating expected failures from bugs keeps bugs visible instead of hiding them as "Can't tell".
 - **Smoke result (not evaluation evidence):** A real offline run of five questions on this machine (RTX 4060 Laptop) completed every analysis. Repeating a question gave the same ID and identical outputs apart from timings, and seed 1 gave a different ID. Process RSS was about 1.9 GiB and peak allocated VRAM about 3.6 GiB. For "Name a country that borders both Germany and France." the primary answer and four of five samples were "Denmark" (one sample: "Belgium"); Denmark borders Germany but not France. This is a consistent wrong answer: low sample disagreement is not correctness.
 - **Consequence:** `complete` means only that every stage ran and the outputs are consistent with each other; it does not mean the answer is correct. `cant_tell` here is an operational state, not a risk category. The risk-based states (Consistent / Uncertain / Can't tell from a calibrated risk) need a fitted combiner, Platt scaling and thresholds, none of which exist yet. Caching, calibration, thresholds and deployment stay Open.
+
+### D27 — Execution fingerprint and manual pipeline version in the analysis ID (2026-12-05)
+
+- **Decision:** `secondlook.fingerprint.ExecutionFingerprint` records the runtime that produced an analysis:
+  - `analysis_pipeline_version`;
+  - Python implementation and version;
+  - OS name, OS release and machine architecture;
+  - torch, transformers and tokenizers versions;
+  - the CUDA runtime torch was built with;
+  - for each distinct requested device, the device name plus, for `cuda:<index>` devices only, the GPU name and compute capability.
+
+  `capture_execution_fingerprint` inspects the local runtime: torch is imported only when it is called, library versions come from package metadata, and transformers is never imported. `SecondLookAnalyzer.load` captures the fingerprint after loading the models, so a missing GPU still fails in the loaders as before. Tests inject explicit synthetic fingerprints.
+
+  Validation rejects:
+  - empty fields and fields with outer whitespace;
+  - path separators and control characters;
+  - GPU fields on `cpu`, and missing GPU fields on a CUDA device;
+  - device names other than `cpu` or `cuda:<index>`;
+  - unsorted or duplicate devices;
+  - a CUDA device without a CUDA runtime.
+
+  The analyzer rejects a fingerprint whose pipeline version is not the implemented one or whose devices differ from the configured devices.
+- **Pipeline-version policy:** `ANALYSIS_PIPELINE_VERSION = "analysis_pipeline_v1"` is set by hand. It must be incremented whenever a code change can alter generated answers, token statistics, NLI scores, clustering or serialized scientific output without otherwise changing the configuration. The Git commit is not used: Git may be unavailable where the package runs, and a dirty working tree makes a commit hash unreliable. No commit is recorded, even as optional metadata.
+- **Analysis ID (revises D26):** the SHA-256 of the canonical JSON of:
+  - `analysis_schema_version`;
+  - `analysis_pipeline_version`;
+  - the exact question;
+  - the prompt record;
+  - the full `AnalysisConfig`;
+  - the complete execution fingerprint.
+
+  Still excluded: timings, generated outputs, timestamps, random identifiers and local paths. The result schema is now `secondlook.analysis.v2`. `CompleteAnalysis` and `CannotAnalyze` both carry `execution_fingerprint`. `CannotAnalyze` now also carries `config` and checks its `analysis_id`. Only `invalid_question` results have no question and no ID. v1 has no compatibility alias, because no storage format had been released. A question that cannot be encoded as UTF-8 (lone surrogates) is now `invalid_question` rather than a crash.
+- **Reason:** The ID is about to become a storage key. Results from a different library, CUDA runtime or GPU are not guaranteed to be identical (D22), so they must not share a key.
+- **Consequence:** Upgrading torch, transformers, tokenizers, CUDA, Python or the GPU produces new IDs, so earlier results are not matched. NVIDIA driver and cuDNN versions are not recorded. `platform.release()` reports `10` on this Windows 11 machine, so the OS release is coarse.
+
+### D28 — DuckDB persistence of analysis results (2026-12-05)
+
+- **Dependency:** `duckdb==2.0.1`, the newest stable release on PyPI on 2026-12-05. It has no dependencies of its own and was installed alone in `.venv`. The version is recorded in `requirements-storage.txt`, because `pyproject.toml` does not list dependencies yet. Opening a store disables extension auto-install and auto-load, so it cannot download anything.
+- **Decision:** `secondlook.storage.AnalysisStore` stores one row per result in a DuckDB file. The default path is `artifacts/secondlook.duckdb`, relative to the working directory and git-ignored. Its parent directory must already exist.
+  - Schema version 1 is created in one transaction: table `secondlook_metadata` (`storage_schema_version` = `1`), plus table `analysis_results` with an index on `created_at`. A newer version, an older version (no migrations exist), a foreign database, or an altered `analysis_results` column set is rejected with `StorageError`. Nothing is migrated or deleted.
+  - `analysis_results` columns:
+    - `analysis_id` (VARCHAR primary key, 64 lowercase hex);
+    - `result_status` (`complete` or `cant_tell`);
+    - `question`, `result_schema_version`, `analysis_pipeline_version`, `prompt_version`;
+    - `generation_model_id` and `generation_model_revision`;
+    - `nli_model_id` and `nli_model_revision`;
+    - `sampling_seed` (BIGINT);
+    - `equivalence_rule_version` and `clustering_algorithm_version`;
+    - `sample_semantic_entropy` and `dominant_cluster_share` (DOUBLE) and `cluster_count` (INTEGER), which are null exactly for `cant_tell`;
+    - `failed_stage` and `failure_reason_code`, which are null exactly for `complete`;
+    - `created_at` (TIMESTAMP in UTC, from an injectable clock);
+    - `canonical_result_json`, `canonical_config_json` and `execution_fingerprint_json`, stored as VARCHAR so the exact text is kept.
+
+    A CHECK constraint enforces the null rules.
+  - **Canonical JSON is authoritative:** sorted keys, compact separators, UTF-8 (not ASCII-escaped). NaN, infinity, non-string keys, non-JSON types and text that is not valid UTF-8 are rejected before writing. Every other column is a query aid derived from that JSON. It is checked against the result object before writing and against the JSON again on every read. A disagreement raises `StorageError` and is never repaired. The `analysis_id` is recomputed from the result's question, configuration and fingerprint before writing.
+  - All SQL is constant text with `?` parameters. No per-token or per-NLI-pair tables exist; that data stays inside the JSON until evaluation queries need it.
+  - Results without an `analysis_id` (`invalid_question`) cannot be stored and are rejected.
+- **Idempotency and collisions:** the comparison payload is the serialized result with exactly these fields removed:
+  - `timings`;
+  - `primary.generation_seconds` and `primary.token_statistics_seconds`;
+  - `samples.generation_seconds`;
+  - `nli.scoring_seconds`.
+
+  The storage timestamp is a column, not part of the JSON. When `save` finds the ID already stored:
+  - an identical comparison payload returns the existing record unchanged, including its original timings and `created_at`;
+  - a different payload raises an identity-collision `StorageError` and leaves the row untouched. This includes `complete` against `cant_tell`.
+
+  There is no `INSERT OR REPLACE`. A save runs in one transaction (look up, insert, read back, verify) and is rolled back on any failure.
+- **Reads:**
+  - `get(id)` returns the record or `None`;
+  - `exists(id)`;
+  - `list_recent(limit)` returns newest `created_at` first, ties by `analysis_id` ascending, with `limit` between 1 and 1000.
+
+  `StoredAnalysis` exposes the indexed columns, `created_at` (timezone-aware UTC), the canonical JSON, and a fresh parsed `result` dict. Nested dataclasses are not reconstructed. Read-only stores need an existing, initialized file and refuse writes.
+- **Reason:** Results need a durable, queryable record keyed by the strengthened ID (D27) before caching, labelling or evaluation can be built. Keeping the full JSON avoids committing to per-token or per-pair tables before the queries are known.
+- **Consequence:** Persistence does not imply calibration. A stored result carries no risk score. Agreement between stored samples is not factual correctness. Automatic cache reuse (looking up an ID before running the models) is not implemented. A transient `cant_tell` (for example out of memory) stored under an ID blocks a later different result for the same ID; there is no replacement policy yet. DuckDB allows one writing process per file.
