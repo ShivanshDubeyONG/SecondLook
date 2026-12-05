@@ -1,0 +1,421 @@
+"""Primary-answer generation with a local Qwen model and per-token statistics.
+
+One deterministic greedy answer per question. Token statistics are computed
+from the raw logits of each generation step (``docs/DECISIONS.md`` D13, D18)
+and describe the model's next-token distribution only. They are not
+correctness probabilities for a token, phrase or answer.
+
+Out of scope here: sampling, NLI, clustering, character offsets, caching.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import time
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, Protocol, cast
+
+import torch
+
+from secondlook.token_stats import TokenizerLike, TokenStatistic, compute_token_statistic
+
+__all__ = [
+    "QWEN_MODEL_NAME",
+    "QWEN_REVISION",
+    "ChatTokenizer",
+    "GeneratedAnswer",
+    "GenerationError",
+    "ModelMetadata",
+    "PrimaryGenerationConfig",
+    "QwenGenerator",
+]
+
+QWEN_MODEL_NAME = "Qwen/Qwen2.5-1.5B-Instruct"
+# Revision tested in the feasibility spikes (DECISIONS.md D12).
+QWEN_REVISION = "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
+
+_SUPPORTED_DTYPES: Mapping[str, torch.dtype] = {"bfloat16": torch.bfloat16}
+_COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
+
+
+class GenerationError(RuntimeError):
+    """Generation produced output that cannot be trusted; the caller must fail closed."""
+
+
+class ChatTokenizer(TokenizerLike, Protocol):
+    """The subset of a Hugging Face chat tokenizer the generator needs."""
+
+    def apply_chat_template(
+        self,
+        conversation: list[dict[str, str]],
+        *,
+        tokenize: bool,
+        add_generation_prompt: bool,
+    ) -> str: ...
+
+    def __call__(self, text: str, *, add_special_tokens: bool) -> Mapping[str, Any]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class PrimaryGenerationConfig:
+    """Configuration for one deterministic greedy primary answer.
+
+    ``max_new_tokens`` and ``num_alternatives`` defaults are provisional (D19).
+    ``system_prompt=None`` uses the chat template's own default system prompt.
+    """
+
+    model_name: str = QWEN_MODEL_NAME
+    revision: str = QWEN_REVISION
+    device: str = "cuda:0"
+    dtype: str = "bfloat16"
+    max_new_tokens: int = 32
+    num_alternatives: int = 5
+    system_prompt: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.dtype not in _SUPPORTED_DTYPES:
+            raise ValueError(
+                f"dtype must be one of {sorted(_SUPPORTED_DTYPES)}, got {self.dtype!r}"
+            )
+        for name in ("max_new_tokens", "num_alternatives"):
+            value = getattr(self, name)
+            if not isinstance(value, int) or isinstance(value, bool):
+                raise TypeError(f"{name} must be int, got {type(value).__name__}")
+        if self.max_new_tokens < 1:
+            raise ValueError(f"max_new_tokens must be >= 1, got {self.max_new_tokens}")
+        if self.num_alternatives < 0:
+            raise ValueError(f"num_alternatives must be >= 0, got {self.num_alternatives}")
+        if not self.model_name:
+            raise ValueError("model_name must be non-empty")
+        if not _COMMIT_SHA.fullmatch(self.revision):
+            raise ValueError(
+                f"revision must be a full 40-character commit SHA, got {self.revision!r}"
+            )
+
+    def decoding_parameters(self) -> dict[str, Any]:
+        """The decoding parameters passed to ``generate`` (besides special-token IDs)."""
+        return {
+            "do_sample": False,
+            "num_beams": 1,
+            "max_new_tokens": self.max_new_tokens,
+            "repetition_penalty": 1.0,
+            "logits_for_statistics": "raw",
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class ModelMetadata:
+    """What was actually loaded. No local filesystem paths are recorded."""
+
+    model_name: str
+    revision: str
+    device: str
+    dtype: str
+    model_vocab_size: int
+    tokenizer_size: int
+    eos_token_ids: tuple[int, ...]
+    pad_token_id: int
+    transformers_version: str
+    torch_version: str
+
+
+@dataclass(frozen=True, slots=True)
+class GeneratedAnswer:
+    """One greedy primary answer with per-token statistics.
+
+    ``answer_text`` excludes special tokens; ``token_statistics`` keeps one
+    entry per generated token, special tokens included, in generation order.
+    Timings are wall-clock seconds on this machine and vary between runs.
+    """
+
+    question: str
+    prompt_text: str
+    prompt_token_ids: tuple[int, ...]
+    generated_token_ids: tuple[int, ...]
+    answer_text: str
+    stopped_on_eos: bool
+    token_statistics: tuple[TokenStatistic, ...]
+    config: PrimaryGenerationConfig
+    decoding_parameters: Mapping[str, Any] = field(hash=False)
+    model: ModelMetadata
+    generation_seconds: float
+    token_statistics_seconds: float
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-compatible dict with a fixed key order."""
+        return {
+            "question": self.question,
+            "prompt_text": self.prompt_text,
+            "prompt_token_ids": list(self.prompt_token_ids),
+            "generated_token_ids": list(self.generated_token_ids),
+            "answer_text": self.answer_text,
+            "stopped_on_eos": self.stopped_on_eos,
+            "token_statistics": [s.to_dict() for s in self.token_statistics],
+            "config": asdict(self.config),
+            "decoding_parameters": dict(self.decoding_parameters),
+            "model": {**asdict(self.model), "eos_token_ids": list(self.model.eos_token_ids)},
+            "generation_seconds": self.generation_seconds,
+            "token_statistics_seconds": self.token_statistics_seconds,
+        }
+
+
+def _sync(device: str) -> None:
+    if device.startswith("cuda") and torch.cuda.is_available():
+        torch.cuda.synchronize(device)
+
+
+class QwenGenerator:
+    """Generates one greedy primary answer and its token statistics.
+
+    Use :meth:`load` for the real model. The constructor accepts any objects
+    with the same interface so the logic can be tested without Qwen.
+    """
+
+    def __init__(
+        self,
+        model: Any,
+        tokenizer: ChatTokenizer,
+        config: PrimaryGenerationConfig,
+        metadata: ModelMetadata,
+        *,
+        timer: Callable[[], float] = time.perf_counter,
+    ) -> None:
+        if not metadata.eos_token_ids:
+            raise ValueError("metadata.eos_token_ids must not be empty")
+        if metadata.tokenizer_size != len(tokenizer):
+            raise ValueError("metadata.tokenizer_size does not match the tokenizer")
+        self._model = model
+        self._tokenizer = tokenizer
+        self._config = config
+        self._metadata = metadata
+        self._timer = timer
+        self._eos_ids = frozenset(metadata.eos_token_ids)
+        self._special_ids = frozenset(int(i) for i in tokenizer.all_special_ids)
+
+    @property
+    def config(self) -> PrimaryGenerationConfig:
+        return self._config
+
+    @property
+    def metadata(self) -> ModelMetadata:
+        return self._metadata
+
+    @classmethod
+    def load(
+        cls,
+        config: PrimaryGenerationConfig,
+        cache_dir: str | os.PathLike[str],
+        *,
+        local_files_only: bool = True,
+    ) -> QwenGenerator:
+        """Load the pinned model and tokenizer from ``cache_dir`` (a Hugging Face hub cache).
+
+        Remote code and Hub kernels are disabled. With ``local_files_only``
+        (the default) nothing is downloaded.
+        """
+        # Must be set before transformers reads it; Hub kernels are never used.
+        os.environ["USE_HUB_KERNELS"] = "NO"
+        import transformers
+        from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
+
+        common: dict[str, Any] = {
+            "revision": config.revision,
+            "cache_dir": str(Path(cache_dir)),
+            "local_files_only": local_files_only,
+            "trust_remote_code": False,
+        }
+        tokenizer: Any = AutoTokenizer.from_pretrained(config.model_name, **common)
+        model: Any = AutoModelForCausalLM.from_pretrained(
+            config.model_name,
+            dtype=_SUPPORTED_DTYPES[config.dtype],
+            device_map=config.device,
+            use_kernels=False,
+            **common,
+        )
+        model.eval()
+
+        # The revision is a full commit SHA, so the cache resolves exactly that
+        # snapshot. Transformers may also report the hash it loaded; if so, it must match.
+        loaded_revision = getattr(model.config, "_commit_hash", None)
+        if loaded_revision is not None and loaded_revision != config.revision:
+            raise GenerationError(
+                f"loaded revision {loaded_revision!r} does not match requested {config.revision!r}"
+            )
+
+        default_cfg = model.generation_config
+        eos = default_cfg.eos_token_id
+        eos_ids = tuple(sorted({int(e) for e in (eos if isinstance(eos, list) else [eos])}))
+        pad = default_cfg.pad_token_id
+        pad_id = int(pad if pad is not None else tokenizer.pad_token_id)
+        # Replace the model's sampling defaults (temperature, top_p, top_k,
+        # repetition_penalty) so they cannot be merged into greedy decoding.
+        clean_config: Any = GenerationConfig
+        model.generation_config = clean_config(
+            bos_token_id=default_cfg.bos_token_id, eos_token_id=list(eos_ids), pad_token_id=pad_id
+        )
+
+        metadata = ModelMetadata(
+            model_name=config.model_name,
+            revision=config.revision,
+            device=str(next(model.parameters()).device),
+            dtype=str(next(model.parameters()).dtype).removeprefix("torch."),
+            model_vocab_size=int(model.config.vocab_size),
+            tokenizer_size=len(tokenizer),
+            eos_token_ids=eos_ids,
+            pad_token_id=pad_id,
+            transformers_version=transformers.__version__,
+            torch_version=torch.__version__,
+        )
+        return cls(model, cast(ChatTokenizer, tokenizer), config, metadata)
+
+    def _generate_kwargs(self) -> dict[str, Any]:
+        from transformers import GenerationConfig
+
+        params = self._config.decoding_parameters()
+        config_cls: Any = GenerationConfig
+        gen_cfg = config_cls(
+            do_sample=params["do_sample"],
+            num_beams=params["num_beams"],
+            max_new_tokens=params["max_new_tokens"],
+            repetition_penalty=params["repetition_penalty"],
+            temperature=None,
+            top_p=None,
+            top_k=None,
+            eos_token_id=list(self._metadata.eos_token_ids),
+            pad_token_id=self._metadata.pad_token_id,
+            return_dict_in_generate=True,
+            output_logits=True,
+            output_scores=False,
+        )
+        return {"generation_config": gen_cfg}
+
+    def render_prompt(self, question: str) -> str:
+        messages: list[dict[str, str]] = []
+        if self._config.system_prompt is not None:
+            messages.append({"role": "system", "content": self._config.system_prompt})
+        messages.append({"role": "user", "content": question})
+        prompt = self._tokenizer.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True
+        )
+        if not isinstance(prompt, str):
+            raise GenerationError("chat template did not return a string")
+        return prompt
+
+    def generate(self, question: str) -> GeneratedAnswer:
+        """Generate one greedy answer. Raises :class:`GenerationError` on malformed output."""
+        if not isinstance(question, str) or not question.strip():
+            raise ValueError("question must be a non-empty string")
+
+        prompt_text = self.render_prompt(question)
+        # The chat template already contains the special tokens it needs.
+        encoded = self._tokenizer(prompt_text, add_special_tokens=False)
+        prompt_ids = [int(i) for i in encoded["input_ids"]]
+        if not prompt_ids:
+            raise GenerationError("prompt tokenized to zero tokens")
+        device = self._config.device
+        input_ids = torch.tensor([prompt_ids], dtype=torch.long, device=device)
+        attention_mask = torch.ones_like(input_ids)
+
+        _sync(device)
+        t0 = self._timer()
+        with torch.inference_mode():
+            output = self._model.generate(
+                input_ids=input_ids, attention_mask=attention_mask, **self._generate_kwargs()
+            )
+        _sync(device)
+        generation_seconds = self._timer() - t0
+
+        generated_ids, step_logits = self._split_output(output, prompt_ids)
+        del output
+
+        _sync(device)
+        t1 = self._timer()
+        statistics = self._token_statistics(generated_ids, step_logits)
+        _sync(device)
+        token_statistics_seconds = self._timer() - t1
+        del step_logits  # raw full-vocabulary logits are not kept (ARCHITECTURE.md §6)
+
+        answer_ids = [i for i in generated_ids if i not in self._special_ids]
+        return GeneratedAnswer(
+            question=question,
+            prompt_text=prompt_text,
+            prompt_token_ids=tuple(prompt_ids),
+            generated_token_ids=tuple(generated_ids),
+            answer_text=self._tokenizer.decode(answer_ids),
+            stopped_on_eos=generated_ids[-1] in self._eos_ids,
+            token_statistics=statistics,
+            config=self._config,
+            decoding_parameters=self._config.decoding_parameters(),
+            model=self._metadata,
+            generation_seconds=generation_seconds,
+            token_statistics_seconds=token_statistics_seconds,
+        )
+
+    def _split_output(
+        self, output: Any, prompt_ids: Sequence[int]
+    ) -> tuple[list[int], list[torch.Tensor]]:
+        """Separate generated IDs from the prompt and pair each with one raw-logit row."""
+        sequences = getattr(output, "sequences", None)
+        logits = getattr(output, "logits", None)
+        if not isinstance(sequences, torch.Tensor) or sequences.dim() != 2:
+            raise GenerationError("generate() output has no 2-D 'sequences' tensor")
+        if sequences.shape[0] != 1:
+            raise GenerationError(f"expected batch size 1, got {sequences.shape[0]}")
+        if not isinstance(logits, (tuple, list)):
+            raise GenerationError("generate() output has no raw 'logits' (output_logits=True)")
+
+        n_prompt = len(prompt_ids)
+        seq = [int(i) for i in sequences[0].tolist()]
+        if len(seq) <= n_prompt:
+            raise GenerationError("no tokens were generated")
+        if seq[:n_prompt] != list(prompt_ids):
+            raise GenerationError("output sequence does not start with the prompt tokens")
+        generated = seq[n_prompt:]
+
+        if len(generated) > self._config.max_new_tokens:
+            raise GenerationError(
+                f"{len(generated)} tokens generated, more than max_new_tokens="
+                f"{self._config.max_new_tokens}"
+            )
+        if len(logits) != len(generated):
+            raise GenerationError(
+                f"{len(logits)} raw-logit steps for {len(generated)} generated tokens"
+            )
+        for pos, token_id in enumerate(generated[:-1]):
+            if token_id in self._eos_ids:
+                raise GenerationError(f"EOS token {token_id} at position {pos} is not last")
+
+        rows: list[torch.Tensor] = []
+        vocab = self._metadata.model_vocab_size
+        for step, (token_id, step_logits) in enumerate(zip(generated, logits, strict=True)):
+            if not isinstance(step_logits, torch.Tensor) or tuple(step_logits.shape) != (1, vocab):
+                shape = getattr(step_logits, "shape", None)
+                raise GenerationError(
+                    f"raw logits at step {step} have shape {shape}, expected (1, {vocab})"
+                )
+            row = step_logits[0]
+            # Greedy with no logits processors selects the raw-logit argmax. A
+            # mismatch means misalignment or a processor altered the choice.
+            argmax = int(torch.argmax(row).item())
+            if argmax != token_id:
+                raise GenerationError(
+                    f"step {step}: generated token {token_id} is not the raw-logit argmax {argmax}"
+                )
+            rows.append(row)
+        return generated, rows
+
+    def _token_statistics(
+        self, generated_ids: Sequence[int], rows: Sequence[torch.Tensor]
+    ) -> tuple[TokenStatistic, ...]:
+        try:
+            return tuple(
+                compute_token_statistic(
+                    row, token_id, self._tokenizer, self._config.num_alternatives
+                )
+                for token_id, row in zip(generated_ids, rows, strict=True)
+            )
+        except (ValueError, TypeError, ArithmeticError) as exc:
+            raise GenerationError(f"token statistics failed: {exc}") from exc

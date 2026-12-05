@@ -57,7 +57,7 @@ class TokenAlternative:
     token_text: str
     probability: float
     log_probability: float
-    is_special: bool
+    is_special_token: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,18 +66,18 @@ class TokenStatistic:
 
     token_id: int
     token_text: str
-    probability: float
-    log_probability: float
+    selected_probability: float
+    selected_log_probability: float
     surprisal: float
     entropy: float
-    alternatives: tuple[TokenAlternative, ...]
-    is_special: bool
-    vocab_tail_mass: float
+    top_alternatives: tuple[TokenAlternative, ...]
+    is_special_token: bool
+    vocab_tail_probability_mass: float
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-compatible dict with a fixed key order (field declaration order)."""
         data = asdict(self)
-        data["alternatives"] = [dict(alt) for alt in data["alternatives"]]
+        data["top_alternatives"] = [dict(alt) for alt in data["top_alternatives"]]
         return data
 
 
@@ -149,11 +149,11 @@ def compute_token_statistic(
     log_probs = torch.log_softmax(x, dim=-1)
     probs = log_probs.exp()
 
-    log_p = _finite("log_probability", float(log_probs[selected_token_id].item()))
-    p = _finite("probability", float(probs[selected_token_id].item()))
+    log_p = _finite("selected_log_probability", float(log_probs[selected_token_id].item()))
+    p = _finite("selected_probability", float(probs[selected_token_id].item()))
     # p * log p is 0 when p underflows to 0; rounding can push the sum a hair below 0.
     entropy = max(0.0, _finite("entropy", float(-(probs * log_probs).sum().item())))
-    tail_mass = _finite("vocab_tail_mass", float(probs[tokenizer_vocab:].sum().item()))
+    tail_mass = _finite("vocab_tail_probability_mass", float(probs[tokenizer_vocab:].sum().item()))
 
     special_ids = frozenset(int(i) for i in tokenizer.all_special_ids)
 
@@ -171,18 +171,18 @@ def compute_token_statistic(
                     token_text=tokenizer.decode([alt_id]),
                     probability=_finite("alternative probability", float(probs[alt_id].item())),
                     log_probability=alt_log_p,
-                    is_special=alt_id in special_ids,
+                    is_special_token=alt_id in special_ids,
                 )
             )
 
     return TokenStatistic(
         token_id=selected_token_id,
         token_text=tokenizer.decode([selected_token_id]),
-        probability=p,
-        log_probability=log_p,
+        selected_probability=p,
+        selected_log_probability=log_p,
         surprisal=-log_p,
         entropy=entropy,
-        alternatives=tuple(alternatives),
-        is_special=selected_token_id in special_ids,
-        vocab_tail_mass=tail_mass,
+        top_alternatives=tuple(alternatives),
+        is_special_token=selected_token_id in special_ids,
+        vocab_tail_probability_mass=tail_mass,
     )
