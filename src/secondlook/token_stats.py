@@ -46,7 +46,13 @@ class TokenizerLike(Protocol):
 
     def __len__(self) -> int: ...
 
-    def decode(self, token_ids: Sequence[int]) -> str: ...
+    def decode(
+        self,
+        token_ids: Sequence[int],
+        *,
+        skip_special_tokens: bool,
+        clean_up_tokenization_spaces: bool,
+    ) -> str: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +85,13 @@ class TokenStatistic:
         data = asdict(self)
         data["top_alternatives"] = [dict(alt) for alt in data["top_alternatives"]]
         return data
+
+
+def _decode_one(tokenizer: TokenizerLike, token_id: int) -> str:
+    # Explicit settings: keep special tokens, no clean-up of spaces.
+    return tokenizer.decode(
+        [token_id], skip_special_tokens=False, clean_up_tokenization_spaces=False
+    )
 
 
 def _is_int(value: object) -> bool:
@@ -168,7 +181,7 @@ def compute_token_statistic(
             alternatives.append(
                 TokenAlternative(
                     token_id=alt_id,
-                    token_text=tokenizer.decode([alt_id]),
+                    token_text=_decode_one(tokenizer, alt_id),
                     probability=_finite("alternative probability", float(probs[alt_id].item())),
                     log_probability=alt_log_p,
                     is_special_token=alt_id in special_ids,
@@ -177,7 +190,7 @@ def compute_token_statistic(
 
     return TokenStatistic(
         token_id=selected_token_id,
-        token_text=tokenizer.decode([selected_token_id]),
+        token_text=_decode_one(tokenizer, selected_token_id),
         selected_probability=p,
         selected_log_probability=log_p,
         surprisal=-log_p,
