@@ -48,4 +48,6 @@ These signals are combined into a calibrated answer-level risk score (logistic r
 
 ## Repository Status
 
-Initial repository setup. Core ML engine, backend API, and frontend are yet to be built.
+The core Python engine runs one question end to end on a local GPU: a greedy primary answer with token statistics, five sampled answers, directed NLI scores, provisional semantic clusters and features, and DuckDB storage of the result. Seven of the eight planned initial features are implemented; `entity_surprisal` is still open. An exact alias matcher for correctness labels exists, but no dataset has been ingested or evaluated.
+
+Not built yet: dataset ingestion, correctness labelling runs, calibration, answer states, evaluation, backend API and frontend. The NLI clustering rule is a provisional baseline and has not been validated. See `docs/DECISIONS.md` for details.

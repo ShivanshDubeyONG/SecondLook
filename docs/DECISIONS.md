@@ -260,3 +260,23 @@ Answer: <answer>`; for A→B the premise is A's text and the hypothesis is B's. 
   `StoredAnalysis` exposes the indexed columns, `created_at` (timezone-aware UTC), the canonical JSON, and a fresh parsed `result` dict. Nested dataclasses are not reconstructed. Read-only stores need an existing, initialized file and refuse writes.
 - **Reason:** Results need a durable, queryable record keyed by the strengthened ID (D27) before caching, labelling or evaluation can be built. Keeping the full JSON avoids committing to per-token or per-pair tables before the queries are known.
 - **Consequence:** Persistence does not imply calibration. A stored result carries no risk score. Agreement between stored samples is not factual correctness. Automatic cache reuse (looking up an ID before running the models) is not implemented. A transient `cant_tell` (for example out of memory) stored under an ID blocks a later different result for the same ID; there is no replacement policy yet. DuckDB allows one writing process per file.
+
+### D29 — Exact alias matching for correctness labels (2026-12-06)
+
+- **Decision:** `secondlook.matching.match_answer_aliases(prediction, aliases)` labels a primary answer `correct` only when its normalized text is exactly equal to the normalized text of at least one supplied alias, and `incorrect` otherwise. No other rule can produce `correct`.
+  - **Normalization `nfkc_casefold_unicode_punctuation_articles_v1`,** in this order: require a `str` that encodes as UTF-8 (lone surrogates are rejected); Unicode NFKC; Unicode casefolding; replace every character whose Unicode category starts with `P` with one space; split on whitespace; drop tokens exactly equal to `a`, `an` or `the`; join with one ASCII space. Punctuation becomes a separator ("New-York" → "new york"). Symbols (categories `S*`, for example `+`, `$`, `°`), digits and letters, including accented and non-Latin letters, are kept. There is no stemming, transliteration, number conversion or synonym handling.
+  - **Matching:** aliases must be a materialized sequence (list or tuple; strings, bytes, sets, mappings and one-use iterators are rejected) with at least one entry. Input order is kept. The first matching alias in input order is reported, and every alias is recorded with its original and normalized text, including aliases that normalize to the same text.
+  - **Validation:** a non-string prediction or alias, a blank alias, an alias that normalizes to an empty string, and lone surrogates raise `MatchingError`. A blank prediction, or one that normalizes to an empty string ("the", "..."), is allowed and labelled `incorrect`. Result records re-check their own consistency on construction.
+  - **Serialization:** `to_dict` has a fixed key order with `rule_version`, `label` (`correct` or `incorrect`), `is_correct`, the prediction and alias records, and the matched alias index, original and normalized text (null when there is no match).
+- **Reason:** `EXPERIMENT_CONTRACT.md` §3 names alias-aware normalized matching as the primary label but did not fix the normalization. One explicit, versioned rule makes labels reproducible and auditable before any dataset is ingested.
+- **Scope:** only the primary answer is labelled; sampled answers are not correctness labels, and NLI is not used as a judge. Containment matching, the optional judge, `ambiguous` labels and manual review remain Open; `ambiguous` is not produced by this rule. A `correct` label means only that the answer matched a supplied alias; it says nothing about truth beyond those aliases. The rule has not been compared with TriviaQA's official evaluator and is not claimed to reproduce it.
+- **Not for questions:** this normalizer must not be reused automatically for question deduplication (§2). That needs its own rule and entry.
+- **Known collisions and limitations,** shown by tests with hand-written examples only:
+  - "C#" and "C" both normalize to "c", because `#` is punctuation. "C++" does not collide with "C", because `+` is a symbol.
+  - "Vitamin A" and "Vitamin" both normalize to "vitamin", because a lone `a` is an article.
+  - "50%" matches "50", and "3.14" matches "3 14".
+  - "U.S." ("u s") does not match "US"; "Spain and Portugal" does not match "Spain, Portugal".
+  - "½" becomes "1⁄2" with a fraction slash (a symbol), which does not match "1/2" ("1 2").
+  - A title made only of articles, such as "The The", normalizes to an empty string and cannot be used as an alias.
+
+  No special cases are added. Any change is a new rule version and a new entry. The label audit (§9) must check how often these collisions affect real labels.

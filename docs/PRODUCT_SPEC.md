@@ -1,6 +1,6 @@
 # Product Specification
 
-Status: specification only. Nothing described here is implemented yet.
+Status: partly implemented. The core engine produces the primary answer with token statistics, the five samples, directed NLI scores, provisional clusters and semantic features, and stores results (`DECISIONS.md` D18–D28). Seven of the eight planned initial features exist; `entity_surprisal` is still Open. The calibrated risk, answer states, dataset evaluation, API and frontend are not implemented.
 
 ## 1. Claim
 
@@ -43,7 +43,7 @@ For each generated token of the primary answer (prompt tokens and special tokens
 | next-token alternatives | top-k tokens with their probabilities at that position (k from config) |
 | character offsets | start/end offsets of the token in the final answer string, for highlighting; absent for special tokens, and absent for the whole answer (with a recorded reason) when they cannot be verified (`DECISIONS.md` D20) |
 
-**Provisional until the feasibility spike:** whether these statistics use the raw logits or the logits after the generation processors (temperature, top-k/top-p and similar).
+These statistics are computed from the **raw logits**, before any generation processor (temperature, top-k/top-p and similar) changes them (`DECISIONS.md` D13, D18).
 
 **Invariant:** the selected-token probability and the entropy must have one mathematically explicit definition: which logits, which softmax, which vocabulary, which log base. That same definition is used in generation, caching and evaluation, and it is recorded in the run configuration.
 

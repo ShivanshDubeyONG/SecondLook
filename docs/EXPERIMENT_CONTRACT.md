@@ -30,10 +30,13 @@ This document fixes how SecondLook is evaluated **before** any results are seen.
 
 ## 3. Correctness labels
 
-Primary labelling is **alias-aware normalized matching**:
+Primary labelling is **alias-aware normalized matching** (`secondlook.matching`, `DECISIONS.md` D29):
 
-- Normalize the model answer and every reference alias: lowercase, Unicode normalization, remove punctuation and the articles a/an/the, collapse whitespace.
-- An answer is correct if its normalized form matches any normalized alias.
+- Only the primary answer is labelled. Sampled answers never receive correctness labels.
+- Normalize the model answer and every reference alias with rule `nfkc_casefold_unicode_punctuation_articles_v1`, in this order: Unicode NFKC; Unicode casefolding; replace every character whose Unicode category starts with `P` with a space; split on whitespace; drop tokens exactly equal to `a`, `an` or `the`; join with single spaces. Symbols, digits and letters (including accents) are kept.
+- An answer is `correct` if its normalized form is exactly equal to at least one normalized alias, otherwise `incorrect`. The first matching alias in input order is recorded, along with every normalized alias.
+- An answer that normalizes to an empty string is `incorrect`. An alias that is blank or normalizes to an empty string is an error, not a silent skip.
+- The rule has not been compared with TriviaQA's official evaluator and is not claimed to reproduce it.
 - **Open:** whether containment matching (alias found inside a longer answer) is allowed, and how. Containment raises false positives and must be audited if used.
 
 Optional **cached judge** (an LLM or other model) for cases the rules cannot settle:
