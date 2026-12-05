@@ -32,6 +32,7 @@ __all__ = [
     "QWEN_MODEL_NAME",
     "QWEN_REVISION",
     "ChatTokenizer",
+    "EmptyAnswerError",
     "EncodedPrompt",
     "GeneratedAnswer",
     "GeneratedToken",
@@ -51,6 +52,10 @@ _COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
 
 class GenerationError(RuntimeError):
     """Generation produced output that cannot be trusted; the caller must fail closed."""
+
+
+class EmptyAnswerError(GenerationError):
+    """The generated answer contains no non-special tokens."""
 
 
 class ChatTokenizer(TokenizerLike, OffsetTokenizer, Protocol):
@@ -457,6 +462,8 @@ class QwenGenerator:
             for index, (statistic, span) in enumerate(zip(statistics, offsets.spans, strict=True))
         )
         stopped_on_eos = generated_ids[-1] in self._eos_ids
+        if all(t.statistic.is_special_token for t in tokens):
+            raise EmptyAnswerError("answer has no non-special tokens")
         try:
             features = compute_basic_token_features(statistics, stopped_on_eos=stopped_on_eos)
         except ValueError as exc:
