@@ -26,12 +26,19 @@ from secondlook.generation import (
     PrimaryGenerationConfig,
     QwenGenerator,
 )
+from secondlook.prompting import PromptConfig
 
 TOKENIZER_SIZE = 10
 MODEL_VOCAB = 12  # IDs 10 and 11 are a model-vocabulary tail with no tokenizer entry
 EOS = 9
 SPECIAL_NON_EOS = 8
 PROMPT_IDS = [8, 1, 2, 3, 8]
+DEFAULT_SYSTEM = "You are a synthetic default assistant."  # stands in for Qwen's default
+SYSTEM = (
+    "You answer factual questions with only the shortest direct answer. "
+    "Do not explain, justify, or restate the question."
+)
+RENDERED = f"[system]{SYSTEM}[user]Q?[assistant]"
 FAKE_REVISION = "0" * 40  # synthetic commit SHA
 
 
@@ -46,6 +53,7 @@ class FakeChatTokenizer:
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, bool]] = []
+        self.conversations: list[list[dict[str, str]]] = []
         self.reencode_shift = False
 
     @property
@@ -75,6 +83,10 @@ class FakeChatTokenizer:
     ) -> str:
         assert tokenize is False
         assert add_generation_prompt is True
+        self.conversations.append([dict(m) for m in conversation])
+        # Like Qwen's template: a default system prompt appears if none is given.
+        if not conversation or conversation[0]["role"] != "system":
+            conversation = [{"role": "system", "content": DEFAULT_SYSTEM}, *conversation]
         return "".join(f"[{m['role']}]{m['content']}" for m in conversation) + "[assistant]"
 
     def __call__(
@@ -174,7 +186,7 @@ def test_prompt_and_generated_ids_are_separated() -> None:
     result = make_generator(model).generate("Q?")
     assert result.prompt_token_ids == tuple(PROMPT_IDS)
     assert result.generated_token_ids == (0, 1, 2, EOS)
-    assert result.prompt_text == "[user]Q?[assistant]"
+    assert result.prompt_text == RENDERED
     assert len(result_statistics(result)) == 4
     # Prompt IDs (including prompt special tokens) never get statistics.
     assert [s.token_id for s in result_statistics(result)] == [0, 1, 2, EOS]
@@ -185,12 +197,77 @@ def test_prompt_is_tokenized_without_extra_special_tokens() -> None:
     tok = gen._tokenizer
     assert isinstance(tok, FakeChatTokenizer)
     gen.generate("Q?")
-    assert tok.calls == [("[user]Q?[assistant]", False)]
+    assert tok.calls == [(RENDERED, False)]
 
 
-def test_system_prompt_is_rendered_when_configured() -> None:
-    result = make_generator(FakeModel([0, EOS]), system_prompt="Be brief.").generate("Q?")
-    assert result.prompt_text == "[system]Be brief.[user]Q?[assistant]"
+def test_exact_two_chat_messages_are_sent() -> None:
+    gen = make_generator(FakeModel([0, EOS]))
+    tok = gen._tokenizer
+    assert isinstance(tok, FakeChatTokenizer)
+    gen.generate("Q?")
+    assert tok.conversations == [
+        [{"role": "system", "content": SYSTEM}, {"role": "user", "content": "Q?"}]
+    ]
+
+
+def test_default_template_system_prompt_is_never_used() -> None:
+    result = make_generator(FakeModel([0, EOS])).generate("Q?")
+    assert DEFAULT_SYSTEM not in result.prompt_text
+    assert result.prompt_text.count("[system]") == 1
+
+
+@pytest.mark.parametrize("question", ["  Who?  ", "Who painted\nthe Mona Lisa?", "Q: x?"])
+def test_question_is_preserved_exactly(question: str) -> None:
+    result = make_generator(FakeModel([0, EOS])).generate(question)
+    assert result.question == question
+    assert result.prompt.user_message == question
+    assert result.prompt_text == f"[system]{SYSTEM}[user]{question}[assistant]"
+
+
+def test_prompt_metadata_is_serialized() -> None:
+    data = make_generator(FakeModel([0, EOS])).generate("Q?").to_dict()
+    assert data["prompt"] == {
+        "prompt_version": "concise_short_answer_v1",
+        "messages": [
+            {"role": "system", "content": SYSTEM},
+            {"role": "user", "content": "Q?"},
+        ],
+    }
+    assert data["config"]["prompt"] == {
+        "prompt_version": "concise_short_answer_v1",
+        "system_message": SYSTEM,
+    }
+    assert data["prompt_text"] == RENDERED
+
+
+@pytest.mark.parametrize("question", [None, 3, b"Q?"])
+def test_non_string_question_rejected(question: object) -> None:
+    with pytest.raises(ValueError, match="question must be a string"):
+        make_generator(FakeModel([0, EOS])).generate(question)  # type: ignore[arg-type]
+
+
+def test_result_rejects_prompt_metadata_that_disagrees_with_encoding() -> None:
+    result = make_generator(FakeModel([0, EOS])).generate("Q?")
+    other = PromptConfig().build("A different question?")
+    with pytest.raises(ValueError, match="does not match the frozen prompt"):
+        dataclasses.replace(result, prompt=other)
+    with pytest.raises(ValueError, match="does not contain the exact system message"):
+        dataclasses.replace(result, prompt_text="[user]Q?[assistant]")
+
+
+def test_template_that_drops_the_system_message_is_rejected() -> None:
+    gen = make_generator(FakeModel([0, EOS]))
+    tok = gen._tokenizer
+    assert isinstance(tok, FakeChatTokenizer)
+    tok.apply_chat_template = lambda conversation, **kw: "[user]Q?[assistant]"  # type: ignore[method-assign]
+    with pytest.raises(ValueError, match="system message"):
+        gen.generate("Q?")
+
+
+def test_primary_generation_is_deterministic() -> None:
+    a = make_generator(FakeModel([0, 1, EOS])).generate("Q?").to_dict()
+    b = make_generator(FakeModel([0, 1, EOS])).generate("Q?").to_dict()
+    assert a == b
 
 
 def test_generate_requests_greedy_raw_logits_only() -> None:
@@ -287,6 +364,7 @@ def test_serialization_is_deterministic_and_json_safe() -> None:
     data = json.loads(a)
     assert list(data) == [
         "question",
+        "prompt",
         "prompt_text",
         "prompt_token_ids",
         "answer_text",

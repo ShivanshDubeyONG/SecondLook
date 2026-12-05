@@ -25,7 +25,8 @@ It does not detect hallucinations, check facts, verify truth or guarantee correc
 - Runs locally on open weights. Initial candidate model: `Qwen2.5-1.5B-Instruct` (see `DECISIONS.md`).
 - Targets short answers (an entity, number, date or short phrase), not long-form text.
 - The five samples use stochastic sampling with fixed, recorded settings and seeds.
-- The primary answer uses deterministic greedy decoding (`DECISIONS.md` D19). Its exact defaults (maximum new tokens, system prompt, number of next-token alternatives) remain provisional.
+- The primary answer uses deterministic greedy decoding (`DECISIONS.md` D19). Its maximum new tokens (32) and number of next-token alternatives remain provisional.
+- The primary answer and all five samples use one versioned prompt, `concise_short_answer_v1` (`DECISIONS.md` D25): a fixed system message asking for only the shortest direct answer, and the question exactly as entered. The prompt controls the form of the response only; it does not make answers more likely to be correct. Its effect on the signals is still to be evaluated on training/calibration data.
 - The prompt template, decoding parameters, seeds and model revision are part of the run configuration.
 
 ## 4. Token-level uncertainty
