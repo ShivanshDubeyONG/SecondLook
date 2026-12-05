@@ -80,7 +80,7 @@ Measured in the feasibility spikes (`experiments/README.md`, `DECISIONS.md` D12â
 
 - Exact primary generation defaults (maximum new tokens, system prompt, number of next-token alternatives); greedy primary decoding is decided (`DECISIONS.md` D19).
 - Final entropy and vocabulary policy for token statistics (`DECISIONS.md` D14).
-- Final NLI model choice (`DECISIONS.md` D15 names only the initial candidate), input template and entailment decision rule (label argmax vs probability threshold).
+- Final NLI model choice (`DECISIONS.md` D15 names only the initial candidate) and entailment decision rule (label argmax vs probability threshold). The input template is fixed (`DECISIONS.md` D23).
 - Clustering algorithm and entailment threshold. Neither has been validated (`DECISIONS.md` D17).
 - State thresholds and the method for selecting them.
 - Exact storage formats and schema (README candidates: DuckDB, Parquet, JSON/JSONL).
