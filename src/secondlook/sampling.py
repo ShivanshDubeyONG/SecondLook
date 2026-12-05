@@ -27,6 +27,7 @@ from secondlook.generation import (
     sync_device,
 )
 from secondlook.offsets import decode_ids
+from secondlook.prompting import PromptRecord, validate_prompt_record
 
 __all__ = [
     "SampleSet",
@@ -124,6 +125,7 @@ class SampleSet:
     """
 
     question: str
+    prompt: PromptRecord
     prompt_text: str
     prompt_token_ids: tuple[int, ...]
     samples: tuple[SampledAnswer, ...]
@@ -132,6 +134,7 @@ class SampleSet:
     generation_seconds: float
 
     def __post_init__(self) -> None:
+        validate_prompt_record(self.prompt, self.question, self.prompt_text)
         if [s.sample_index for s in self.samples] != list(range(self.config.num_samples)):
             raise ValueError("samples must be ordered with indices 0..num_samples-1")
 
@@ -139,6 +142,7 @@ class SampleSet:
         """Return a JSON-compatible dict with a fixed key order."""
         return {
             "question": self.question,
+            "prompt": self.prompt.to_dict(),
             "prompt_text": self.prompt_text,
             "prompt_token_ids": list(self.prompt_token_ids),
             "samples": [s.to_dict() for s in self.samples],
@@ -228,7 +232,8 @@ def generate_samples(generator: QwenGenerator, question: str, config: SamplingCo
         ValueError: if the question is empty.
         GenerationError: if the batch output is malformed.
     """
-    prompt_text, prompt_ids = generator.encode_prompt(question)
+    encoded_prompt = generator.encode_prompt(question)  # the same prompt as the primary answer
+    prompt_ids = list(encoded_prompt.prompt_token_ids)
     metadata = generator.metadata
     device = generator.config.device
     eos_ids = frozenset(metadata.eos_token_ids)
@@ -261,8 +266,9 @@ def generate_samples(generator: QwenGenerator, question: str, config: SamplingCo
     )
     return SampleSet(
         question=question,
-        prompt_text=prompt_text,
-        prompt_token_ids=tuple(prompt_ids),
+        prompt=encoded_prompt.record,
+        prompt_text=encoded_prompt.prompt_text,
+        prompt_token_ids=encoded_prompt.prompt_token_ids,
         samples=samples,
         config=config,
         model=metadata,

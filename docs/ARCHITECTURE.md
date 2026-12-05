@@ -78,7 +78,7 @@ Measured in the feasibility spikes (`experiments/README.md`, `DECISIONS.md` D12â
 
 ## 7. Unresolved decisions
 
-- Exact primary generation defaults (maximum new tokens, system prompt, number of next-token alternatives); greedy primary decoding is decided (`DECISIONS.md` D19).
+- Exact primary generation defaults (maximum new tokens, number of next-token alternatives) and sampling parameters; greedy primary decoding (`DECISIONS.md` D19) and the prompt `concise_short_answer_v1` (D25) are decided.
 - Final entropy and vocabulary policy for token statistics (`DECISIONS.md` D14).
 - Final NLI model choice (`DECISIONS.md` D15 names only the initial candidate) and entailment decision rule (label argmax vs probability threshold). The input template is fixed (`DECISIONS.md` D23).
 - Clustering algorithm and entailment threshold. Neither has been validated (`DECISIONS.md` D17).

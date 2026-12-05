@@ -25,12 +25,14 @@ import torch
 
 from secondlook.features import BasicTokenFeatures, compute_basic_token_features
 from secondlook.offsets import OffsetTokenizer, compute_character_offsets
+from secondlook.prompting import PromptConfig, PromptRecord, validate_prompt_record
 from secondlook.token_stats import TokenizerLike, TokenStatistic, compute_token_statistic
 
 __all__ = [
     "QWEN_MODEL_NAME",
     "QWEN_REVISION",
     "ChatTokenizer",
+    "EncodedPrompt",
     "GeneratedAnswer",
     "GeneratedToken",
     "GenerationError",
@@ -76,7 +78,8 @@ class PrimaryGenerationConfig:
     """Configuration for one deterministic greedy primary answer.
 
     ``max_new_tokens`` and ``num_alternatives`` defaults are provisional (D19).
-    ``system_prompt=None`` uses the chat template's own default system prompt.
+    ``prompt`` is the versioned chat prompt (D25), shared with sampling; the
+    chat template's own default system prompt is never used.
     """
 
     model_name: str = QWEN_MODEL_NAME
@@ -85,7 +88,7 @@ class PrimaryGenerationConfig:
     dtype: str = "bfloat16"
     max_new_tokens: int = 32
     num_alternatives: int = 5
-    system_prompt: str | None = None
+    prompt: PromptConfig = field(default_factory=PromptConfig)
 
     def __post_init__(self) -> None:
         if self.dtype not in _SUPPORTED_DTYPES:
@@ -98,6 +101,8 @@ class PrimaryGenerationConfig:
                 raise TypeError(f"{name} must be int, got {type(value).__name__}")
         if self.max_new_tokens < 1:
             raise ValueError(f"max_new_tokens must be >= 1, got {self.max_new_tokens}")
+        if not isinstance(self.prompt, PromptConfig):
+            raise TypeError(f"prompt must be a PromptConfig, got {type(self.prompt).__name__}")
         if self.num_alternatives < 0:
             raise ValueError(f"num_alternatives must be >= 0, got {self.num_alternatives}")
         if not self.model_name:
@@ -132,6 +137,15 @@ class ModelMetadata:
     pad_token_id: int
     transformers_version: str
     torch_version: str
+
+
+@dataclass(frozen=True, slots=True)
+class EncodedPrompt:
+    """The versioned prompt for one question as rendered and tokenized."""
+
+    record: PromptRecord
+    prompt_text: str
+    prompt_token_ids: tuple[int, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,6 +194,7 @@ class GeneratedAnswer:
     """
 
     question: str
+    prompt: PromptRecord
     prompt_text: str
     prompt_token_ids: tuple[int, ...]
     answer_text: str
@@ -195,6 +210,9 @@ class GeneratedAnswer:
     token_statistics_seconds: float
 
     def __post_init__(self) -> None:
+        validate_prompt_record(self.prompt, self.question, self.prompt_text)
+        if self.prompt.prompt_version != self.config.prompt.prompt_version:
+            raise ValueError("prompt version does not match the generation config")
         if [t.generation_index for t in self.tokens] != list(range(len(self.tokens))):
             raise ValueError("tokens must be in generation order with indices 0..n-1")
         if self.character_offsets_available != (self.character_offsets_unavailable_reason is None):
@@ -220,6 +238,7 @@ class GeneratedAnswer:
         """Return a JSON-compatible dict with a fixed key order."""
         return {
             "question": self.question,
+            "prompt": self.prompt.to_dict(),
             "prompt_text": self.prompt_text,
             "prompt_token_ids": list(self.prompt_token_ids),
             "answer_text": self.answer_text,
@@ -380,33 +399,30 @@ class QwenGenerator:
         )
         return {"generation_config": gen_cfg}
 
-    def render_prompt(self, question: str) -> str:
-        messages: list[dict[str, str]] = []
-        if self._config.system_prompt is not None:
-            messages.append({"role": "system", "content": self._config.system_prompt})
-        messages.append({"role": "user", "content": question})
-        prompt = self._tokenizer.apply_chat_template(
-            messages, tokenize=False, add_generation_prompt=True
-        )
-        if not isinstance(prompt, str):
-            raise GenerationError("chat template did not return a string")
-        return prompt
+    def encode_prompt(self, question: str) -> EncodedPrompt:
+        """Build, render and tokenize the versioned chat prompt.
 
-    def encode_prompt(self, question: str) -> tuple[str, list[int]]:
-        """Render and tokenize the chat prompt. Every generation path uses this."""
-        if not isinstance(question, str) or not question.strip():
-            raise ValueError("question must be a non-empty string")
-        prompt_text = self.render_prompt(question)
+        Primary and sampled generation both use this method, so they share one
+        prompt. The question is passed through unchanged.
+        """
+        record = self._config.prompt.build(question)
+        prompt_text = self._tokenizer.apply_chat_template(
+            record.chat_messages(), tokenize=False, add_generation_prompt=True
+        )
+        if not isinstance(prompt_text, str):
+            raise GenerationError("chat template did not return a string")
+        validate_prompt_record(record, question, prompt_text)
         # The chat template already contains the special tokens it needs.
         encoded = self._tokenizer(prompt_text, add_special_tokens=False)
-        prompt_ids = [int(i) for i in encoded["input_ids"]]
+        prompt_ids = tuple(int(i) for i in encoded["input_ids"])
         if not prompt_ids:
             raise GenerationError("prompt tokenized to zero tokens")
-        return prompt_text, prompt_ids
+        return EncodedPrompt(record=record, prompt_text=prompt_text, prompt_token_ids=prompt_ids)
 
     def generate(self, question: str) -> GeneratedAnswer:
         """Generate one greedy answer. Raises :class:`GenerationError` on malformed output."""
-        prompt_text, prompt_ids = self.encode_prompt(question)
+        encoded_prompt = self.encode_prompt(question)
+        prompt_ids = list(encoded_prompt.prompt_token_ids)
         device = self._config.device
         input_ids = torch.tensor([prompt_ids], dtype=torch.long, device=device)
         attention_mask = torch.ones_like(input_ids)
@@ -447,8 +463,9 @@ class QwenGenerator:
             raise GenerationError(f"basic token features failed: {exc}") from exc
         return GeneratedAnswer(
             question=question,
-            prompt_text=prompt_text,
-            prompt_token_ids=tuple(prompt_ids),
+            prompt=encoded_prompt.record,
+            prompt_text=encoded_prompt.prompt_text,
+            prompt_token_ids=encoded_prompt.prompt_token_ids,
             answer_text=offsets.answer_text,
             stopped_on_eos=stopped_on_eos,
             tokens=tokens,

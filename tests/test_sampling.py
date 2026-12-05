@@ -21,6 +21,7 @@ from secondlook.generation import (
     PrimaryGenerationConfig,
     QwenGenerator,
 )
+from secondlook.prompting import PromptConfig
 from secondlook.sampling import SampleSet, SamplingConfig, generate_samples, isolated_rng
 
 TOKENIZER_SIZE = 10
@@ -33,6 +34,9 @@ FAKE_REVISION = "0" * 40  # synthetic commit SHA
 
 class FakeTokenizer:
     _TEXT = "abcdefgh"
+
+    def __init__(self) -> None:
+        self.conversations: list[list[dict[str, str]]] = []
 
     @property
     def all_special_ids(self) -> list[int]:
@@ -59,6 +63,9 @@ class FakeTokenizer:
         tokenize: bool,
         add_generation_prompt: bool,
     ) -> str:
+        self.conversations.append([dict(m) for m in conversation])
+        if not conversation or conversation[0]["role"] != "system":
+            conversation = [{"role": "system", "content": "DEFAULT"}, *conversation]
         return "".join(f"[{m['role']}]{m['content']}" for m in conversation) + "[assistant]"
 
     def __call__(
@@ -168,7 +175,11 @@ def test_prompt_tokens_are_separated_and_shared_with_primary_path() -> None:
     gen = make_generator(FakeSamplingModel())
     result = generate_samples(gen, "Q?", CONFIG)
     assert result.prompt_token_ids == tuple(PROMPT_IDS)
-    assert result.prompt_text == gen.encode_prompt("Q?")[0] == "[user]Q?[assistant]"
+    encoded = gen.encode_prompt("Q?")
+    assert result.prompt_text == encoded.prompt_text
+    assert result.prompt == encoded.record
+    assert result.prompt_text.startswith("[system]You answer factual questions")
+    assert "DEFAULT" not in result.prompt_text
     for s in result.samples:
         assert len(s.token_ids) == 4
         assert all(t < 8 for t in s.token_ids)
@@ -297,6 +308,7 @@ def test_serialization_is_deterministic() -> None:
     data = json.loads(a)
     assert list(data) == [
         "question",
+        "prompt",
         "prompt_text",
         "prompt_token_ids",
         "samples",
@@ -369,3 +381,45 @@ def test_defaults_are_pinned_qwen_generation_config_values() -> None:
 def test_invalid_sampling_config(overrides: dict[str, Any], error: type[Exception]) -> None:
     with pytest.raises(error):
         SamplingConfig(**overrides)
+
+
+# --- prompt contract --------------------------------------------------------------------
+
+
+def test_sampling_sends_the_same_chat_messages_as_the_primary_path() -> None:
+    gen = make_generator(FakeSamplingModel())
+    tok = gen.tokenizer
+    assert isinstance(tok, FakeTokenizer)
+    primary_prompt = gen.encode_prompt("Who painted the Mona Lisa?")
+    result = generate_samples(gen, "Who painted the Mona Lisa?", CONFIG)
+    assert tok.conversations[0] == tok.conversations[1]
+    assert tok.conversations[1] == [
+        {
+            "role": "system",
+            "content": "You answer factual questions with only the shortest direct answer. "
+            "Do not explain, justify, or restate the question.",
+        },
+        {"role": "user", "content": "Who painted the Mona Lisa?"},
+    ]
+    assert result.prompt == primary_prompt.record
+    assert result.prompt_token_ids == primary_prompt.prompt_token_ids
+
+
+def test_sample_set_serializes_prompt_metadata() -> None:
+    data = sample(FakeSamplingModel()).to_dict()
+    assert data["prompt"]["prompt_version"] == "concise_short_answer_v1"
+    assert data["prompt"]["messages"][1] == {"role": "user", "content": "Q?"}
+    assert data["prompt"]["messages"][0]["content"].startswith("You answer factual questions")
+
+
+def test_sample_set_rejects_mismatched_prompt() -> None:
+    result = sample(FakeSamplingModel())
+    other = PromptConfig().build("Another question?")
+    with pytest.raises(ValueError, match="does not match the frozen prompt"):
+        dataclasses.replace(result, prompt=other)
+
+
+@pytest.mark.parametrize("question", [None, 7])
+def test_sampling_rejects_non_string_question(question: object) -> None:
+    with pytest.raises(ValueError, match="question must be a string"):
+        generate_samples(make_generator(FakeSamplingModel()), question, CONFIG)  # type: ignore[arg-type]
