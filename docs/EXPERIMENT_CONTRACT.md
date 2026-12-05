@@ -48,7 +48,8 @@ For TruthfulQA, labels must use its correct/incorrect reference answers or the j
 
 ## 4. Semantic clustering contract
 
-- **Question-aware bidirectional NLI.** Each answer is put in the context of its question before comparison. Two answers are equivalent only if entailment holds in both directions. **Open:** NLI model, input template, and decision rule (label argmax vs probability threshold).
+- **Question-aware bidirectional NLI.** Each answer is put in the context of its question before comparison. Two answers are equivalent only if entailment holds in both directions. The input template is `Question: <question>
+Answer: <answer>` (`DECISIONS.md` D23). **Open:** final NLI model and decision rule (label argmax vs probability threshold).
 - **Store every directed pair.** Each ordered comparison (A→B and B→A, kept separately) is stored with its full label distribution, the exact NLI input texts and the NLI model revision. Clusters can then be rebuilt and audited without rerunning the NLI model.
 - **Deterministic clustering.** Fixed input order (sample index), fixed tie-breaking, and a versioned algorithm. The same stored pairs always give the same clusters.
 - **Threshold sensitivity.** If a probability threshold is used, cluster features and downstream metrics are reported across a threshold grid declared in advance. The threshold is chosen on training/calibration data only.
