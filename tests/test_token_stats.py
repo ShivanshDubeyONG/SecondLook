@@ -40,14 +40,14 @@ class FakeTokenizer:
 
 def _assert_all_finite(stat: TokenStatistic) -> None:
     for value in (
-        stat.probability,
-        stat.log_probability,
+        stat.selected_probability,
+        stat.selected_log_probability,
         stat.surprisal,
         stat.entropy,
-        stat.vocab_tail_mass,
+        stat.vocab_tail_probability_mass,
     ):
         assert math.isfinite(value)
-    for alt in stat.alternatives:
+    for alt in stat.top_alternatives:
         assert math.isfinite(alt.probability)
         assert math.isfinite(alt.log_probability)
 
@@ -59,12 +59,12 @@ def _assert_all_finite(stat: TokenStatistic) -> None:
 def test_uniform_logits_give_log_vocab_entropy(vocab: int) -> None:
     tok = FakeTokenizer(vocab)
     stat = compute_token_statistic(torch.zeros(vocab), 0, tok, 0)
-    assert stat.probability == pytest.approx(1.0 / vocab, rel=1e-5)
-    assert stat.log_probability == pytest.approx(-math.log(vocab), rel=1e-5, abs=1e-6)
+    assert stat.selected_probability == pytest.approx(1.0 / vocab, rel=1e-5)
+    assert stat.selected_log_probability == pytest.approx(-math.log(vocab), rel=1e-5, abs=1e-6)
     assert stat.surprisal == pytest.approx(math.log(vocab), rel=1e-5, abs=1e-6)
     assert stat.entropy == pytest.approx(math.log(vocab), rel=1e-5, abs=1e-6)
-    assert stat.vocab_tail_mass == 0.0
-    assert stat.alternatives == ()
+    assert stat.vocab_tail_probability_mass == 0.0
+    assert stat.top_alternatives == ()
 
 
 def test_uniform_with_tail_counts_tail_in_entropy_and_mass() -> None:
@@ -72,11 +72,11 @@ def test_uniform_with_tail_counts_tail_in_entropy_and_mass() -> None:
     tok = FakeTokenizer(6)
     stat = compute_token_statistic(torch.full((8,), 3.5), 2, tok, 5)
     assert stat.entropy == pytest.approx(math.log(8), rel=1e-6)
-    assert stat.probability == pytest.approx(1 / 8, rel=1e-6)
-    assert stat.vocab_tail_mass == pytest.approx(2 / 8, rel=1e-6)
+    assert stat.selected_probability == pytest.approx(1 / 8, rel=1e-6)
+    assert stat.vocab_tail_probability_mass == pytest.approx(2 / 8, rel=1e-6)
     # Ties break by ascending ID, selected excluded, tail excluded.
-    assert [a.token_id for a in stat.alternatives] == [0, 1, 3, 4, 5]
-    assert all(a.probability == pytest.approx(1 / 8, rel=1e-6) for a in stat.alternatives)
+    assert [a.token_id for a in stat.top_alternatives] == [0, 1, 3, 4, 5]
+    assert all(a.probability == pytest.approx(1 / 8, rel=1e-6) for a in stat.top_alternatives)
 
 
 def test_known_nonuniform_entropy() -> None:
@@ -84,7 +84,7 @@ def test_known_nonuniform_entropy() -> None:
     expected = -float((probs * probs.log()).sum())
     stat = compute_token_statistic(probs.log(), 1, FakeTokenizer(4), 0)
     assert stat.entropy == pytest.approx(expected, rel=1e-6)
-    assert stat.probability == pytest.approx(0.25, rel=1e-6)
+    assert stat.selected_probability == pytest.approx(0.25, rel=1e-6)
     assert stat.surprisal == pytest.approx(math.log(4), rel=1e-6)
 
 
@@ -97,13 +97,13 @@ def test_selected_token_not_argmax() -> None:
     stat = compute_token_statistic(logits, 2, FakeTokenizer(5), 3)
     assert stat.token_id == 2
     assert stat.token_text == "<2>"
-    assert stat.probability == pytest.approx(float(expected[2]), rel=1e-6)
-    assert stat.log_probability == pytest.approx(math.log(float(expected[2])), rel=1e-6)
-    assert stat.surprisal == pytest.approx(-stat.log_probability)
+    assert stat.selected_probability == pytest.approx(float(expected[2]), rel=1e-6)
+    assert stat.selected_log_probability == pytest.approx(math.log(float(expected[2])), rel=1e-6)
+    assert stat.surprisal == pytest.approx(-stat.selected_log_probability)
     # Top alternative is the argmax, with probability above the selected one.
-    assert [a.token_id for a in stat.alternatives] == [1, 4, 0]
-    assert stat.alternatives[0].probability > stat.probability
-    for alt in stat.alternatives:
+    assert [a.token_id for a in stat.top_alternatives] == [1, 4, 0]
+    assert stat.top_alternatives[0].probability > stat.selected_probability
+    for alt in stat.top_alternatives:
         assert alt.probability == pytest.approx(float(expected[alt.token_id]), rel=1e-6)
         assert alt.log_probability == pytest.approx(math.log(alt.probability), rel=1e-6)
 
@@ -119,7 +119,7 @@ def test_large_offset_is_shift_invariant(offset: float) -> None:
     expected = torch.softmax(torch.tensor([0.0, 1.0, 2.0], dtype=torch.float64), dim=-1)
     stat = compute_token_statistic(logits, 0, FakeTokenizer(3), 2)
     _assert_all_finite(stat)
-    assert stat.probability == pytest.approx(float(expected[0]), rel=1e-5)
+    assert stat.selected_probability == pytest.approx(float(expected[0]), rel=1e-5)
     expected_entropy = -float((expected * expected.log()).sum())
     assert stat.entropy == pytest.approx(expected_entropy, rel=1e-5)
 
@@ -128,7 +128,7 @@ def test_large_offset_is_shift_invariant(offset: float) -> None:
 def test_near_float32_max_equal_logits(value: float) -> None:
     stat = compute_token_statistic(torch.full((4,), value), 1, FakeTokenizer(4), 3)
     _assert_all_finite(stat)
-    assert stat.probability == pytest.approx(0.25, rel=1e-6)
+    assert stat.selected_probability == pytest.approx(0.25, rel=1e-6)
     assert stat.entropy == pytest.approx(math.log(4), rel=1e-6)
 
 
@@ -136,12 +136,12 @@ def test_extreme_gap_gives_finite_values() -> None:
     logits = torch.tensor([1e30, -1e30, 0.0, -3e38])
     stat = compute_token_statistic(logits, 1, FakeTokenizer(4), 3)
     _assert_all_finite(stat)
-    assert stat.probability == 0.0
+    assert stat.selected_probability == 0.0
     assert stat.surprisal == pytest.approx(2e30, rel=1e-6)
     assert stat.entropy == pytest.approx(0.0, abs=1e-6)
     assert stat.entropy >= 0.0
-    assert [a.token_id for a in stat.alternatives] == [0, 2, 3]
-    assert stat.alternatives[0].probability == pytest.approx(1.0)
+    assert [a.token_id for a in stat.top_alternatives] == [0, 2, 3]
+    assert stat.top_alternatives[0].probability == pytest.approx(1.0)
 
 
 def test_half_and_bfloat16_inputs_are_cast_to_float32() -> None:
@@ -149,7 +149,7 @@ def test_half_and_bfloat16_inputs_are_cast_to_float32() -> None:
     ref = compute_token_statistic(base, 1, FakeTokenizer(4), 2)
     for dtype in (torch.float16, torch.bfloat16, torch.float64):
         stat = compute_token_statistic(base.to(dtype), 1, FakeTokenizer(4), 2)
-        assert stat.probability == pytest.approx(ref.probability, rel=1e-6)
+        assert stat.selected_probability == pytest.approx(ref.selected_probability, rel=1e-6)
         assert stat.entropy == pytest.approx(ref.entropy, rel=1e-6)
 
 
@@ -168,27 +168,27 @@ def test_alternative_ordering_and_exclusions() -> None:
     logits = torch.tensor([1.0, 5.0, 3.0, 3.0, 4.0, 2.0, 9.0, 8.0])
     full = torch.softmax(logits.double(), dim=-1)
     stat = compute_token_statistic(logits, 4, FakeTokenizer(6), 4)
-    ids = [a.token_id for a in stat.alternatives]
+    ids = [a.token_id for a in stat.top_alternatives]
     assert ids == [1, 2, 3, 5]  # 2 and 3 tie -> ascending ID; 4 selected; 6, 7 tail
     assert 4 not in ids
     assert all(i < 6 for i in ids)
-    probs = [a.probability for a in stat.alternatives]
+    probs = [a.probability for a in stat.top_alternatives]
     assert probs == sorted(probs, reverse=True)
     # Not renormalized: probabilities are from the full-vocabulary distribution.
-    for alt in stat.alternatives:
+    for alt in stat.top_alternatives:
         assert alt.probability == pytest.approx(float(full[alt.token_id]), rel=1e-6)
-    assert sum(probs) + stat.probability + stat.vocab_tail_mass < 1.0
+    assert sum(probs) + stat.selected_probability + stat.vocab_tail_probability_mass < 1.0
 
 
 def test_max_alternative_count_returns_all_other_tokenizer_ids() -> None:
     stat = compute_token_statistic(torch.arange(5.0), 0, FakeTokenizer(5), 4)
-    assert [a.token_id for a in stat.alternatives] == [4, 3, 2, 1]
+    assert [a.token_id for a in stat.top_alternatives] == [4, 3, 2, 1]
 
 
 def test_alternatives_include_tokens_with_underflowed_probability() -> None:
     stat = compute_token_statistic(torch.tensor([0.0, -1e30, -2e30]), 0, FakeTokenizer(3), 2)
-    assert [a.token_id for a in stat.alternatives] == [1, 2]
-    assert all(a.probability == 0.0 for a in stat.alternatives)
+    assert [a.token_id for a in stat.top_alternatives] == [1, 2]
+    assert all(a.probability == 0.0 for a in stat.top_alternatives)
     _assert_all_finite(stat)
 
 
@@ -199,8 +199,8 @@ def test_tail_mass_reported_when_tail_dominates() -> None:
     # Tail IDs 3, 4 carry almost all mass: reported, never offered as alternatives.
     logits = torch.tensor([0.0, 0.0, 0.0, 20.0, 20.0])
     stat = compute_token_statistic(logits, 0, FakeTokenizer(3), 2)
-    assert stat.vocab_tail_mass == pytest.approx(1.0, abs=1e-6)
-    assert all(a.token_id < 3 for a in stat.alternatives)
+    assert stat.vocab_tail_probability_mass == pytest.approx(1.0, abs=1e-6)
+    assert all(a.token_id < 3 for a in stat.top_alternatives)
     assert stat.entropy == pytest.approx(math.log(2), rel=1e-4)
 
 
@@ -221,12 +221,12 @@ def test_special_token_flags() -> None:
     tok = FakeTokenizer(5, special_ids=[3, 4])
     logits = torch.tensor([0.0, 1.0, 2.0, 3.0, 4.0])
     stat = compute_token_statistic(logits, 4, tok, 4)
-    assert stat.is_special is True
-    flags = {a.token_id: a.is_special for a in stat.alternatives}
+    assert stat.is_special_token is True
+    flags = {a.token_id: a.is_special_token for a in stat.top_alternatives}
     assert flags == {3: True, 2: False, 1: False, 0: False}
 
     plain = compute_token_statistic(logits, 0, tok, 0)
-    assert plain.is_special is False
+    assert plain.is_special_token is False
 
 
 # --- invalid inputs ---------------------------------------------------------
@@ -299,15 +299,15 @@ def test_empty_tokenizer_rejected() -> None:
 EXPECTED_KEYS = [
     "token_id",
     "token_text",
-    "probability",
-    "log_probability",
+    "selected_probability",
+    "selected_log_probability",
     "surprisal",
     "entropy",
-    "alternatives",
-    "is_special",
-    "vocab_tail_mass",
+    "top_alternatives",
+    "is_special_token",
+    "vocab_tail_probability_mass",
 ]
-EXPECTED_ALT_KEYS = ["token_id", "token_text", "probability", "log_probability", "is_special"]
+EXPECTED_ALT_KEYS = ["token_id", "token_text", "probability", "log_probability", "is_special_token"]
 
 
 def _example() -> TokenStatistic:
@@ -318,13 +318,13 @@ def _example() -> TokenStatistic:
 def test_to_dict_has_fixed_key_order_and_plain_types() -> None:
     data = _example().to_dict()
     assert list(data) == EXPECTED_KEYS
-    assert isinstance(data["alternatives"], list)
-    for alt in data["alternatives"]:
+    assert isinstance(data["top_alternatives"], list)
+    for alt in data["top_alternatives"]:
         assert isinstance(alt, dict)
         assert list(alt) == EXPECTED_ALT_KEYS
     assert type(data["token_id"]) is int
-    assert type(data["probability"]) is float
-    assert type(data["is_special"]) is bool
+    assert type(data["selected_probability"]) is float
+    assert type(data["is_special_token"]) is bool
 
 
 def test_json_serialization_is_deterministic_and_round_trips() -> None:
@@ -335,7 +335,7 @@ def test_json_serialization_is_deterministic_and_round_trips() -> None:
     rebuilt = TokenStatistic(
         **{
             **restored,
-            "alternatives": tuple(TokenAlternative(**a) for a in restored["alternatives"]),
+            "top_alternatives": tuple(TokenAlternative(**a) for a in restored["top_alternatives"]),
         }
     )
     assert rebuilt == _example()
