@@ -370,3 +370,18 @@ Answer: <answer>`; for A→B the premise is A's text and the hypothesis is B's. 
 - **Not available yet:** the predicted-risk and judge-path strata of `EXPERIMENT_CONTRACT.md` §9, because no calibrated risk score and no judge exist.
 - **Reporting:** the strata oversample deliberately, so raw counts over the 80 items are not an unweighted estimate of the matcher's overall error rate. No naive overall percentage and no weighted estimate are computed. False positives (exact `correct`, human `unacceptable`) and false negatives (exact `incorrect`, human `acceptable`) are counted per stratum, next to the eligible population of each stratum.
 - **Consequence:** the matching rule, containment matching and the pilot labels stay unchanged until the audit results have been reviewed and a new entry is recorded. Whether the pilot joins the training partition stays Open.
+
+### D34 — Matching-rule sensitivity analysis; exact matching stays authoritative (2026-12-06)
+
+- **Decision:** `secondlook.matching_sensitivity` and `experiments/analyze_matching_sensitivity.py` compare the production exact matcher with three predeclared whole-token containment candidates on the 500-record development pilot. Aggregate results are in `docs/MATCHING_SENSITIVITY.md`. Per-record results stay in a git-ignored file under `artifacts/evaluation/`.
+- **Candidate rules** (all use the D29 normalization unchanged, tokenize only with `str.split()` on the normalized text, compare whole tokens only, validate aliases exactly as `match_answer_aliases()` does, and never match an empty prediction):
+  - `exact_v1`: the production rule;
+  - `forward_whole_token_containment_v1`: exact, or the alias token sequence occurs contiguously in the prediction;
+  - `symmetric_whole_token_containment_v1`: exact, or contiguous containment in either direction;
+  - `guarded_symmetric_whole_token_containment_v1`: exact always qualifies; otherwise symmetric containment only when the contained sequence has at least four Unicode alphanumeric characters and the longer sequence has at most three extra tokens.
+
+  An exact alias, if any, is reported first, so exact-correct records keep the production matched alias. Otherwise the first qualifying alias in source order is reported.
+- **Exact remains authoritative:** `nfkc_casefold_unicode_punctuation_articles_v1` exact equality is still the only correctness label. `match_answer_aliases()`, the stored analyses, the ledger labels and the audit decisions are unchanged. No correctness rule is selected by this entry.
+- **Audit provenance:** the comparison uses the D33 audit, completed as an LLM-assisted exploratory review (positions 1–5 ChatGPT-assisted, positions 6–80 Claude-assisted). It is not human ground truth. Results are reported as agreement with LLM-assisted judgements, never as precision, recall or verified correctness. The strata oversample deliberately, so raw audit proportions are not error rates.
+- **Development only:** inputs are the source-train pilot, its evaluation ledger and the ignored audit files, each checked against its expected run ID, selection ID or SHA-256 before use. No validation or test record is read, no model is loaded, and no threshold or combined model is fitted. AUROCs under candidate labels describe label-policy sensitivity, not feature selection.
+- **Next step:** human review of the disagreements and uncertain cases is still required before any change to primary labels. Any adopted rule needs a new version and a new entry.
