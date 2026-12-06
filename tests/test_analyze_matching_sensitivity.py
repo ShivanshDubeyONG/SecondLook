@@ -59,6 +59,11 @@ def _provenance(decisions_sha256: str, selection_id: str, **changes: Any) -> dic
 
 @pytest.fixture
 def env(tmp_path: Path) -> dict[str, Any]:
+    return build_env(tmp_path)
+
+
+def build_env(tmp_path: Path) -> dict[str, Any]:
+    """Synthetic pilot, ledger, completed audit and provenance; returns CLI arguments."""
     root = tmp_path / "root"
     manifest = _write_pilot(root)
     out = tmp_path / "out"

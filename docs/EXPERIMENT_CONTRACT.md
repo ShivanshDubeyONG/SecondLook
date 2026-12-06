@@ -1,6 +1,6 @@
 # Experiment Contract
 
-Status: in use for development work. The 500-question TriviaQA development pilot has been run (`DECISIONS.md` D32; aggregate development diagnostics in `PILOT_RESULTS.md`). No training, calibration or test partition has been built, nothing has been calibrated, and no evaluation result in the sense of §8 exists yet.
+Status: in use for development work. The 500-question TriviaQA development pilot has been run (`DECISIONS.md` D32; aggregate development diagnostics in `PILOT_RESULTS.md`). Correctness labels follow the tri-state policy in `CORRECTNESS_POLICY.md` (D35) for all new runs. No training, calibration or test partition has been built, nothing has been calibrated, and no evaluation result in the sense of §8 exists yet.
 
 This document fixes how SecondLook is evaluated **before** any results are seen. Items marked **Open** must be settled and recorded in `DECISIONS.md` before the test partition is evaluated.
 
@@ -40,7 +40,8 @@ Primary labelling is **alias-aware normalized matching** (`secondlook.matching`,
 - An answer is `correct` if its normalized form is exactly equal to at least one normalized alias, otherwise `incorrect`. The first matching alias in input order is recorded, along with every normalized alias.
 - An answer that normalizes to an empty string is `incorrect`. An alias that is blank or normalizes to an empty string is an error for the matcher. The TriviaQA adapter (D31) drops such aliases individually before matching, records each with a reason code, and rejects a record only when no usable alias remains.
 - The rule has not been compared with TriviaQA's official evaluator and is not claimed to reproduce it.
-- **Open:** whether containment matching (alias found inside a longer answer) is allowed, and how. Containment raises false positives and must be audited if used.
+- **Correctness policy (`DECISIONS.md` D35, `CORRECTNESS_POLICY.md`):** new runs use `exact_with_forward_containment_ambiguity_v1`. An exact match is `correct`. Otherwise, if the complete normalized alias token sequence occurs contiguously inside the normalized answer (forward whole-token containment), the label is `ambiguous`; otherwise it is `incorrect`. Containment never produces `correct`, and reverse (answer inside alias) or symmetric containment is not used. `ambiguous` means only that the deterministic rules cannot assign a reliable binary label.
+- Ambiguous answers get no binary target. They are excluded from primary binary training targets, calibration and the §8 metrics, counted for every set, and kept for sensitivity analysis and later manual or judge review. Every evaluation run records its correctness-policy version, and its schema must support all three labels. The pilot rows of D32 stay valid under their original exact-only schema.
 
 Optional **cached judge** (an LLM or other model) for cases the rules cannot settle:
 
@@ -121,7 +122,7 @@ Also report sample counts, the label distribution, the number of ambiguous label
 - Report disagreement between the automatic and manual labels for each stratum.
 - A separate audit of stored NLI pairs covers the §4 failure categories: numbers, dates, negation and partial overlap.
 - **Open:** audit sample sizes. Sampling seeds are recorded.
-- **Pilot label audit (`DECISIONS.md` D33):** the exact-match labels of the development pilot are audited by hand with the blinded protocol in `LABEL_AUDIT_PROTOCOL.md` (80 items in four label-based strata). Its predicted-risk and judge-path strata are not used yet, because no calibrated risk score and no judge exist.
+- **Pilot label audit (`DECISIONS.md` D33):** the exact-match labels of the development pilot were audited with the blinded protocol in `LABEL_AUDIT_PROTOCOL.md` (80 items in four label-based strata). Its predicted-risk and judge-path strata are not used yet, because no calibrated risk score and no judge exist. The audit was completed as an LLM-assisted exploratory review (D34), not a human audit, so it is not ground truth; it informed the matching-sensitivity analysis (`MATCHING_SENSITIVITY.md`) and the conservative policy (D35). A genuine human audit remains desirable.
 
 ## 10. Integrity rules
 

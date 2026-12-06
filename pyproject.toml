@@ -33,5 +33,6 @@ files = [
     "experiments/run_triviaqa_pilot.py",
     "experiments/audit_triviaqa_labels.py",
     "experiments/analyze_matching_sensitivity.py",
+    "experiments/apply_correctness_policy.py",
 ]
 strict = true
