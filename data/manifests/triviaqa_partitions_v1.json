@@ -1,0 +1,343 @@
+{
+  "adapter_version": "triviaqa_adapter_v1",
+  "configuration": "unfiltered.nocontext",
+  "counts": {
+    "calibration": 4000,
+    "final_test": 11313,
+    "reserve": 75622,
+    "training": 8000
+  },
+  "dataset_name": "TriviaQA",
+  "digest_rules": {
+    "membership_sha256": "SHA-256 of the canonical JSON list of IDs sorted ascending",
+    "ordered_question_ids_sha256": "SHA-256 of the canonical JSON list of IDs in partition order"
+  },
+  "experiment_config": {
+    "analysis_pipeline_version": "analysis_pipeline_v1",
+    "correctness": {
+      "ambiguous": "excluded from binary training targets, calibration and metrics",
+      "matching_rule_version": "nfkc_casefold_unicode_punctuation_articles_v1",
+      "policy_version": "exact_with_forward_containment_ambiguity_v1",
+      "positive_class": "incorrect"
+    },
+    "experiment_contract_version": "secondlook_experiment_v1",
+    "features": {
+      "candidate_inputs": [
+        "mean_nll",
+        "negative_logprob_p10",
+        "mean_token_entropy",
+        "answer_token_count",
+        "sample_semantic_entropy",
+        "dominant_cluster_share_or_semantic_disagreement",
+        "cluster_count"
+      ],
+      "constraint": "dominant_cluster_share and its inverse semantic_disagreement (1 - dominant_cluster_share) are never both used in one linear model",
+      "deferred": {
+        "entity_surprisal": "deferred from secondlook_experiment_v1: no validated reference-free entity-span extractor exists; using reference aliases to find spans would leak label information; an unvalidated NER model would change the model and resource contract"
+      },
+      "diagnostic_or_baseline_only": [
+        "minimum_selected_probability"
+      ],
+      "final_subset_selected": false,
+      "numerical_diagnostics": [
+        "vocab_tail_probability_mass"
+      ],
+      "operational_flags": [
+        "primary_is_truncated",
+        "truncated_sample_count"
+      ]
+    },
+    "final_test_rule": "final-test inference and evaluation only after the combiner, calibrator and thresholds are frozen",
+    "nli": {
+      "clustering_algorithm_version": "ordered_complete_link_first_fit_v1",
+      "dtype": "float32",
+      "equivalence_rule_version": "bidirectional_argmax_entailment_v1",
+      "model_id": "cross-encoder/nli-deberta-v3-small",
+      "revision": "fa2804872c3b4bd748f38c0185cc85775361e735"
+    },
+    "not_frozen_here": [
+      "final feature subset",
+      "combiner regularization strength",
+      "calibration fit",
+      "state thresholds"
+    ],
+    "primary_generation": {
+      "decoding": "greedy",
+      "dtype": "bfloat16",
+      "max_new_tokens": 32,
+      "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+      "num_alternatives": 5,
+      "prompt_version": "concise_short_answer_v1",
+      "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
+    },
+    "sampling": {
+      "max_new_tokens": 32,
+      "num_samples": 5,
+      "repetition_penalty": 1.1,
+      "seed": 0,
+      "temperature": 0.7,
+      "top_k": 20,
+      "top_p": 0.8
+    },
+    "token_statistics": {
+      "entropy": "full model vocabulary, natural log",
+      "next_token_alternatives": 5,
+      "numerical_diagnostic": "vocab_tail_probability_mass",
+      "probability_source": "raw logits"
+    }
+  },
+  "experiment_contract_version": "secondlook_experiment_v1",
+  "inference_status": {
+    "calibration": "no inference",
+    "final_test": "no inference; not authorized until combiner, calibrator and thresholds are frozen",
+    "training": "pilot records analysed (D32); no other training inference yet"
+  },
+  "matching_rule_version": "nfkc_casefold_unicode_punctuation_articles_v1",
+  "overlap_audit": {
+    "checks": {
+      "calibration_count_exact": true,
+      "every_record_has_a_usable_alias": true,
+      "final_test_count_expected": true,
+      "final_test_equals_usable_source_validation": true,
+      "final_test_from_source_validation": true,
+      "no_cross_partition_overlap": true,
+      "no_source_test_records": true,
+      "no_within_partition_duplicates": true,
+      "pilot_only_in_training": true,
+      "reserve_count_expected": true,
+      "train_partitions_union_equals_usable_source_train": true,
+      "training_begins_with_pilot_in_order": true,
+      "training_calibration_reserve_from_source_train": true,
+      "training_count_exact": true
+    },
+    "cross_partition_exact_question_overlap": {
+      "calibration|final_test": 0,
+      "calibration|reserve": 0,
+      "reserve|final_test": 0,
+      "training|calibration": 0,
+      "training|final_test": 0,
+      "training|reserve": 0
+    },
+    "cross_partition_normalized_question_overlap": {
+      "calibration|final_test": 0,
+      "calibration|reserve": 0,
+      "reserve|final_test": 0,
+      "training|calibration": 0,
+      "training|final_test": 0,
+      "training|reserve": 0
+    },
+    "cross_partition_question_id_overlap": {
+      "calibration|final_test": 0,
+      "calibration|reserve": 0,
+      "reserve|final_test": 0,
+      "training|calibration": 0,
+      "training|final_test": 0,
+      "training|reserve": 0
+    },
+    "question_key_version": "nfkc_casefold_whitespace_v1",
+    "within_partition_duplicate_exact_question": {
+      "calibration": 0,
+      "final_test": 0,
+      "reserve": 0,
+      "training": 0
+    },
+    "within_partition_duplicate_normalized_question": {
+      "calibration": 0,
+      "final_test": 0,
+      "reserve": 0,
+      "training": 0
+    },
+    "within_partition_duplicate_question_id": {
+      "calibration": 0,
+      "final_test": 0,
+      "reserve": 0,
+      "training": 0
+    }
+  },
+  "partition_config": {
+    "algorithm_version": "sha256_ranked_triviaqa_partitions_v1",
+    "calibration_count": 4000,
+    "partition_version": "triviaqa_partitions_v1",
+    "pilot_selection": {
+      "algorithm_version": "sha256_ranked_triviaqa_pilot_v1",
+      "requested_count": 500,
+      "seed": "secondlook-triviaqa-pilot-v1",
+      "source_split": "train"
+    },
+    "seed": "secondlook-triviaqa-partitions-v1",
+    "training_count": 8000,
+    "training_pilot_count": 500,
+    "training_ranked_additions": 7500
+  },
+  "partition_manifest_schema_version": "secondlook.triviaqa_partition_manifest.v1",
+  "partitions": {
+    "calibration": {
+      "alias_sanitation": {
+        "dropped_alias_count": 26,
+        "dropped_aliases_by_reason": {
+          "blank_alias": 0,
+          "invalid_alias_type": 0,
+          "invalid_unicode": 0,
+          "normalizes_to_empty": 26
+        },
+        "records_with_dropped_aliases": 4,
+        "valid_alias_count": 54662
+      },
+      "count": 4000,
+      "local_output": {
+        "git_ignored": true,
+        "relative_path": "data/processed/triviaqa/0f7faf33a3908546c6fd5b73a660e0f8ff173c2f/partitions_v1/calibration.jsonl",
+        "sha256": "692f95e808cb784bccb18faccb07a516b8c2e75c41b63aa1111e1232a1561b84",
+        "size_bytes": 5239871
+      },
+      "membership_sha256": "8f28ce5f488e0c9b3dbf34ead01861fbbcc922e939cf87a8cb93423378027abe",
+      "ordered_question_ids_sha256": "6c54095b0749e7651296bfb87c2c861770c7f3d25ed86699d8da9c969c75732a",
+      "selection": "the next ranked non-pilot source-train records after the training additions",
+      "source_split": "train"
+    },
+    "final_test": {
+      "alias_sanitation": {
+        "dropped_alias_count": 10,
+        "dropped_aliases_by_reason": {
+          "blank_alias": 0,
+          "invalid_alias_type": 0,
+          "invalid_unicode": 0,
+          "normalizes_to_empty": 10
+        },
+        "records_with_dropped_aliases": 4,
+        "valid_alias_count": 158671
+      },
+      "count": 11313,
+      "local_output": {
+        "git_ignored": true,
+        "relative_path": "data/processed/triviaqa/0f7faf33a3908546c6fd5b73a660e0f8ff173c2f/partitions_v1/final_test.jsonl",
+        "sha256": "9f132e1579080979c8a00cc6fd50eadcb8805fcbcaad024118441f3e880bec98",
+        "size_bytes": 14405502
+      },
+      "membership_sha256": "4805ff72f50244ad4bea8849207d515c777f6a56120848178c4892ac37469985",
+      "ordered_question_ids_sha256": "9eab554fd8b75074eb510780bae41fa4f351957dfc181dbbb5d22f833e7cd866",
+      "selection": "every usable source-validation record in source order; not ranked or sampled",
+      "source_split": "validation"
+    },
+    "reserve": {
+      "alias_sanitation": {
+        "dropped_alias_count": 233,
+        "dropped_aliases_by_reason": {
+          "blank_alias": 0,
+          "invalid_alias_type": 0,
+          "invalid_unicode": 0,
+          "normalizes_to_empty": 233
+        },
+        "records_with_dropped_aliases": 47,
+        "valid_alias_count": 1036244
+      },
+      "count": 75622,
+      "local_output": null,
+      "membership_sha256": "018f7733275d917a04515dfd3786ad9414a9ce461abbae55c01fd192ebb820cb",
+      "ordered_question_ids_sha256": "7cf954bcfe5d90a04a1c6ad98aba7918c2711e785054c0303496d12c77eeb54c",
+      "selection": "every remaining usable source-train record, in ranking order; content not written",
+      "source_split": "train"
+    },
+    "training": {
+      "alias_sanitation": {
+        "dropped_alias_count": 22,
+        "dropped_aliases_by_reason": {
+          "blank_alias": 0,
+          "invalid_alias_type": 0,
+          "invalid_unicode": 0,
+          "normalizes_to_empty": 22
+        },
+        "records_with_dropped_aliases": 4,
+        "valid_alias_count": 108421
+      },
+      "count": 8000,
+      "local_output": {
+        "git_ignored": true,
+        "relative_path": "data/processed/triviaqa/0f7faf33a3908546c6fd5b73a660e0f8ff173c2f/partitions_v1/training.jsonl",
+        "sha256": "0474b5332e0b93561f58eb80facc279adff035aea870f9fd92341c105c231e22",
+        "size_bytes": 10392663
+      },
+      "membership_sha256": "63efd3e08bcd3df3e9815d4a18b9d16fd2e937f4b9cee1201212b23d55aafdef",
+      "ordered_question_ids_sha256": "8134914ab126e3a2148c4b7d5018f7e1add00892732201e598c386e9dd44460d",
+      "selection": "the pilot records in pilot order, then the first ranked non-pilot source-train records in ranking order",
+      "source_split": "train"
+    }
+  },
+  "pilot": {
+    "pilot_count": 500,
+    "pilot_manifest_sha256": "d51ed545b11d12462e8fa784e9676e02b07962d2db9765574164aa107d5622cf",
+    "pilot_membership_sha256": "32a66bebc5c9103e416be407202d8c8e5b021bd1f12771a22f131838c352f4df",
+    "pilot_ordered_question_ids_sha256": "6553cf7f893a614fea9556e77e7b4a976588e2443481f44129896f0c3f859b43",
+    "pilot_selection_algorithm_version": "sha256_ranked_triviaqa_pilot_v1",
+    "pilot_selection_seed": "secondlook-triviaqa-pilot-v1"
+  },
+  "protected_content_tracked": false,
+  "ranking_rule": "SHA-256 of canonical JSON {algorithm_version, seed, dataset_revision, configuration, source_split, question_id} (sorted keys, compact, UTF-8); ascending, then question ID; question text, aliases and row order unused",
+  "source_files": {
+    "train": {
+      "sha256": "0a7253ec32dbf5b6fb07d71ce344d028e38f9cf86a27082033ce8957f5709100",
+      "size_bytes": 33210864
+    },
+    "validation": {
+      "sha256": "58925ac87e2e2031154899e9c1226f15d81e1675237da1a308e234b77b7bdcaf",
+      "size_bytes": 4390956
+    }
+  },
+  "source_load_reports": {
+    "train": {
+      "adapter_version": "triviaqa_adapter_v1",
+      "dropped_alias_count": 281,
+      "dropped_aliases_by_reason": {
+        "blank_alias": 0,
+        "invalid_alias_type": 0,
+        "invalid_unicode": 0,
+        "normalizes_to_empty": 281
+      },
+      "matching_rule_version": "nfkc_casefold_unicode_punctuation_articles_v1",
+      "records_with_dropped_aliases": 55,
+      "rejected_record_count": 0,
+      "rejected_records_by_reason": {
+        "blank_question": 0,
+        "missing_aliases": 0,
+        "no_usable_alias": 0
+      },
+      "source_row_count": 87622,
+      "usable_question_ids_digest_rule": "SHA-256 of the canonical JSON list of usable question IDs in source order",
+      "usable_question_ids_sha256": "16c14ac97bd834aa76d2f104863b55eff13c4388cbe3f0dc963433b5089779ea",
+      "usable_record_count": 87622,
+      "valid_alias_count": 1199327
+    },
+    "validation": {
+      "adapter_version": "triviaqa_adapter_v1",
+      "dropped_alias_count": 10,
+      "dropped_aliases_by_reason": {
+        "blank_alias": 0,
+        "invalid_alias_type": 0,
+        "invalid_unicode": 0,
+        "normalizes_to_empty": 10
+      },
+      "matching_rule_version": "nfkc_casefold_unicode_punctuation_articles_v1",
+      "records_with_dropped_aliases": 4,
+      "rejected_record_count": 0,
+      "rejected_records_by_reason": {
+        "blank_question": 0,
+        "missing_aliases": 0,
+        "no_usable_alias": 0
+      },
+      "source_row_count": 11313,
+      "usable_question_ids_digest_rule": "SHA-256 of the canonical JSON list of usable question IDs in source order",
+      "usable_question_ids_sha256": "9eab554fd8b75074eb510780bae41fa4f351957dfc181dbbb5d22f833e7cd866",
+      "usable_record_count": 11313,
+      "valid_alias_count": 158671
+    }
+  },
+  "source_manifest_hash_rule": "SHA-256 of the tracked file with CRLF folded to LF",
+  "source_manifest_sha256": "5dbe87f960609ad984e3f72cb4c38fc9a60d52d99816b927b7e28111c8e65963",
+  "source_repository": "mandarjoshi/trivia_qa",
+  "source_revision": "0f7faf33a3908546c6fd5b73a660e0f8ff173c2f",
+  "source_test": {
+    "included_records": 0,
+    "reason": "the source test split has no answer aliases (D30, D31); it is not read",
+    "role": "excluded_no_answer_aliases"
+  }
+}

@@ -1,6 +1,6 @@
 # Product Specification
 
-Status: partly implemented. The core engine produces the primary answer with token statistics, the five samples, directed NLI scores, provisional clusters and semantic features, and stores results (`DECISIONS.md` D18–D28). Seven of the eight planned initial features exist; `entity_surprisal` is still Open. The calibrated risk, answer states, dataset evaluation, API and frontend are not implemented.
+Status: partly implemented. The core engine produces the primary answer with token statistics, the five samples, directed NLI scores, provisional clusters and semantic features, and stores results (`DECISIONS.md` D18–D28). Seven of the eight planned initial features exist; `entity_surprisal` is deferred from the v1 experiment contract (D36). The calibrated risk, answer states, dataset evaluation, API and frontend are not implemented.
 
 ## 1. Claim
 

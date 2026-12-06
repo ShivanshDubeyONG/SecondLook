@@ -1,6 +1,6 @@
 # Experiment Contract
 
-Status: in use for development work. The 500-question TriviaQA development pilot has been run (`DECISIONS.md` D32; aggregate development diagnostics in `PILOT_RESULTS.md`). Correctness labels follow the tri-state policy in `CORRECTNESS_POLICY.md` (D35) for all new runs. No training, calibration or test partition has been built, nothing has been calibrated, and no evaluation result in the sense of §8 exists yet.
+Status: in use for development work. The 500-question TriviaQA development pilot has been run (`DECISIONS.md` D32; aggregate development diagnostics in `PILOT_RESULTS.md`). Correctness labels follow the tri-state policy in `CORRECTNESS_POLICY.md` (D35) for all new runs. The experiment configuration is frozen as `secondlook_experiment_v1` and the TriviaQA training, calibration and final-test partitions are built (`triviaqa_partitions_v1`, D36). Only the 500 pilot records have received model inference; nothing has been trained or calibrated, and no evaluation result in the sense of §8 exists yet.
 
 This document fixes how SecondLook is evaluated **before** any results are seen. Items marked **Open** must be settled and recorded in `DECISIONS.md` before the test partition is evaluated.
 
@@ -25,11 +25,21 @@ This document fixes how SecondLook is evaluated **before** any results are seen.
   - **test**: untouched until final evaluation.
 - **Invariant:** no question appears in more than one of the training, calibration and test partitions.
 - **Source split roles (`DECISIONS.md` D31):** the source train split is the development pool; training and calibration are drawn from it. The source validation split is reserved as the untouched final-test pool. The source test split is excluded from any label-bearing use because it has no answer aliases.
-- **Pilot (D31):** 500 source-train records chosen by `sha256_ranked_triviaqa_pilot_v1` with seed `secondlook-triviaqa-pilot-v1`. They are development data only and never enter calibration or the final test. Whether they may join the training partition is Open. They are evaluated by the resumable pilot runner (D32), whose AUROCs and summaries are development diagnostics only.
-- **Open:** training and calibration sizes and their construction within the source train split, and the size of the final-test draw from source validation.
-- A partition manifest (IDs and content hashes) is written once and versioned with the run configuration.
-- A check confirms there are no exact duplicates of the normalized question text across partitions.
-- The test partition is evaluated only after the feature set, model, calibration, thresholds and analysis plan are frozen. Any later re-run on test must be reported as such.
+- **Pilot (D31):** 500 source-train records chosen by `sha256_ranked_triviaqa_pilot_v1` with seed `secondlook-triviaqa-pilot-v1`. They are development data, evaluated by the resumable pilot runner (D32), whose AUROCs and summaries are development diagnostics only. They form the start of the training partition (D36) and never enter calibration or the final test.
+- **v1 partitions (`triviaqa_partitions_v1`, D36):** algorithm `sha256_ranked_triviaqa_partitions_v1`, seed `secondlook-triviaqa-partitions-v1`, revision `0f7faf33a3908546c6fd5b73a660e0f8ff173c2f`.
+
+  | Partition | Source | Records | Construction |
+  |---|---|---|---|
+  | training/development | train | 8,000 | the 500 pilot records in pilot order, then the first 7,500 non-pilot records in ranking order |
+  | calibration | train | 4,000 | the next 4,000 records in the same ranking |
+  | reserve | train | 75,622 | all remaining usable records; count and digests only, content not written |
+  | final test | validation | 11,313 | every usable record, in source order; not ranked or sampled |
+  | — | test | 0 | excluded; no answer aliases, never read |
+
+  The ranking key is the SHA-256 of the canonical JSON object `{algorithm_version, seed, dataset_revision, configuration, source_split, question_id}` (sorted keys, compact separators, UTF-8), ascending, then question ID. Question text, aliases, answer type, row order and random generators are not used.
+- The tracked manifest `data/manifests/triviaqa_partitions_v1.json` records counts, ordered and membership digests of question IDs, output hashes and the frozen configuration; it holds no IDs, questions or aliases. The JSONL records themselves are git-ignored. `experiments/build_triviaqa_partitions.py verify` regenerates them and requires identical bytes.
+- Build checks: exact counts; no duplicates within a partition and no overlap across partitions (reserve included) by question ID, exact question or conservative question key (NFKC, casefold, whitespace collapse); the pilot only in training; complete coverage of the usable source train and source validation; at least one usable alias per record.
+- The final test is evaluated only after the feature subset, combiner, calibration, thresholds and analysis plan are frozen. Calibration and final-test records have received no inference. Any later re-run on the final test must be reported as such.
 
 ## 3. Correctness labels
 
@@ -56,7 +66,7 @@ For TruthfulQA, labels must use its correct/incorrect reference answers or the j
 ## 4. Semantic clustering contract
 
 - **Question-aware bidirectional NLI.** Each answer is put in the context of its question before comparison. Two answers are equivalent only if entailment holds in both directions. The input template is `Question: <question>
-Answer: <answer>` (`DECISIONS.md` D23). **Open:** final NLI model and decision rule (label argmax vs probability threshold).
+Answer: <answer>` (`DECISIONS.md` D23). Frozen for `secondlook_experiment_v1` (D36): `cross-encoder/nli-deberta-v3-small` at its pinned revision with the label-argmax rule `bidirectional_argmax_entailment_v1` and clustering `ordered_complete_link_first_fit_v1`.
 - **Store every directed pair.** Each ordered comparison (A→B and B→A, kept separately) is stored with its full label distribution, the exact NLI input texts and the NLI model revision. Clusters can then be rebuilt and audited without rerunning the NLI model.
 - **Deterministic clustering.** Fixed input order (sample index), fixed tie-breaking, and a versioned algorithm. The same stored pairs always give the same clusters.
 - **Threshold sensitivity.** If a probability threshold is used, cluster features and downstream metrics are reported across a threshold grid declared in advance. The threshold is chosen on training/calibration data only.
@@ -74,7 +84,6 @@ All features are computed from the primary answer and the five samples only. Gol
 | `mean_nll` | arithmetic mean of selected-token surprisal (−ln p, nats) over the primary answer's non-special tokens |
 | `logprob_p10` | 10th percentile of selected-token log probability (ln p) over the primary answer's non-special tokens, by the linear-interpolation convention below |
 | `mean_token_entropy` | arithmetic mean of full next-token distribution entropy (nats) over the primary answer's non-special tokens |
-| `entity_surprisal` | surprisal over tokens belonging to names, numbers and dates in the primary answer |
 | `sample_semantic_entropy` | §4 |
 | `dominant_cluster_share` | fraction of the five samples in the largest semantic cluster |
 | `cluster_count` | number of semantic clusters among the five samples |
@@ -82,9 +91,10 @@ All features are computed from the primary answer and the five samples only. Gol
 
 - **Token set.** The primary-answer token features use every generated token except special tokens (for example `<|im_end|>`). Punctuation and whitespace tokens are included. Character offsets are not used. An answer with no non-special tokens has no features and fails closed (`DECISIONS.md` D21).
 - **Percentile convention.** Sort the values ascending as x₀ … xₙ₋₁; position p = 0.10 · (n − 1); `logprob_p10` = x⌊p⌋ + (p − ⌊p⌋) · (x⌈p⌉ − x⌊p⌋). With one token it equals that token's log probability.
-- **Truncation flag.** `is_truncated` is true when the primary answer did not end with an EOS token (it reached the maximum new tokens). It is recorded with the features. Whether it is used as a model input is decided like any other feature.
-- **Open:** how entity spans are found for `entity_surprisal`, how it is aggregated over those tokens, and its value when the answer has no such span.
-- **Baseline/diagnostic only:** raw minimum selected-token probability. It is promoted to a feature only if training/calibration evidence supports that, with a `DECISIONS.md` entry.
+- **Truncation flag.** `is_truncated` is true when the primary answer did not end with an EOS token (it reached the maximum new tokens). It is recorded with the features as an operational flag, not a model input in `secondlook_experiment_v1`.
+- **Feature roles in `secondlook_experiment_v1` (D36):** seven candidate model inputs: `mean_nll`, `negative_logprob_p10` (the negated `logprob_p10`), `mean_token_entropy`, `answer_token_count`, `sample_semantic_entropy`, `dominant_cluster_share` or its inverse `semantic_disagreement` (never both in one linear model), and `cluster_count`. The final subset is not yet selected; it is chosen on the training partition only.
+- **Deferred:** `entity_surprisal` (surprisal over name, number and date tokens) is not part of v1. No validated reference-free entity-span extractor exists, locating spans with reference aliases would leak label information, and an unvalidated NER model would change the model and resource contract. Reintroducing it needs a new contract version.
+- **Baseline/diagnostic only:** raw minimum selected-token probability. It is promoted to a feature only if training/calibration evidence supports that, with a `DECISIONS.md` entry. The vocabulary tail mass is a numerical diagnostic only.
 - Features may be added or removed only on the basis of training/calibration results, and every change is recorded in `DECISIONS.md`.
 
 ## 6. Model fitting
