@@ -1,6 +1,6 @@
 # Experiment Contract
 
-Status: contract only. No experiment has been run and no result exists yet.
+Status: in use for development work. The 500-question TriviaQA development pilot has been run (`DECISIONS.md` D32; aggregate development diagnostics in `PILOT_RESULTS.md`). No training, calibration or test partition has been built, nothing has been calibrated, and no evaluation result in the sense of §8 exists yet.
 
 This document fixes how SecondLook is evaluated **before** any results are seen. Items marked **Open** must be settled and recorded in `DECISIONS.md` before the test partition is evaluated.
 
@@ -121,6 +121,7 @@ Also report sample counts, the label distribution, the number of ambiguous label
 - Report disagreement between the automatic and manual labels for each stratum.
 - A separate audit of stored NLI pairs covers the §4 failure categories: numbers, dates, negation and partial overlap.
 - **Open:** audit sample sizes. Sampling seeds are recorded.
+- **Pilot label audit (`DECISIONS.md` D33):** the exact-match labels of the development pilot are audited by hand with the blinded protocol in `LABEL_AUDIT_PROTOCOL.md` (80 items in four label-based strata). Its predicted-risk and judge-path strata are not used yet, because no calibrated risk score and no judge exist.
 
 ## 10. Integrity rules
 
