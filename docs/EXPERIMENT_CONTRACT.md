@@ -1,6 +1,6 @@
 # Experiment Contract
 
-Status: in use for development work. The 500-question TriviaQA development pilot has been run (`DECISIONS.md` D32; aggregate development diagnostics in `PILOT_RESULTS.md`). Correctness labels follow the tri-state policy in `CORRECTNESS_POLICY.md` (D35) for all new runs. The experiment configuration is frozen as `secondlook_experiment_v1` and the TriviaQA training, calibration and final-test partitions are built (`triviaqa_partitions_v1`, D36). Only the 500 pilot records have received model inference; nothing has been trained or calibrated, and no evaluation result in the sense of §8 exists yet.
+Status: in use for development work. The 500-question TriviaQA development pilot has been run (`DECISIONS.md` D32; aggregate development diagnostics in `PILOT_RESULTS.md`). Correctness labels follow the tri-state policy in `CORRECTNESS_POLICY.md` (D35) for all new runs. The experiment configuration is frozen as `secondlook_experiment_v1` and the TriviaQA training, calibration and final-test partitions are built (`triviaqa_partitions_v1`, D36). All 8,000 training records have been analyzed and labelled under the tri-state policy (D37; development diagnostics in `TRAINING_RUN_RESULTS.md`). Calibration and final-test records have received no inference; nothing has been trained or calibrated, and no evaluation result in the sense of §8 exists yet.
 
 This document fixes how SecondLook is evaluated **before** any results are seen. Items marked **Open** must be settled and recorded in `DECISIONS.md` before the test partition is evaluated.
 
