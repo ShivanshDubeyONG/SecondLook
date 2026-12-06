@@ -1,0 +1,13 @@
+# Training-only combiner selection (docs/DECISIONS.md D38, docs/COMBINER_PROTOCOL.md).
+# Installed into the project .venv only, with:
+#   .venv\Scripts\python.exe -m pip install "scikit-learn==1.9.1"
+# The analysis code refuses any version other than the first five below
+# (secondlook.combiner.REQUIRED_PACKAGE_VERSIONS). `pip check` reported no broken requirements.
+scikit-learn==1.9.1
+scipy==1.17.1
+numpy==2.4.6
+joblib==1.6.0
+threadpoolctl==3.8.0
+# Installed by the same command as dependencies of scikit-learn and joblib; not used directly.
+narwhals==2.30.0
+cloudpickle==3.1.3

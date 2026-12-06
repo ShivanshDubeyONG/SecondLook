@@ -36,5 +36,11 @@ files = [
     "experiments/apply_correctness_policy.py",
     "experiments/build_triviaqa_partitions.py",
     "experiments/run_triviaqa_training.py",
+    "experiments/select_triviaqa_combiner.py",
 ]
 strict = true
+
+[[tool.mypy.overrides]]
+# scikit-learn, SciPy and threadpoolctl ship no type information (D38).
+module = ["sklearn.*", "scipy.*", "threadpoolctl"]
+ignore_missing_imports = true

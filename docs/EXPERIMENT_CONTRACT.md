@@ -1,6 +1,6 @@
 # Experiment Contract
 
-Status: in use for development work. The 500-question TriviaQA development pilot has been run (`DECISIONS.md` D32; aggregate development diagnostics in `PILOT_RESULTS.md`). Correctness labels follow the tri-state policy in `CORRECTNESS_POLICY.md` (D35) for all new runs. The experiment configuration is frozen as `secondlook_experiment_v1` and the TriviaQA training, calibration and final-test partitions are built (`triviaqa_partitions_v1`, D36). All 8,000 training records have been analyzed and labelled under the tri-state policy (D37; development diagnostics in `TRAINING_RUN_RESULTS.md`). Calibration and final-test records have received no inference; nothing has been trained or calibrated, and no evaluation result in the sense of §8 exists yet.
+Status: in use for development work. The 500-question TriviaQA development pilot has been run (`DECISIONS.md` D32; aggregate development diagnostics in `PILOT_RESULTS.md`). Correctness labels follow the tri-state policy in `CORRECTNESS_POLICY.md` (D35) for all new runs. The experiment configuration is frozen as `secondlook_experiment_v1` and the TriviaQA training, calibration and final-test partitions are built (`triviaqa_partitions_v1`, D36). All 8,000 training records have been analyzed and labelled under the tri-state policy (D37; development diagnostics in `TRAINING_RUN_RESULTS.md`). The training-only combiner-selection protocol `triviaqa_combiner_selection_v1` is frozen and implemented but has not been run on real data (D38, `COMBINER_PROTOCOL.md`). Calibration and final-test records have received no inference; nothing has been trained or calibrated, and no evaluation result in the sense of §8 exists yet.
 
 This document fixes how SecondLook is evaluated **before** any results are seen. Items marked **Open** must be settled and recorded in `DECISIONS.md` before the test partition is evaluated.
 
@@ -92,24 +92,27 @@ All features are computed from the primary answer and the five samples only. Gol
 - **Token set.** The primary-answer token features use every generated token except special tokens (for example `<|im_end|>`). Punctuation and whitespace tokens are included. Character offsets are not used. An answer with no non-special tokens has no features and fails closed (`DECISIONS.md` D21).
 - **Percentile convention.** Sort the values ascending as x₀ … xₙ₋₁; position p = 0.10 · (n − 1); `logprob_p10` = x⌊p⌋ + (p − ⌊p⌋) · (x⌈p⌉ − x⌊p⌋). With one token it equals that token's log probability.
 - **Truncation flag.** `is_truncated` is true when the primary answer did not end with an EOS token (it reached the maximum new tokens). It is recorded with the features as an operational flag, not a model input in `secondlook_experiment_v1`.
-- **Feature roles in `secondlook_experiment_v1` (D36):** seven candidate model inputs: `mean_nll`, `negative_logprob_p10` (the negated `logprob_p10`), `mean_token_entropy`, `answer_token_count`, `sample_semantic_entropy`, `dominant_cluster_share` or its inverse `semantic_disagreement` (never both in one linear model), and `cluster_count`. The final subset is not yet selected; it is chosen on the training partition only.
+- **Feature roles in `secondlook_experiment_v1` (D36):** seven candidate model inputs: `mean_nll`, `negative_logprob_p10` (the negated `logprob_p10`), `mean_token_entropy`, `answer_token_count`, `sample_semantic_entropy`, `dominant_cluster_share` or its inverse `semantic_disagreement` (never both in one linear model), and `cluster_count`. The final subset is not yet selected; it is chosen on the training partition only, among the four predeclared candidate methods of `COMBINER_PROTOCOL.md` (D38), which use `semantic_disagreement` and never `dominant_cluster_share`.
 - **Deferred:** `entity_surprisal` (surprisal over name, number and date tokens) is not part of v1. No validated reference-free entity-span extractor exists, locating spans with reference aliases would leak label information, and an unvalidated NER model would change the model and resource contract. Reintroducing it needs a new contract version.
 - **Baseline/diagnostic only:** raw minimum selected-token probability. It is promoted to a feature only if training/calibration evidence supports that, with a `DECISIONS.md` entry. The vocabulary tail mass is a numerical diagnostic only.
 - Features may be added or removed only on the basis of training/calibration results, and every change is recorded in `DECISIONS.md`.
 
 ## 6. Model fitting
 
-- **Combiner:** L2-regularized logistic regression predicting *answer incorrect*. Features are standardized using training-partition statistics only. The regularization strength is chosen by cross-validation inside the training partition.
+- **Combiner:** L2-regularized logistic regression predicting *answer incorrect*. Features are standardized using training-partition statistics only: inside cross-validation, statistics of each fit's own training rows; for a final model, statistics of all determinate (correct or incorrect) training records. Ambiguous and can't-tell records are never used. The regularization strength is chosen by cross-validation inside the training partition.
+- **Selection protocol (D38):** `COMBINER_PROTOCOL.md` (`triviaqa_combiner_selection_v1`, scikit-learn 1.9.1): deterministic label-stratified 5 × 5 nested cross-validation, C ∈ {0.001, 0.01, 0.1, 1, 10, 100}, out-of-fold AUROC as the primary metric, a paired bootstrap and a predeclared useful-improvement and selection rule. It uses the training partition only.
 - **Calibration:** Platt scaling of the combiner's output score, fitted **only** on the calibration partition.
 - **State thresholds** (Consistent / Uncertain / Can't tell): chosen on the calibration partition. **Open:** the selection criterion and the values.
 
 ## 7. Compared methods
 
-Each method uses the same partitions, the same pipeline and its own Platt scaling:
+Each method uses the same partitions, the same pipeline and its own Platt scaling. Feature sets and hyperparameters are selected and fitted on the training partition, Platt scaling is fitted on the calibration partition, and the final test is used only for evaluation:
 
 1. **Token-only** — token-based features only.
 2. **Semantic-only** — semantic features only.
 3. **Combined** — all features.
+
+The best-single-feature baseline S1 of `COMBINER_PROTOCOL.md` is frozen and compared with them in the same way. The method selected by the D38 rule on the training partition is the deployment candidate; the others are kept as comparisons.
 
 ## 8. Metrics
 
