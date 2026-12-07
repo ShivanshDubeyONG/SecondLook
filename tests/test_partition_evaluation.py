@@ -9,6 +9,7 @@ feeds reported results.
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import json
 import os
 from collections.abc import Callable
@@ -31,6 +32,20 @@ from test_partitions import config as partition_config
 from test_partitions import project
 
 RUN_ID = "synthetic-run"
+REPOSITORY = Path(__file__).resolve().parents[1]
+# Pinned before the D40 generalization from the unchanged D37 loader (synthetic fixtures).
+GOLDEN_SYNTHETIC_TRAINING_IDENTITY = (
+    "6fc6ac57b6ed1a6dd3acd732da793efd007fb06ea4ae264141bea667ca1ebda9"
+)
+GOLDEN_SYNTHETIC_TRAINING_RUN_ID = (
+    "2591e0852f43944ae8b7b0119197e8d9dfa116269d8efa0e70d22163358f4c15"
+)
+GOLDEN_SYNTHETIC_TRAINING_RECORDS = (
+    "7bdb9ef8f825bea8c5c980f02af551e2251030a89b83e12a493dfcba59f8aa36"
+)
+# SHA-256 of the canonical JSON of the partition identity stored in the real D37 training
+# run e0f05a53...be195 (aggregate digests only; read from the tracked manifest here).
+D37_TRAINING_IDENTITY_SHA256 = "af2bee5d476cdb3545be892d3db5bb22bd04d9029bef2a21d0a5881616bf1714"
 
 
 # --- synthetic project and analyzer -----------------------------------------------------------
@@ -115,14 +130,164 @@ def test_training_input_is_verified_and_pilot_first(root: Path) -> None:
         loaded(root, limit=9)
 
 
-@pytest.mark.parametrize("name", [pt.CALIBRATION, pt.FINAL_TEST, pt.RESERVE, "source_test"])
+@pytest.mark.parametrize("name", [pt.FINAL_TEST, pt.RESERVE, "source_test", "validation", None])
+@pytest.mark.parametrize("runner", [None, pe.CALIBRATION_RUNNER, "run_triviaqa_training"])
 def test_forbidden_partitions_are_refused_before_any_file_is_opened(
-    tmp_path: Path, name: str
+    tmp_path: Path, name: Any, runner: str | None
 ) -> None:
     opened: list[str] = []
     with pytest.raises(pe.PartitionEvaluationError, match="may not be evaluated"):
-        pe.load_partition_input(tmp_path / "does-not-exist", name, opened=opened)
+        pe.load_partition_input(tmp_path / "does-not-exist", name, opened=opened, runner=runner)
     assert opened == []
+
+
+@pytest.mark.parametrize("runner", [None, "run_triviaqa_training", "select_triviaqa_combiner"])
+def test_calibration_is_refused_to_any_other_caller_before_any_file_is_opened(
+    tmp_path: Path, runner: str | None
+) -> None:
+    opened: list[str] = []
+    with pytest.raises(pe.PartitionEvaluationError, match="only by run_triviaqa_calibration"):
+        pe.load_partition_input(tmp_path / "missing", pt.CALIBRATION, opened=opened, runner=runner)
+    assert opened == []
+
+
+def test_partition_rules_are_fixed_and_cannot_be_broadened() -> None:
+    assert pe.ALLOWED_PARTITIONS == (pt.TRAINING, pt.CALIBRATION)
+    assert pe.REFUSED_PARTITIONS == (pt.FINAL_TEST, pt.RESERVE, "source_test")
+    assert pe.PARTITION_RULES[pt.TRAINING] == pe.PartitionRule(pt.TRAINING, True, None)
+    assert pe.PARTITION_RULES[pt.CALIBRATION] == pe.PartitionRule(
+        pt.CALIBRATION, False, "run_triviaqa_calibration"
+    )
+    with pytest.raises(TypeError):
+        pe.PARTITION_RULES[pt.FINAL_TEST] = pe.PartitionRule(  # type: ignore[index]
+            pt.FINAL_TEST, False, None
+        )
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        pe.PARTITION_RULES[pt.CALIBRATION].required_runner = None  # type: ignore[misc]
+    assert pt.FINAL_TEST not in pe.PARTITION_RULES
+    for name in pe.REFUSED_PARTITIONS:
+        with pytest.raises(pe.PartitionEvaluationError):
+            pe.PartitionInput(name, 0, "q", "Question?", ("a",), None, "ranked", None)
+
+
+def test_training_identity_and_records_are_byte_identical_to_d37(root: Path) -> None:
+    """The D40 generalization leaves the training loader's output and run ID unchanged."""
+    data = loaded(root)
+    identity = pe.canonical_json(data.identity)
+    assert hashlib.sha256(identity.encode()).hexdigest() == GOLDEN_SYNTHETIC_TRAINING_IDENTITY
+    records = [
+        [
+            r.partition,
+            r.ordinal,
+            r.question_id,
+            r.question,
+            list(r.usable_aliases),
+            r.answer_type,
+            r.origin,
+            r.pilot_rank,
+        ]
+        for r in data.records
+    ]
+    digest = hashlib.sha256(pe.canonical_json(records).encode()).hexdigest()
+    assert digest == GOLDEN_SYNTHETIC_TRAINING_RECORDS
+    configuration = pe.run_config(
+        partition_identity=data.identity,
+        analysis_config=CONFIG.to_dict(),
+        execution_fingerprint=FINGERPRINT.to_dict(),
+        experiment_config=pt.frozen_experiment_config(),
+        record_limit=None,
+    )
+    assert pe.run_id_for(configuration) == GOLDEN_SYNTHETIC_TRAINING_RUN_ID
+    assert (pe.RUNNER_VERSION, pe.RUN_SCHEMA_VERSION, pe.RECORD_SCHEMA_VERSION) == (
+        "triviaqa_partition_evaluator_v1",
+        "secondlook.partition_evaluation_run.v1",
+        "secondlook.partition_evaluation_record.v1",
+    )
+    assert data.identity == pe.partition_identity(data.manifest, pt.TRAINING)
+
+
+def test_real_training_identity_from_the_tracked_manifest_equals_d37() -> None:
+    """Reads only the tracked, aggregate-only manifest; no partition JSONL file."""
+    manifest = json.loads((REPOSITORY / pt.DEFAULT_PARTITION_MANIFEST).read_text("utf-8"))
+    identity = pe.partition_identity(manifest, pt.TRAINING)
+    digest = hashlib.sha256(pe.canonical_json(identity).encode()).hexdigest()
+    assert digest == D37_TRAINING_IDENTITY_SHA256
+    assert identity["expected_count"] == 8000 and identity["pilot_prefix_count"] == 500
+    calibration = pe.partition_identity(manifest, pt.CALIBRATION)
+    assert calibration["expected_count"] == 4000
+    assert not any(key.startswith("pilot") for key in calibration)
+
+
+def test_calibration_input_has_no_pilot_prefix_and_opens_only_its_own_file(root: Path) -> None:
+    opened: list[str] = []
+    data = pe.load_partition_input(
+        root, pt.CALIBRATION, opened=opened, runner=pe.CALIBRATION_RUNNER
+    )
+    assert len(data.records) == 6 and data.pilot_prefix_count == 0
+    assert all(r.origin == "ranked" and r.pilot_rank is None for r in data.records)
+    assert {r.partition for r in data.records} == {pt.CALIBRATION}
+    assert data.identity["expected_count"] == 6
+    assert not any(key.startswith("pilot") for key in data.identity)
+    assert len(opened) == 2 and opened[0] == pt.DEFAULT_PARTITION_MANIFEST.as_posix()
+    assert opened[1].endswith("calibration.jsonl")
+    training_ids = {r.question_id for r in loaded(root).records}
+    assert not training_ids & {r.question_id for r in data.records}
+    assert (
+        pe.run_id_for(
+            pe.run_config(
+                partition_identity=data.identity,
+                analysis_config=CONFIG.to_dict(),
+                execution_fingerprint=FINGERPRINT.to_dict(),
+                experiment_config=pt.frozen_experiment_config(),
+                record_limit=None,
+            )
+        )
+        != GOLDEN_SYNTHETIC_TRAINING_RUN_ID
+    )
+
+
+def test_calibration_refuses_pilot_records_and_failed_overlap_audit(root: Path) -> None:
+    manifest_path = root / pt.DEFAULT_PARTITION_MANIFEST
+    manifest = json.loads(manifest_path.read_text("utf-8"))
+    pilot_line = {"origin": "pilot", "pilot_rank": 0}
+    with pytest.raises(pe.PartitionEvaluationError, match="comes from the pilot"):
+        pe._check_no_pilot(manifest, [pilot_line])
+    with pytest.raises(pe.PartitionEvaluationError, match="comes from the pilot"):
+        pe._check_no_pilot(manifest, [{"origin": "ranked", "pilot_rank": 3}])
+    first = next(iter(manifest["overlap_audit"]["checks"]))
+    manifest["overlap_audit"]["checks"][first] = False
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(pe.PartitionEvaluationError, match="overlap audit"):
+        pe.load_partition_input(root, pt.CALIBRATION, runner=pe.CALIBRATION_RUNNER)
+
+
+def test_protected_file_metadata_never_reads_the_file(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    manifest = json.loads((root / pt.DEFAULT_PARTITION_MANIFEST).read_text("utf-8"))
+
+    def refuse(*_: Any, **__: Any) -> Any:
+        raise AssertionError("a protected file was opened")
+
+    monkeypatch.setattr(Path, "read_bytes", refuse)
+    monkeypatch.setattr(Path, "read_text", refuse)
+    monkeypatch.setattr(Path, "open", refuse)
+    monkeypatch.setattr("builtins.open", refuse)
+    for name in (pt.CALIBRATION, pt.FINAL_TEST):
+        status = pe.protected_file_metadata(root, manifest, name)
+        assert status["present"] and status["size_matches_manifest"]
+        assert isinstance(status["mtime_ns"], int)
+    monkeypatch.undo()
+    entry = manifest["partitions"][pt.FINAL_TEST]["local_output"]
+    (root / entry["relative_path"]).write_bytes(b"x")
+    assert pe.protected_file_metadata(root, manifest, pt.FINAL_TEST)["size_matches_manifest"] is (
+        False
+    )
+    (root / entry["relative_path"]).unlink()
+    assert pe.protected_file_metadata(root, manifest, pt.FINAL_TEST) == {
+        "partition": pt.FINAL_TEST,
+        "present": False,
+    }
 
 
 def test_tampered_order_digest_or_pilot_is_rejected(root: Path) -> None:
@@ -246,7 +411,8 @@ def test_tri_state_records_and_targets(root: Path) -> None:
         {"correctness_label": None},
         {"ambiguity_reason": "forward_containment_without_exact_match"},
         {"correctness_policy_version": "other"},
-        {"partition": "calibration"},
+        {"partition": "final_test"},
+        {"partition": "reserve"},
         {"analysis_status": "cant_tell"},
     ],
 )

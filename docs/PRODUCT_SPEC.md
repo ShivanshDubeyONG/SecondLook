@@ -1,6 +1,6 @@
 # Product Specification
 
-Status: partly implemented. The core engine produces the primary answer with token statistics, the five samples, directed NLI scores, provisional clusters and semantic features, and stores results (`DECISIONS.md` D18–D28). Seven of the eight planned initial features exist; `entity_surprisal` is deferred from the v1 experiment contract (D36). The calibrated risk, answer states, dataset evaluation, API and frontend are not implemented.
+Status: partly implemented. The core engine produces the primary answer with token statistics, the five samples, directed NLI scores, provisional clusters and semantic features, and stores results (`DECISIONS.md` D18–D28). Seven of the eight planned initial features exist; `entity_surprisal` is deferred from the v1 experiment contract (D36). The training-partition combiners are frozen (D39). The calibration protocol, the answer-state policy and the final-test plan are frozen but not yet run (D40, `CALIBRATION_PROTOCOL.md`, `FINAL_TEST_PLAN.md`): no calibrated risk, threshold or evaluation result exists yet. The API and frontend are not implemented.
 
 ## 1. Claim
 
@@ -16,7 +16,7 @@ It does not detect hallucinations, check facts, verify truth or guarantee correc
 4. The UI shows:
    - the primary answer, with token-level uncertainty highlighting;
    - the five samples, grouped into meaning clusters;
-   - an answer-level state (Consistent / Uncertain / Can't tell) with the calibrated risk and the signals behind it;
+   - an answer-level state (Consistent — lower risk / Uncertain / High risk — verify / Can't tell) with the calibrated risk and the signals behind it;
    - a permanent limitations notice.
 5. The user decides whether the answer is worth verifying elsewhere. SecondLook does not do that verification.
 
@@ -69,14 +69,17 @@ The full clustering contract, including stored NLI pairs, threshold sensitivity,
 
 ## 7. Answer states
 
-| State | Meaning |
+| State (UI label) | Meaning |
 |---|---|
-| **Consistent** | Low calibrated risk and high sample agreement. Still not a guarantee of correctness. |
-| **Uncertain** | High calibrated risk or strong sample disagreement. Worth verifying. |
-| **Can't tell** | Risk in the ambiguous middle range, malformed/empty/too-short output, or a failure in generation, NLI or feature extraction. |
+| **Consistent — lower risk** | The analysis completed, the token-only risk score is at or below the lower threshold, and all five samples fall in one meaning cluster. On the calibration partition this group's error rate has a one-sided 97.5% upper bound of at most 0.25. That is a group-level statement; it does not mean this answer is correct. |
+| **Uncertain** | The analysis completed and the answer is in neither other state. No error promise. |
+| **High risk — verify** | The analysis completed and the token-only risk score is at or above the upper threshold. On the calibration partition this group's error rate has a one-sided 97.5% lower bound of at least 0.90. That is a group-level statement; it does not mean this answer is wrong. |
+| **Can't tell** | The analysis did not complete (a failure in generation, NLI, clustering or feature extraction). No risk is estimated. |
 
-- State thresholds are selected on the calibration partition, never on the test partition (`EXPERIMENT_CONTRACT.md` §6). Their values are Open.
+- The rule, the targets and the selection procedure are frozen in `CALIBRATION_PROTOCOL.md` §7 (D40). Thresholds are selected on the calibration partition only, never on the test partition. Their values do not exist yet. A state whose bound cannot be met on the calibration data stays empty and is never shown.
+- **Can't tell** is shown exactly when the analysis did not complete. Every completed analysis gets one of the other three states. A short or truncated answer is scored normally and keeps its truncation flag.
 - Any pipeline failure maps to **Can't tell**, never to Consistent.
+- The bounds hold only under the assumption that new questions resemble the calibration questions (TriviaQA). They are not guarantees about future questions. Agreement between samples is not correctness.
 
 ## 8. Frontend views
 

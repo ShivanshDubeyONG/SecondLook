@@ -218,14 +218,26 @@ def test_non_training_partitions_are_refused(partition: Any) -> None:
         cs.require_training_partition(partition)
 
 
-@pytest.mark.parametrize("partition", ["calibration", "final_test"])
-def test_non_training_ledger_records_cannot_exist(partition: str) -> None:
+@pytest.mark.parametrize("partition", ["final_test", "reserve", "source_test"])
+def test_refused_partition_ledger_records_cannot_exist(partition: str) -> None:
     record = synthetic_evaluation(
         SYNTHETIC_RUN, 0, "correct", synthetic_values(np.random.default_rng(0), 0)
     )
     data = record.to_dict() | {"partition": partition}
     with pytest.raises(PartitionEvaluationError, match="may not be evaluated"):
         PartitionEvaluation.from_dict(data)
+
+
+def test_calibration_ledger_records_exist_but_are_never_selection_input() -> None:
+    # Since D40 calibration records can exist (written only by run_triviaqa_calibration);
+    # combiner selection still refuses them.
+    record = synthetic_evaluation(
+        SYNTHETIC_RUN, 0, "correct", synthetic_values(np.random.default_rng(0), 0)
+    )
+    calibration = PartitionEvaluation.from_dict(record.to_dict() | {"partition": "calibration"})
+    assert calibration.partition == "calibration"
+    with pytest.raises(cs.SelectionError, match="may not be used"):
+        cs.require_training_partition(calibration.partition)
 
 
 def run_config(expectation: cs.TrainingExpectation, **changes: Any) -> dict[str, Any]:

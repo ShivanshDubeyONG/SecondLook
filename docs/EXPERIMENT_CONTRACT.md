@@ -1,6 +1,6 @@
 # Experiment Contract
 
-Status: in use for development work. The 500-question TriviaQA development pilot has been run (`DECISIONS.md` D32; aggregate development diagnostics in `PILOT_RESULTS.md`). Correctness labels follow the tri-state policy in `CORRECTNESS_POLICY.md` (D35) for all new runs. The experiment configuration is frozen as `secondlook_experiment_v1` and the TriviaQA training, calibration and final-test partitions are built (`triviaqa_partitions_v1`, D36). All 8,000 training records have been analyzed and labelled under the tri-state policy (D37; development diagnostics in `TRAINING_RUN_RESULTS.md`). The training-only combiner-selection protocol `triviaqa_combiner_selection_v1` (D38, `COMBINER_PROTOCOL.md`) has been run on the training partition only (D39, `COMBINER_SELECTION_RESULTS.md`): the token-only model is the deployment candidate, and all four candidate models are frozen with uncalibrated outputs. Calibration and final-test records have received no inference; nothing has been calibrated, no state threshold has been chosen, and no evaluation result in the sense of §8 exists yet.
+Status: in use for development work. The 500-question TriviaQA development pilot has been run (`DECISIONS.md` D32; aggregate development diagnostics in `PILOT_RESULTS.md`). Correctness labels follow the tri-state policy in `CORRECTNESS_POLICY.md` (D35) for all new runs. The experiment configuration is frozen as `secondlook_experiment_v1` and the TriviaQA training, calibration and final-test partitions are built (`triviaqa_partitions_v1`, D36). All 8,000 training records have been analyzed and labelled under the tri-state policy (D37; development diagnostics in `TRAINING_RUN_RESULTS.md`). The training-only combiner-selection protocol `triviaqa_combiner_selection_v1` (D38, `COMBINER_PROTOCOL.md`) has been run on the training partition only (D39, `COMBINER_SELECTION_RESULTS.md`): the token-only model is the deployment candidate, and all four candidate models are frozen with uncalibrated outputs. The calibration protocol `triviaqa_calibration_v1`, the state policy `triviaqa_state_policy_v1` and the final-test plan `triviaqa_final_test_plan_v1` are frozen (D40, `CALIBRATION_PROTOCOL.md`, `FINAL_TEST_PLAN.md`). Calibration and final-test records have received no inference; nothing has been calibrated, no state threshold has been chosen, and no evaluation result in the sense of §8 exists yet.
 
 This document fixes how SecondLook is evaluated **before** any results are seen. Items marked **Open** must be settled and recorded in `DECISIONS.md` before the test partition is evaluated.
 
@@ -101,8 +101,8 @@ All features are computed from the primary answer and the five samples only. Gol
 
 - **Combiner:** L2-regularized logistic regression predicting *answer incorrect*. Features are standardized using training-partition statistics only: inside cross-validation, statistics of each fit's own training rows; for a final model, statistics of all determinate (correct or incorrect) training records. Ambiguous and can't-tell records are never used. The regularization strength is chosen by cross-validation inside the training partition.
 - **Selection protocol (D38):** `COMBINER_PROTOCOL.md` (`triviaqa_combiner_selection_v1`, scikit-learn 1.9.1): deterministic label-stratified 5 × 5 nested cross-validation, C ∈ {0.001, 0.01, 0.1, 1, 10, 100}, out-of-fold AUROC as the primary metric, a paired bootstrap and a predeclared useful-improvement and selection rule. It uses the training partition only.
-- **Calibration:** Platt scaling of the combiner's output score, fitted **only** on the calibration partition.
-- **State thresholds** (Consistent / Uncertain / Can't tell): chosen on the calibration partition. **Open:** the selection criterion and the values.
+- **Calibration:** Platt scaling of each frozen combiner's raw logit, fitted **only** on the calibration partition (`CALIBRATION_PROTOCOL.md` §3–§4, D40): unpenalized maximum likelihood, fail closed on separation, too few records or a slope below 0.0001; deterministic 5-fold cross-fitting for every reported calibration metric; final calibrator on all determinate calibration records.
+- **State thresholds** (Consistent — lower risk / Uncertain / High risk — verify; Can't tell when the analysis did not complete): chosen on the calibration partition for the token-only method only, by the fixed-sequence Clopper–Pearson rule of `CALIBRATION_PROTOCOL.md` §7 (consistent upper bound ≤ 0.25, high-risk lower bound ≥ 0.90, α 0.025 each). The values do not exist yet.
 
 ## 7. Compared methods
 
@@ -121,11 +121,15 @@ The positive class is **incorrect answer**. Report on the test partition and on 
 - **AUROC**.
 - **AUPRC**, always reported next to the **error prevalence** (the no-skill baseline).
 - **Brier score**.
-- **ECE**, with the binning scheme (equal-width or equal-mass) and bin count declared before test evaluation.
-- **Reliability diagram**, using the same binning as ECE and showing bin counts.
-- **Selective accuracy**: accuracy against coverage when answers are kept in order of increasing predicted risk.
-- **Bootstrap confidence intervals** for every metric, resampling questions. The number of resamples and the CI level are declared before test evaluation.
-- **Paired bootstrap confidence intervals for differences** between methods (combined vs token-only, combined vs semantic-only, token-only vs semantic-only), resampling the same questions for both methods.
+- **Log loss**.
+- **ECE** with 10 equal-mass bins (primary) and 10 equal-width bins (secondary), declared in D40.
+- **Reliability diagram**, using the same binning as ECE and showing bin counts, with Wilson 95% intervals per bin.
+- **Selective accuracy and risk** against coverage (5% to 100% in 5% steps) when answers are kept in order of increasing predicted risk.
+- **Bootstrap confidence intervals** for every metric, resampling questions: 2,000 resamples, 95% percentile intervals, fixed seeds (D40).
+- **Paired bootstrap confidence intervals for differences** between all six pairs of S1, semantic-only, token-only and combined, resampling the same questions for both methods. They are descriptive; the deployment method is fixed by D39.
+- **Answer states** (token-only): count, share, observed error and Clopper–Pearson interval per state, with the promise checks of `FINAL_TEST_PLAN.md` §6.
+
+The final-test analysis, its primary endpoint and its report layout are frozen in `FINAL_TEST_PLAN.md`.
 
 Also report sample counts, the label distribution, the number of ambiguous labels (excluded from the metrics above, per §3), and pipeline failure counts for every evaluation set.
 

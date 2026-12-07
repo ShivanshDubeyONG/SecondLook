@@ -1,15 +1,18 @@
-"""Resumable evaluation of a frozen experiment partition (``docs/DECISIONS.md`` D37).
+"""Resumable evaluation of a frozen experiment partition (``docs/DECISIONS.md`` D37, D40).
 
-For every record of the frozen ``triviaqa_partitions_v1`` training partition, in partition
-order: derive the expected analysis ID, skip the record if its evaluation is already
-committed, otherwise reuse a stored analysis with that ID or run the analyzer once and
-store it, apply the tri-state correctness policy ``exact_with_forward_containment_ambiguity_v1``
-(D35) to the primary answer only, and commit one evaluation record. Progress is counted
-only after that commit.
+For every record of an allowed ``triviaqa_partitions_v1`` partition, in partition order:
+derive the expected analysis ID, skip the record if its evaluation is already committed,
+otherwise reuse a stored analysis with that ID or run the analyzer once and store it, apply
+the tri-state correctness policy ``exact_with_forward_containment_ambiguity_v1`` (D35) to
+the primary answer only, and commit one evaluation record. Progress is counted only after
+that commit.
 
-Only the training partition can be loaded here: calibration, final test, reserve and
-source test are refused before any file is opened. Labels never feed back into the
-analysis. ``ambiguous`` and ``cant_tell`` records get no binary target.
+Exactly two partitions can be loaded, each under a fixed rule (:data:`PARTITION_RULES`):
+training, which must begin with the exact verified pilot (D37), and calibration (D40), which
+has no pilot prefix and is loaded only when the caller names the calibration runner. The
+rules are immutable; no argument can add a partition. Final test, reserve and source test
+are refused before any file is opened. Labels never feed back into the analysis.
+``ambiguous`` and ``cant_tell`` records get no binary target.
 
 The live analyzer is unchanged; reusing a stored analysis is this runner's decision, not
 an analyzer cache. Everything here describes development data. Nothing is fitted,
@@ -31,6 +34,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final, Protocol
 
 from secondlook.correctness import (
@@ -55,10 +59,14 @@ if TYPE_CHECKING:
 
 __all__ = [
     "ALLOWED_PARTITIONS",
+    "CALIBRATION_RUNNER",
+    "PARTITION_RULES",
+    "REFUSED_PARTITIONS",
     "RUNNER_VERSION",
     "PartitionEvaluation",
     "PartitionEvaluationError",
     "PartitionInput",
+    "PartitionRule",
     "PartitionRunStats",
     "RunLock",
     "audit_queue",
@@ -67,6 +75,8 @@ __all__ = [
     "flatten_partition_analysis",
     "frozen_config_mismatches",
     "load_partition_input",
+    "partition_identity",
+    "protected_file_metadata",
     "run_config",
     "run_id_for",
     "run_partition",
@@ -80,7 +90,32 @@ SUMMARY_SCHEMA_VERSION: Final = "secondlook.partition_evaluation_summary.v1"
 AUDIT_QUEUE_VERSION: Final = "partition_audit_queue_v1"
 LOCK_SCHEMA_VERSION: Final = "secondlook.runner_lock.v1"
 
-ALLOWED_PARTITIONS: Final = (pt.TRAINING,)
+
+@dataclass(frozen=True, slots=True)
+class PartitionRule:
+    """How one partition may be loaded. Fixed here; callers cannot add or change a rule."""
+
+    partition: str
+    requires_pilot_prefix: bool
+    required_runner: str | None
+
+
+# The only caller allowed to load calibration records (``experiments/run_triviaqa_calibration.py``).
+# A guard against accidental use from another script, not a security boundary.
+CALIBRATION_RUNNER: Final = "run_triviaqa_calibration"
+PARTITION_RULES: Final[Mapping[str, PartitionRule]] = MappingProxyType(
+    {
+        # D37: unchanged; the training identity and run ID depend on this rule.
+        pt.TRAINING: PartitionRule(pt.TRAINING, requires_pilot_prefix=True, required_runner=None),
+        # D40: calibration inference, no pilot prefix, calibration runner only.
+        pt.CALIBRATION: PartitionRule(
+            pt.CALIBRATION, requires_pilot_prefix=False, required_runner=CALIBRATION_RUNNER
+        ),
+    }
+)
+ALLOWED_PARTITIONS: Final = tuple(PARTITION_RULES)
+# Refused explicitly. Final-test inference needs a separately approved phase (D40).
+REFUSED_PARTITIONS: Final = (pt.FINAL_TEST, pt.RESERVE, "source_test")
 COMPLETE: Final = "complete"
 CANT_TELL: Final = "cant_tell"
 
@@ -193,6 +228,47 @@ def _read_jsonl(data: bytes) -> list[dict[str, Any]]:
     return [json.loads(line) for line in pt.jsonl_lines(data)]
 
 
+def _rule(partition: object, runner: str | None) -> PartitionRule:
+    """The fixed rule for ``partition``; refused before any file is opened."""
+    if partition in REFUSED_PARTITIONS:
+        raise PartitionEvaluationError(
+            f"partition {partition!r} may not be evaluated; final test, reserve and source "
+            "test are refused"
+        )
+    if not isinstance(partition, str) or partition not in PARTITION_RULES:
+        raise PartitionEvaluationError(
+            f"partition {partition!r} may not be evaluated; only {list(ALLOWED_PARTITIONS)}"
+        )
+    rule = PARTITION_RULES[partition]
+    if rule.required_runner is not None and runner != rule.required_runner:
+        raise PartitionEvaluationError(
+            f"partition {partition!r} may be evaluated only by {rule.required_runner}"
+        )
+    return rule
+
+
+def protected_file_metadata(
+    root: Path, manifest: Mapping[str, Any], partition: str
+) -> dict[str, Any]:
+    """Size and ``mtime_ns`` of a partition JSONL file, compared with the manifest size.
+
+    Never opens or reads the file: this is how a partition that is not yet authorized is
+    checked (D40). NTFS last-access times are not used.
+    """
+    entry = manifest["partitions"][partition]["local_output"]
+    path = root / entry["relative_path"]
+    if not path.is_file():
+        return {"partition": partition, "present": False}
+    status = path.stat()
+    return {
+        "partition": partition,
+        "present": True,
+        "size_bytes": status.st_size,
+        "size_matches_manifest": status.st_size == entry["size_bytes"],
+        "mtime_ns": status.st_mtime_ns,
+    }
+
+
 def load_partition_input(
     root: Path,
     partition: str,
@@ -200,18 +276,19 @@ def load_partition_input(
     limit: int | None = None,
     manifest_relative: Path | None = None,
     opened: list[str] | None = None,
+    runner: str | None = None,
 ) -> LoadedPartition:
     """Verified records of one allowed partition, in partition order.
 
-    Refuses any partition but training before opening a file. Checks: the tracked
-    partition manifest records the frozen experiment configuration; the JSONL size, hash,
-    canonical form, count, order and digests match it; and the first records equal the
-    verified pilot exactly. ``opened`` collects the relative paths read, for audits.
+    Refuses final test, reserve, source test and any unknown partition, and refuses
+    calibration unless ``runner`` is :data:`CALIBRATION_RUNNER`, before opening a file.
+    Checks: the tracked partition manifest records the frozen experiment configuration; the
+    JSONL size, hash, canonical form, count, order and digests match it; for training, the
+    first records equal the verified pilot exactly; for calibration, no record comes from
+    the pilot and the manifest's overlap audit passed. ``opened`` collects the relative
+    paths read, for audits.
     """
-    if partition not in ALLOWED_PARTITIONS:
-        raise PartitionEvaluationError(
-            f"partition {partition!r} may not be evaluated; only {list(ALLOWED_PARTITIONS)}"
-        )
+    rule = _rule(partition, runner)
     log = opened if opened is not None else []
 
     def read(relative: str | os.PathLike[str]) -> bytes:
@@ -236,7 +313,78 @@ def load_partition_input(
         raise PartitionEvaluationError(f"{partition} JSONL check failed: {error}") from error
     lines = _read_jsonl(data)
     del data
+    if rule.requires_pilot_prefix:
+        prefix = _check_pilot_prefix(manifest, lines, read)
+    else:
+        prefix = _check_no_pilot(manifest, lines)
 
+    records = tuple(
+        PartitionInput(
+            partition=partition,
+            ordinal=line["partition_ordinal"],
+            question_id=line["example"]["question_id"],
+            question=line["example"]["question"],
+            usable_aliases=tuple(line["example"]["usable_aliases"]),
+            answer_type=line["example"].get("answer_type"),
+            origin=line["origin"],
+            pilot_rank=line["pilot_rank"],
+        )
+        for line in lines
+    )
+    if [r.ordinal for r in records] != list(range(len(records))):
+        raise PartitionEvaluationError("partition ordinals are not 0..n-1")
+    identity = partition_identity(manifest, partition)
+    if identity.get("pilot_prefix_count", 0) != prefix:
+        raise PartitionEvaluationError("the pilot prefix differs from the manifest")
+    if limit is not None:
+        if not 0 < limit <= len(records):
+            raise PartitionEvaluationError(f"limit must be between 1 and {len(records)}")
+        records = records[:limit]
+    return LoadedPartition(manifest, identity, records, prefix)
+
+
+def partition_identity(manifest: Mapping[str, Any], partition: str) -> dict[str, Any]:
+    """The run-identity fields of one partition, from the tracked manifest alone.
+
+    For training the content is exactly that of D37 (the training run ID depends on it);
+    calibration has no pilot fields. Reads no file.
+    """
+    rule = PARTITION_RULES[partition]
+    entry = manifest["partitions"][partition]
+    pilot_info = manifest["pilot"]
+    pilot_identity = (
+        {
+            "pilot_prefix_count": pilot_info["pilot_count"],
+            "pilot_ordered_question_ids_sha256": pilot_info["pilot_ordered_question_ids_sha256"],
+            "pilot_membership_sha256": pilot_info["pilot_membership_sha256"],
+        }
+        if rule.requires_pilot_prefix
+        else {}
+    )
+    return {
+        "partition": partition,
+        "partition_version": manifest["partition_config"]["partition_version"],
+        "partition_algorithm": manifest["partition_config"]["algorithm_version"],
+        "partition_seed": manifest["partition_config"]["seed"],
+        "dataset_name": manifest["dataset_name"],
+        "source_revision": manifest["source_revision"],
+        "configuration": manifest["configuration"],
+        "source_split": entry["source_split"],
+        "expected_count": entry["count"],
+        "ordered_question_ids_sha256": entry["ordered_question_ids_sha256"],
+        "membership_sha256": entry["membership_sha256"],
+        "jsonl_sha256": entry["local_output"]["sha256"],
+        **pilot_identity,
+        "adapter_version": manifest["adapter_version"],
+    }
+
+
+def _check_pilot_prefix(
+    manifest: Mapping[str, Any],
+    lines: Sequence[Mapping[str, Any]],
+    read: Callable[[str | os.PathLike[str]], bytes],
+) -> int:
+    """Training (D37): the partition begins with the exact verified pilot."""
     pilot_info = manifest["pilot"]
     pilot_manifest = json.loads(read(Path(tq.DEFAULT_PILOT_MANIFEST)).decode("utf-8"))
     local = pilot_manifest["local_output"]
@@ -255,45 +403,17 @@ def load_partition_input(
     ]:
         raise PartitionEvaluationError("the partition does not begin with the exact pilot")
     del pilot_lines, pilot_data
+    return prefix
 
-    records = tuple(
-        PartitionInput(
-            partition=partition,
-            ordinal=line["partition_ordinal"],
-            question_id=line["example"]["question_id"],
-            question=line["example"]["question"],
-            usable_aliases=tuple(line["example"]["usable_aliases"]),
-            answer_type=line["example"].get("answer_type"),
-            origin=line["origin"],
-            pilot_rank=line["pilot_rank"],
-        )
-        for line in lines
-    )
-    if [r.ordinal for r in records] != list(range(len(records))):
-        raise PartitionEvaluationError("partition ordinals are not 0..n-1")
-    identity = {
-        "partition": partition,
-        "partition_version": manifest["partition_config"]["partition_version"],
-        "partition_algorithm": manifest["partition_config"]["algorithm_version"],
-        "partition_seed": manifest["partition_config"]["seed"],
-        "dataset_name": manifest["dataset_name"],
-        "source_revision": manifest["source_revision"],
-        "configuration": manifest["configuration"],
-        "source_split": entry["source_split"],
-        "expected_count": entry["count"],
-        "ordered_question_ids_sha256": entry["ordered_question_ids_sha256"],
-        "membership_sha256": entry["membership_sha256"],
-        "jsonl_sha256": entry["local_output"]["sha256"],
-        "pilot_prefix_count": prefix,
-        "pilot_ordered_question_ids_sha256": pilot_info["pilot_ordered_question_ids_sha256"],
-        "pilot_membership_sha256": pilot_info["pilot_membership_sha256"],
-        "adapter_version": manifest["adapter_version"],
-    }
-    if limit is not None:
-        if not 0 < limit <= len(records):
-            raise PartitionEvaluationError(f"limit must be between 1 and {len(records)}")
-        records = records[:limit]
-    return LoadedPartition(manifest, identity, records, prefix)
+
+def _check_no_pilot(manifest: Mapping[str, Any], lines: Sequence[Mapping[str, Any]]) -> int:
+    """Calibration (D40): ranked records only, and the manifest's overlap audit passed."""
+    checks = manifest.get("overlap_audit", {}).get("checks")
+    if not isinstance(checks, Mapping) or not checks or not all(v is True for v in checks.values()):
+        raise PartitionEvaluationError("the partition manifest's overlap audit did not pass")
+    if any(line["origin"] != pt.ORIGIN_RANKED or line["pilot_rank"] is not None for line in lines):
+        raise PartitionEvaluationError("a record without a pilot prefix comes from the pilot")
+    return 0
 
 
 # --- frozen configuration -------------------------------------------------------------------

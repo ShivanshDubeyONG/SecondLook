@@ -1,0 +1,5 @@
+# Hash-validated generated JSON: identical LF bytes on every platform.
+data/combiners/**/*.json        text eol=lf
+data/calibrators/**/*.json      text eol=lf
+data/state_policies/**/*.json   text eol=lf
+data/manifests/*.json           text eol=lf

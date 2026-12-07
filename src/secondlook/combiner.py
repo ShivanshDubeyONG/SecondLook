@@ -9,8 +9,9 @@ fixed.
 The fitted probability is an **uncalibrated** answer-incorrect score from a
 training-partition fit. It is not a calibrated correctness probability and not a truth
 signal: SecondLook measures uncertainty, and consistent answers can be consistently wrong.
-Platt scaling and state thresholds belong to the calibration partition and are not
-implemented here.
+Platt scaling and state thresholds belong to the calibration partition
+(``secondlook.calibration``, ``secondlook.state_policy``); :func:`artifact_logit` gives them
+the frozen model's raw logit.
 
 This module also defines the small, tracked frozen-model artifact. It holds only versions,
 digests, feature order, scaler and model parameters, selected ``C``, class order, solver
@@ -65,6 +66,7 @@ __all__ = [
     "CombinerError",
     "FittedCombiner",
     "artifact_bytes",
+    "artifact_logit",
     "artifact_risk",
     "build_artifact",
     "check_package_versions",
@@ -460,8 +462,13 @@ def load_artifact(data: bytes, *, expected_protocol_id: str | None = None) -> di
     return artifact
 
 
-def artifact_risk(artifact: Mapping[str, Any], values: Any) -> NDArray[np.float64]:
-    """Uncalibrated P(incorrect) from the stored parameters alone (no scikit-learn objects)."""
+def artifact_logit(artifact: Mapping[str, Any], values: Any) -> NDArray[np.float64]:
+    """The frozen model's raw logit z, in float64, from the stored parameters alone.
+
+    z = intercept + sum_i coef_i * (x_i - mean_i) / scale_i, with ``values`` in the artifact's
+    feature order. This unrounded value is the input of Platt scaling and of the state
+    thresholds (D40). It is not a probability.
+    """
     checked = validate_artifact(artifact)
     n = len(checked["feature_order"])
     matrix = _matrix(values, n)
@@ -470,4 +477,12 @@ def artifact_risk(artifact: Mapping[str, Any], values: Any) -> NDArray[np.float6
     coefficients = np.asarray(checked["coefficients"], dtype=np.float64)
     with _single_thread():
         logits = ((matrix - mean) / scale) @ coefficients + checked["intercept"]
-    return np.asarray(expit(logits), dtype=np.float64)
+    result = np.asarray(logits, dtype=np.float64)
+    if not np.all(np.isfinite(result)):
+        raise CombinerError("the logit is not finite")
+    return result
+
+
+def artifact_risk(artifact: Mapping[str, Any], values: Any) -> NDArray[np.float64]:
+    """Uncalibrated P(incorrect) from the stored parameters alone (no scikit-learn objects)."""
+    return np.asarray(expit(artifact_logit(artifact, values)), dtype=np.float64)

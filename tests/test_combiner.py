@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 import pytest
 from numpy.typing import NDArray
+from scipy.special import expit
 
 from secondlook import combiner as cb
 
@@ -87,6 +88,26 @@ def test_serialized_parameters_reproduce_scikit_learn_predictions() -> None:
     np.testing.assert_allclose(
         model.predict_risk(x), model.model.predict_proba(model.scaler.transform(x))[:, 1], atol=0
     )
+
+
+def test_artifact_logit_reproduces_the_decision_function_and_the_risk() -> None:
+    """Platt input (D40): the raw logit, unrounded, from the stored parameters alone."""
+    model, x = fitted()
+    loaded = cb.load_artifact(cb.artifact_bytes(artifact()), expected_protocol_id=HEX)
+    z = cb.artifact_logit(loaded, x)
+    assert z.dtype == np.float64 and z.shape == (x.shape[0],)
+    decision = model.model.decision_function(model.scaler.transform(x))
+    np.testing.assert_allclose(z, decision, rtol=0, atol=1e-12)
+    np.testing.assert_array_equal(cb.artifact_risk(loaded, x), expit(z))
+    assert not np.all(z == np.round(z, 6))  # not rounded
+    # incorrect is positive: a larger first input gives a larger logit in this data
+    low, high = x.copy(), x.copy()
+    low[:, 0], high[:, 0] = -2.0, 2.0
+    assert np.all(cb.artifact_logit(loaded, high) > cb.artifact_logit(loaded, low))
+    with pytest.raises(cb.CombinerError, match="float64"):
+        cb.artifact_logit(loaded, x.astype(np.float32))
+    with pytest.raises(cb.CombinerError):
+        cb.artifact_logit({**loaded, "intercept": 1.5}, x)  # hash no longer matches
 
 
 def test_scaler_uses_only_the_fitting_rows() -> None:

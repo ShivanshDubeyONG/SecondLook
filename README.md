@@ -23,9 +23,12 @@ When a user asks a question, SecondLook generates an answer from a local languag
 
 These signals are combined into a calibrated answer-level risk score (logistic regression + Platt scaling on a separate calibration split) and mapped to three honest UI states:
 
-- **Consistent** — Low calibrated risk and high sample agreement (still not a guarantee of correctness).
-- **Uncertain** — High calibrated risk or strong disagreement; worth verifying.
-- **Can't tell** — Ambiguous middle region, malformed/short outputs, or NLI/pipeline failure.
+- **Consistent — lower risk:** low risk score and all five samples agree. The calibration data put a group-level upper bound on the error rate of such answers. Any individual answer can still be wrong.
+- **Uncertain:** neither of the other states. No error promise.
+- **High risk — verify:** high risk score. The calibration data put a group-level lower bound on the error rate of such answers. Any individual answer can still be right.
+- **Can't tell:** the analysis did not complete, for example because of a pipeline or NLI failure.
+
+The thresholds are chosen by a frozen rule (`docs/CALIBRATION_PROTOCOL.md`). They do not exist yet.
 
 ---
 
@@ -56,4 +59,6 @@ The experiment configuration is frozen as `secondlook_experiment_v1`, and determ
 
 A training-only protocol for choosing the feature combiner was frozen before any fit (`docs/COMBINER_PROTOCOL.md`, `docs/DECISIONS.md` D38). It compares a best-single-feature baseline, token-only, semantic-only and combined L2 logistic regressions with deterministic nested cross-validation and a predeclared improvement rule. It has been run on the 7,771 determinate training records (`docs/DECISIONS.md` D39, aggregate results in `docs/COMBINER_SELECTION_RESULTS.md`). By the frozen rule the token-only model is the deployment candidate: the combined model was better on out-of-fold AUROC by less than the predeclared 0.005 margin, so under that rule it does not add useful value. All four models are frozen under `data/combiners/`. Their outputs are uncalibrated development scores: no Platt scaling has been fitted and no threshold chosen.
 
-Not built yet: calibration, answer states, evaluation, backend API and frontend. The NLI clustering rule is a provisional baseline and has not been validated. See `docs/DECISIONS.md` for details.
+The calibration protocol, the answer-state rule and the final-test analysis plan were frozen before any calibration-partition inference (`docs/CALIBRATION_PROTOCOL.md`, `docs/FINAL_TEST_PLAN.md`, `docs/DECISIONS.md` D40). They are implemented and tested on synthetic data only: no calibrator has been fitted and no threshold chosen.
+
+Not built yet: calibration and final-test runs, evaluation results, backend API and frontend. The NLI clustering rule is a provisional baseline and has not been validated. See `docs/DECISIONS.md` for details.

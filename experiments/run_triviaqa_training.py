@@ -55,7 +55,11 @@ CACHE_DIR = PurePosixPath("hf_cache")
 STEM = "triviaqa_training_v1"
 PROGRESS_EVERY = 100
 MIN_FREE_DISK_BYTES = 2 * 2**30
-RUNNER_SCRIPTS = ("run_triviaqa_training.py", "run_triviaqa_pilot.py")
+RUNNER_SCRIPTS = (
+    "run_triviaqa_training.py",
+    "run_triviaqa_pilot.py",
+    "run_triviaqa_calibration.py",
+)
 BLOCKED_EVENTS = frozenset(
     {
         "socket.connect",
