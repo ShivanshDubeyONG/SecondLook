@@ -7,11 +7,16 @@ the tri-state correctness policy ``exact_with_forward_containment_ambiguity_v1``
 the primary answer only, and commit one evaluation record. Progress is counted only after
 that commit.
 
-Exactly two partitions can be loaded, each under a fixed rule (:data:`PARTITION_RULES`):
-training, which must begin with the exact verified pilot (D37), and calibration (D40), which
-has no pilot prefix and is loaded only when the caller names the calibration runner. The
-rules are immutable; no argument can add a partition. Final test, reserve and source test
-are refused before any file is opened. Labels never feed back into the analysis.
+Exactly three partitions can be loaded, each under a fixed rule (:data:`PARTITION_RULES`):
+training, which must begin with the exact verified pilot (D37); calibration (D40), which has
+no pilot prefix and is loaded only when the caller names the calibration runner; and the
+final test (D42), loaded only when the caller names the final-test runner **and** passes a
+final-test authorization issued by :func:`secondlook.final_test.authorize`, which checks the
+frozen plan, protocol, combiners, calibrators, state policy, package versions, manifest
+entry, output paths, lock and network guard. The rules are immutable; no argument can add a
+partition. Reserve and source test are refused before any file is opened. These guards
+prevent accidental use; they are not a security boundary. Labels never feed back into the
+analysis.
 ``ambiguous`` and ``cant_tell`` records get no binary target.
 
 The live analyzer is unchanged; reusing a stored analysis is this runner's decision, not
@@ -60,6 +65,7 @@ if TYPE_CHECKING:
 __all__ = [
     "ALLOWED_PARTITIONS",
     "CALIBRATION_RUNNER",
+    "FINAL_TEST_RUNNER",
     "PARTITION_RULES",
     "REFUSED_PARTITIONS",
     "RUNNER_VERSION",
@@ -98,11 +104,15 @@ class PartitionRule:
     partition: str
     requires_pilot_prefix: bool
     required_runner: str | None
+    requires_authorization: bool = False
 
 
 # The only caller allowed to load calibration records (``experiments/run_triviaqa_calibration.py``).
 # A guard against accidental use from another script, not a security boundary.
 CALIBRATION_RUNNER: Final = "run_triviaqa_calibration"
+# The only caller allowed to load final-test records (``experiments/run_triviaqa_final_test.py``),
+# and only with a final-test authorization (D42).
+FINAL_TEST_RUNNER: Final = "run_triviaqa_final_test"
 PARTITION_RULES: Final[Mapping[str, PartitionRule]] = MappingProxyType(
     {
         # D37: unchanged; the training identity and run ID depend on this rule.
@@ -111,11 +121,22 @@ PARTITION_RULES: Final[Mapping[str, PartitionRule]] = MappingProxyType(
         pt.CALIBRATION: PartitionRule(
             pt.CALIBRATION, requires_pilot_prefix=False, required_runner=CALIBRATION_RUNNER
         ),
+        # D42: final test, no pilot prefix, final-test runner and authorization only.
+        pt.FINAL_TEST: PartitionRule(
+            pt.FINAL_TEST,
+            requires_pilot_prefix=False,
+            required_runner=FINAL_TEST_RUNNER,
+            requires_authorization=True,
+        ),
     }
 )
 ALLOWED_PARTITIONS: Final = tuple(PARTITION_RULES)
-# Refused explicitly. Final-test inference needs a separately approved phase (D40).
-REFUSED_PARTITIONS: Final = (pt.FINAL_TEST, pt.RESERVE, "source_test")
+# Refused explicitly, by every caller.
+REFUSED_PARTITIONS: Final = (pt.RESERVE, "source_test")
+# The record origin every record of a partition without a pilot prefix must have.
+_EXPECTED_ORIGIN: Final[Mapping[str, str]] = MappingProxyType(
+    {pt.CALIBRATION: pt.ORIGIN_RANKED, pt.FINAL_TEST: pt.ORIGIN_SOURCE_ORDER}
+)
 COMPLETE: Final = "complete"
 CANT_TELL: Final = "cant_tell"
 
@@ -228,12 +249,11 @@ def _read_jsonl(data: bytes) -> list[dict[str, Any]]:
     return [json.loads(line) for line in pt.jsonl_lines(data)]
 
 
-def _rule(partition: object, runner: str | None) -> PartitionRule:
+def _rule(partition: object, runner: str | None, authorization: object = None) -> PartitionRule:
     """The fixed rule for ``partition``; refused before any file is opened."""
     if partition in REFUSED_PARTITIONS:
         raise PartitionEvaluationError(
-            f"partition {partition!r} may not be evaluated; final test, reserve and source "
-            "test are refused"
+            f"partition {partition!r} may not be evaluated; reserve and source test are refused"
         )
     if not isinstance(partition, str) or partition not in PARTITION_RULES:
         raise PartitionEvaluationError(
@@ -244,6 +264,15 @@ def _rule(partition: object, runner: str | None) -> PartitionRule:
         raise PartitionEvaluationError(
             f"partition {partition!r} may be evaluated only by {rule.required_runner}"
         )
+    if rule.requires_authorization:
+        from secondlook import final_test
+
+        try:
+            final_test.check_authorization(authorization)
+        except final_test.FinalTestError as error:
+            raise PartitionEvaluationError(
+                f"partition {partition!r} needs a valid final-test authorization: {error}"
+            ) from error
     return rule
 
 
@@ -277,18 +306,22 @@ def load_partition_input(
     manifest_relative: Path | None = None,
     opened: list[str] | None = None,
     runner: str | None = None,
+    authorization: object = None,
 ) -> LoadedPartition:
     """Verified records of one allowed partition, in partition order.
 
-    Refuses final test, reserve, source test and any unknown partition, and refuses
-    calibration unless ``runner`` is :data:`CALIBRATION_RUNNER`, before opening a file.
+    Refuses reserve, source test and any unknown partition, refuses calibration unless
+    ``runner`` is :data:`CALIBRATION_RUNNER`, and refuses the final test unless ``runner`` is
+    :data:`FINAL_TEST_RUNNER` and ``authorization`` is a valid final-test authorization, all
+    before opening a file.
     Checks: the tracked partition manifest records the frozen experiment configuration; the
     JSONL size, hash, canonical form, count, order and digests match it; for training, the
     first records equal the verified pilot exactly; for calibration, no record comes from
-    the pilot and the manifest's overlap audit passed. ``opened`` collects the relative
+    the pilot and the manifest's overlap audit passed; for the final test, every record is in
+    source order and the overlap audit passed. ``opened`` collects the relative
     paths read, for audits.
     """
-    rule = _rule(partition, runner)
+    rule = _rule(partition, runner, authorization)
     log = opened if opened is not None else []
 
     def read(relative: str | os.PathLike[str]) -> bytes:
@@ -316,7 +349,7 @@ def load_partition_input(
     if rule.requires_pilot_prefix:
         prefix = _check_pilot_prefix(manifest, lines, read)
     else:
-        prefix = _check_no_pilot(manifest, lines)
+        prefix = _check_no_pilot(manifest, lines, _EXPECTED_ORIGIN[partition])
 
     records = tuple(
         PartitionInput(
@@ -406,12 +439,17 @@ def _check_pilot_prefix(
     return prefix
 
 
-def _check_no_pilot(manifest: Mapping[str, Any], lines: Sequence[Mapping[str, Any]]) -> int:
-    """Calibration (D40): ranked records only, and the manifest's overlap audit passed."""
+def _check_no_pilot(
+    manifest: Mapping[str, Any],
+    lines: Sequence[Mapping[str, Any]],
+    origin: str = pt.ORIGIN_RANKED,
+) -> int:
+    """Calibration (D40) and final test (D42): every record has the partition's own origin
+    (``ranked`` or ``source_order``), none from the pilot, and the overlap audit passed."""
     checks = manifest.get("overlap_audit", {}).get("checks")
     if not isinstance(checks, Mapping) or not checks or not all(v is True for v in checks.values()):
         raise PartitionEvaluationError("the partition manifest's overlap audit did not pass")
-    if any(line["origin"] != pt.ORIGIN_RANKED or line["pilot_rank"] is not None for line in lines):
+    if any(line["origin"] != origin or line["pilot_rank"] is not None for line in lines):
         raise PartitionEvaluationError("a record without a pilot prefix comes from the pilot")
     return 0
 
@@ -512,8 +550,15 @@ def run_config(
     execution_fingerprint: Mapping[str, Any],
     experiment_config: Mapping[str, Any],
     record_limit: int | None,
+    final_test_binding: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Everything that defines a run. No timings, timestamps, progress or local paths."""
+    """Everything that defines a run. No timings, timestamps, progress or local paths.
+
+    ``final_test_binding`` (final test only, D42) adds the frozen plan, protocol and artifact
+    hashes to the identity; without it the configuration, and so the training (D37) and
+    calibration (D41) run IDs, are exactly as before.
+    """
+    binding = {} if final_test_binding is None else {"final_test_binding": dict(final_test_binding)}
     return {
         "run_schema_version": RUN_SCHEMA_VERSION,
         "runner_version": RUNNER_VERSION,
@@ -526,6 +571,7 @@ def run_config(
         "correctness_policy_version": POLICY_VERSION,
         "matching_rule_version": MATCHING_RULE_VERSION,
         "record_limit": record_limit,
+        **binding,
     }
 
 

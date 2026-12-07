@@ -61,4 +61,6 @@ A training-only protocol for choosing the feature combiner was frozen before any
 
 The calibration protocol, the answer-state rule and the final-test analysis plan were frozen before any calibration-partition inference (`docs/CALIBRATION_PROTOCOL.md`, `docs/FINAL_TEST_PLAN.md`, `docs/DECISIONS.md` D40). The protocol has been run once on the calibration partition (`docs/DECISIONS.md` D41, aggregate results in `docs/CALIBRATION_RESULTS.md`). Four Platt calibrators and the token-only state thresholds are frozen under `data/calibrators/` and `data/state_policies/`. On the calibration partition, the lower-risk group's error rate had a one-sided upper bound of 0.2407 (target ≤ 0.25), and the high-risk group's error rate had a one-sided lower bound of 0.9031 (target ≥ 0.90). These are calibration-development results: they are group-level, and the final test may not reproduce them.
 
+The final-test executor is ready: it was frozen and tested on synthetic data only (`docs/FINAL_TEST_EXECUTION.md`, `docs/DECISIONS.md` D42). The final test is still unopened and unrun, and no final-test result exists.
+
 Not built yet: the final-test run and its evaluation results, backend API and frontend. The NLI clustering rule is a provisional baseline and has not been validated. See `docs/DECISIONS.md` for details.

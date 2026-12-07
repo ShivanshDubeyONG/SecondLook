@@ -39,6 +39,7 @@ files = [
     "experiments/select_triviaqa_combiner.py",
     "experiments/run_triviaqa_calibration.py",
     "experiments/calibrate_triviaqa_combiners.py",
+    "experiments/run_triviaqa_final_test.py",
 ]
 strict = true
 

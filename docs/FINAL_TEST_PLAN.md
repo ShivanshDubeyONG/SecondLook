@@ -1,6 +1,6 @@
 # Final-Test Analysis Plan `triviaqa_final_test_plan_v1`
 
-Status: **frozen before any calibration-partition inference** (`DECISIONS.md` D40). The final-test partition has received no inference, and the partition loader still refuses it. Final-test inference needs its own approval, after the calibrators and the state policy are frozen and recorded. They were recorded in D41; the plan and its ID did not change.
+Status: **frozen before any calibration-partition inference** (`DECISIONS.md` D40). The final-test partition has received no inference. Final-test inference needs its own approval, after the calibrators and the state policy are frozen and recorded. They were recorded in D41; the plan and its ID did not change. The executor that implements this plan, `triviaqa_final_test_execution_v1`, was frozen and tested on synthetic data only in D42 (`FINAL_TEST_EXECUTION.md`): the partition loader opens the final test only through it, the final test is still unopened and unrun, and no final-test result exists.
 
 - Plan ID: `fc4dea5074bef704718de1d30b883393998237c2d05e7935e4444944945e1f7c`: the SHA-256 of canonical JSON of `secondlook.final_test_plan.plan_definition()`. `check_plan()` refuses any other definition.
 - Calibration protocol: `triviaqa_calibration_v1`, ID `88fd3d02be063ec5464227ea22ad13bf9468ebc27597d91d53cc286a09db3eb9` (`CALIBRATION_PROTOCOL.md`).

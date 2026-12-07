@@ -80,9 +80,11 @@ def test_a_changed_plan_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
         fp.check_plan()
 
 
-def test_the_final_test_partition_is_still_refused() -> None:
-    assert pt.FINAL_TEST in pe.REFUSED_PARTITIONS
-    assert pt.FINAL_TEST not in pe.ALLOWED_PARTITIONS
+def test_the_final_test_partition_needs_the_runner_and_an_authorization() -> None:
+    assert pt.FINAL_TEST not in pe.REFUSED_PARTITIONS
+    rule = pe.PARTITION_RULES[pt.FINAL_TEST]
+    assert rule.required_runner == pe.FINAL_TEST_RUNNER == "run_triviaqa_final_test"
+    assert rule.requires_authorization and not rule.requires_pilot_prefix
 
 
 def synthetic_inputs() -> dict[str, Any]:

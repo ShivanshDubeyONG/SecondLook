@@ -130,14 +130,45 @@ def test_training_input_is_verified_and_pilot_first(root: Path) -> None:
         loaded(root, limit=9)
 
 
-@pytest.mark.parametrize("name", [pt.FINAL_TEST, pt.RESERVE, "source_test", "validation", None])
-@pytest.mark.parametrize("runner", [None, pe.CALIBRATION_RUNNER, "run_triviaqa_training"])
+@pytest.mark.parametrize("name", [pt.RESERVE, "source_test", "validation", None])
+@pytest.mark.parametrize(
+    "runner", [None, pe.CALIBRATION_RUNNER, pe.FINAL_TEST_RUNNER, "run_triviaqa_training"]
+)
 def test_forbidden_partitions_are_refused_before_any_file_is_opened(
     tmp_path: Path, name: Any, runner: str | None
 ) -> None:
     opened: list[str] = []
     with pytest.raises(pe.PartitionEvaluationError, match="may not be evaluated"):
         pe.load_partition_input(tmp_path / "does-not-exist", name, opened=opened, runner=runner)
+    assert opened == []
+
+
+@pytest.mark.parametrize(
+    "runner",
+    [None, "run_triviaqa_training", pe.CALIBRATION_RUNNER, "select_triviaqa_combiner"],
+)
+def test_final_test_is_refused_to_every_other_caller_before_any_file_is_opened(
+    tmp_path: Path, runner: str | None
+) -> None:
+    opened: list[str] = []
+    with pytest.raises(pe.PartitionEvaluationError, match="only by run_triviaqa_final_test"):
+        pe.load_partition_input(tmp_path / "missing", pt.FINAL_TEST, opened=opened, runner=runner)
+    assert opened == []
+
+
+@pytest.mark.parametrize("authorization", [None, object(), "authorized", {"token": True}])
+def test_final_test_runner_without_an_authorization_is_refused_before_any_file_is_opened(
+    tmp_path: Path, authorization: object
+) -> None:
+    opened: list[str] = []
+    with pytest.raises(pe.PartitionEvaluationError, match="final-test authorization"):
+        pe.load_partition_input(
+            tmp_path / "missing",
+            pt.FINAL_TEST,
+            opened=opened,
+            runner=pe.FINAL_TEST_RUNNER,
+            authorization=authorization,
+        )
     assert opened == []
 
 
@@ -152,19 +183,24 @@ def test_calibration_is_refused_to_any_other_caller_before_any_file_is_opened(
 
 
 def test_partition_rules_are_fixed_and_cannot_be_broadened() -> None:
-    assert pe.ALLOWED_PARTITIONS == (pt.TRAINING, pt.CALIBRATION)
-    assert pe.REFUSED_PARTITIONS == (pt.FINAL_TEST, pt.RESERVE, "source_test")
+    assert pe.ALLOWED_PARTITIONS == (pt.TRAINING, pt.CALIBRATION, pt.FINAL_TEST)
+    assert pe.REFUSED_PARTITIONS == (pt.RESERVE, "source_test")
     assert pe.PARTITION_RULES[pt.TRAINING] == pe.PartitionRule(pt.TRAINING, True, None)
     assert pe.PARTITION_RULES[pt.CALIBRATION] == pe.PartitionRule(
         pt.CALIBRATION, False, "run_triviaqa_calibration"
     )
+    assert pe.PARTITION_RULES[pt.FINAL_TEST] == pe.PartitionRule(
+        pt.FINAL_TEST, False, "run_triviaqa_final_test", requires_authorization=True
+    )
     with pytest.raises(TypeError):
-        pe.PARTITION_RULES[pt.FINAL_TEST] = pe.PartitionRule(  # type: ignore[index]
-            pt.FINAL_TEST, False, None
+        pe.PARTITION_RULES[pt.RESERVE] = pe.PartitionRule(  # type: ignore[index]
+            pt.RESERVE, False, None
         )
     with pytest.raises(dataclasses.FrozenInstanceError):
         pe.PARTITION_RULES[pt.CALIBRATION].required_runner = None  # type: ignore[misc]
-    assert pt.FINAL_TEST not in pe.PARTITION_RULES
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        pe.PARTITION_RULES[pt.FINAL_TEST].requires_authorization = False  # type: ignore[misc]
+    assert pt.RESERVE not in pe.PARTITION_RULES
     for name in pe.REFUSED_PARTITIONS:
         with pytest.raises(pe.PartitionEvaluationError):
             pe.PartitionInput(name, 0, "q", "Question?", ("a",), None, "ranked", None)
@@ -411,7 +447,7 @@ def test_tri_state_records_and_targets(root: Path) -> None:
         {"correctness_label": None},
         {"ambiguity_reason": "forward_containment_without_exact_match"},
         {"correctness_policy_version": "other"},
-        {"partition": "final_test"},
+        {"partition": "source_test"},
         {"partition": "reserve"},
         {"analysis_status": "cant_tell"},
     ],
@@ -787,3 +823,62 @@ def test_analysis_id_drives_resume(root: Path) -> None:
     record = loaded(root).records[0]
     expected = compute_analysis_id(analyzer.config, record.question, analyzer.fingerprint)
     assert analyzer.analyze(record.question).analysis_id == expected
+
+
+# Pinned from the pre-D42 loader (HEAD 39de4c2) on the synthetic fixtures: the final-test
+# rule and the optional final-test binding leave the calibration loader and run ID unchanged.
+GOLDEN_SYNTHETIC_CALIBRATION_IDENTITY = (
+    "36954322ba85df69ef0738eb7a48b97d0fbba82c4a6948eef245179527d1ee40"
+)
+GOLDEN_SYNTHETIC_CALIBRATION_RECORDS = (
+    "3ff92b71a03111e7ac6b59c2a71386e65a2d81c834f29203d7be3baa9ba67d3e"
+)
+GOLDEN_SYNTHETIC_CALIBRATION_RUN_ID = (
+    "3d1e97f99c1ede291b6ae85fdaebdef5c86d72433b32410ee61ed29250aa2e3e"
+)
+
+
+def test_calibration_identity_records_and_run_id_are_unchanged_by_d42(root: Path) -> None:
+    data = pe.load_partition_input(root, pt.CALIBRATION, runner=pe.CALIBRATION_RUNNER)
+    identity = pe.canonical_json(data.identity)
+    assert hashlib.sha256(identity.encode()).hexdigest() == GOLDEN_SYNTHETIC_CALIBRATION_IDENTITY
+    records = [
+        [
+            r.partition,
+            r.ordinal,
+            r.question_id,
+            r.question,
+            list(r.usable_aliases),
+            r.answer_type,
+            r.origin,
+            r.pilot_rank,
+        ]
+        for r in data.records
+    ]
+    digest = hashlib.sha256(pe.canonical_json(records).encode()).hexdigest()
+    assert digest == GOLDEN_SYNTHETIC_CALIBRATION_RECORDS
+    configuration = pe.run_config(
+        partition_identity=data.identity,
+        analysis_config=CONFIG.to_dict(),
+        execution_fingerprint=FINGERPRINT.to_dict(),
+        experiment_config=pt.frozen_experiment_config(),
+        record_limit=None,
+    )
+    assert "final_test_binding" not in configuration
+    assert pe.run_id_for(configuration) == GOLDEN_SYNTHETIC_CALIBRATION_RUN_ID
+
+
+def test_a_final_test_binding_changes_only_final_test_run_ids(root: Path) -> None:
+    data = pe.load_partition_input(root, pt.CALIBRATION, runner=pe.CALIBRATION_RUNNER)
+    pieces: dict[str, Any] = {
+        "partition_identity": data.identity,
+        "analysis_config": CONFIG.to_dict(),
+        "execution_fingerprint": FINGERPRINT.to_dict(),
+        "experiment_config": pt.frozen_experiment_config(),
+        "record_limit": None,
+    }
+    plain = pe.run_config(**pieces)
+    assert pe.run_config(**pieces, final_test_binding=None) == plain
+    bound = pe.run_config(**pieces, final_test_binding={"plan_id": "synthetic"})
+    assert bound == plain | {"final_test_binding": {"plan_id": "synthetic"}}
+    assert pe.run_id_for(bound) != pe.run_id_for(plain)
