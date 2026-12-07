@@ -46,7 +46,7 @@ optional, called explicitly by the caller:
   result -> AnalysisStore.save -> DuckDB row (canonical JSON + query columns)   (D28)
 ```
 
-`complete` means the pipeline ran and its outputs are consistent; it does not mean the answer is correct. `cant_tell` here is an operational state, not a risk category. Persisted results are not calibrated, and agreement between stored samples is not factual correctness. The canonical JSON in each row is authoritative; the other columns are query aids. The analyzer never looks up stored results: automatic cache reuse is not implemented. The combiners are frozen (D39). Platt scaling, the state policy and the final-test plan are implemented and frozen but have not been run on real data (D40). No live risk or state is computed yet, and the API and frontend are not implemented.
+`complete` means the pipeline ran and its outputs are consistent; it does not mean the answer is correct. `cant_tell` here is an operational state, not a risk category. Persisted results are not calibrated, and agreement between stored samples is not factual correctness. The canonical JSON in each row is authoritative; the other columns are query aids. The analyzer never looks up stored results: automatic cache reuse is not implemented. The combiners are frozen (D39). Platt scaling, the state policy and the final-test plan are implemented and frozen (D40). The calibrators and thresholds were fitted on the calibration partition (D41). No live risk or state is computed yet, and the API and frontend are not implemented.
 
 Conceptual flow (provisional):
 
@@ -107,7 +107,6 @@ Measured in the feasibility spikes (`experiments/README.md`, `DECISIONS.md` D12โ
 - Final entropy and vocabulary policy for token statistics (`DECISIONS.md` D14).
 - Final NLI model choice (`DECISIONS.md` D15 names only the initial candidate) and entailment decision rule (label argmax vs probability threshold). The input template is fixed (`DECISIONS.md` D23).
 - Clustering algorithm and entailment threshold. Neither has been validated (`DECISIONS.md` D17).
-- State threshold values. The selection method is frozen (`CALIBRATION_PROTOCOL.md` ยง7, D40), but it has not been run.
 - Storage formats for offline datasets, labels, fitted models and evaluation outputs. Live analysis results are stored in DuckDB (`DECISIONS.md` D28).
 - Automatic cache reuse of stored analysis results, and a policy for replacing a stored transient `cant_tell`.
 - Deployment target for the public demo.

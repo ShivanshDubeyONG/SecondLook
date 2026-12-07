@@ -474,3 +474,46 @@ Answer: <answer>`; for A→B the premise is A's text and the hypothesis is B's. 
 - **Artifacts and links:** calibrators under `data/calibrators/triviaqa_calibration_v1/<method>.json` and the policy at `data/state_policies/triviaqa_state_policy_v1.json`, canonical JSON with self-hashes, no IDs, questions, aliases, answers, paths or timestamps. Calibrator → combiner, policy → token-only combiner and calibrator, and final-test inputs → protocol, calibrators, policy and plan ID are linked by content and file hashes. `.gitattributes` forces LF for combiner, calibrator, state-policy and manifest JSON (`core.autocrlf=true` produced a CRLF combiner in a fresh clone, which the hash check refuses); the rule left every tracked byte and recorded hash unchanged.
 - **Partition access:** `secondlook.partition_evaluation` now uses an immutable rule table: training keeps its pilot prefix and its exact D37 run identity (regression-tested against the recorded identity); calibration is accepted only from `run_triviaqa_calibration`, without a pilot prefix; final test, reserve and source test are refused. Before authorization the final-test file is checked only by size and `mtime_ns`; runners log every file they open to an ignored access log. The 5A-2 partition-verification snapshot read the calibration and final-test JSONL bytes to compute hashes only: a process departure from this discipline, not leakage (no record was parsed, shown, analyzed or used for any choice).
 - **Next:** Phase 5B-3 (calibration inference, then fitting and thresholds under this protocol, then a decision entry with the artifact hashes and thresholds) needs separate approval. `docs/CALIBRATION_RESULTS.md` is written only by that run.
+
+### D41 — Calibration-partition result: four Platt calibrators and the token-only state thresholds (2026-12-08)
+
+- **Run:** the frozen `secondlook_experiment_v1` pipeline was run once over all 4,000 `triviaqa_partitions_v1` calibration records by `experiments/run_triviaqa_calibration.py` (`preflight`, `run`, `report`, fresh-process `verify`, 17/17 checks): evaluation run `a9cda50bd6f32a52a3a8241d071aabc42545270c01b0ef88846e0387a89897a7`, one session, 1,571 s wall time (model load 9.9 s), peak RSS 2.27 GB, minimum available RAM 2.07 GB, peak VRAM 4.46 GB allocated / 4.79 GB reserved, 0 network attempts, model-cache digest unchanged. Before the run, training `verify` (20/20) and combiner-selection `verify` (12/12) passed and the calibration JSONL matched its manifest hash. Then the frozen protocol `triviaqa_calibration_v1` (D40, ID `88fd3d02be063ec5464227ea22ad13bf9468ebc27597d91d53cc286a09db3eb9`) was executed unchanged by `experiments/calibrate_triviaqa_combiners.py` (`preflight`, `run`, `report --write-doc`, fresh-process `verify`, 10/10 byte-identical). No exploratory calibration sample was run; no protocol setting, target, alpha, grid, metric or deployment choice was changed after outputs were seen.
+- **Population:** 4,000 records, all complete (0 can't tell); 1,065 correct, 128 ambiguous, 2,807 incorrect; 3,872 determinate records (eligible-data digest `44df162aa970449bccdf4a39e6b0c378c3844a6c7574c8f37c126537cbd46167`), incorrect prevalence 0.7249. 10 truncated primaries (2 ambiguous, 8 incorrect), scored normally. Ambiguous records were excluded from fitting, cross-fitted metrics and threshold selection.
+- **Calibrators** (final fit on all 3,872 determinate records; every final and fold fit passed the fail-closed checks; slope / intercept; fold slope range):
+  - S1: 1.0431 / 0.0167 (0.9994–1.0749)
+  - semantic-only: 1.0792 / −0.0211 (1.0557–1.1136)
+  - token-only: 1.0414 / 0.0358 (1.0087–1.0638)
+  - combined: 1.0567 / 0.0264 (1.0249–1.0800)
+- **Cross-fitted metrics (calibration-development evidence, 95% paired-bootstrap intervals in `docs/CALIBRATION_RESULTS.md`):** AUROC S1 0.8376, semantic-only 0.7856, token-only 0.8576, combined 0.8628; equal-mass ECE 0.0304, 0.0119, 0.0099, 0.0125; Brier 0.1402, 0.1531, 0.1326, 0.1299; log loss 0.4334, 0.4637, 0.4082, 0.4022. Combined minus token-only ΔAUROC is +0.00524 [+0.00319, +0.00738] here. That comparison is descriptive only: the deployment method stays `token_only` (D39), and this result is not a reason to revisit it.
+- **Thresholds (`fixed_sequence_clopper_pearson_v1`, token-only raw logit z, n = 3,872):**
+  - `consistent`: t_low = −0.7463451139679005 (calibrated P(incorrect) 0.3227 at the threshold). 18 candidates passed and the 19th (115 per mille, size 446, 95 incorrect, upper bound 0.2540) failed. Accepted group: 110 per mille requested, 426 guarded records (0.1100 of determinate), 85 incorrect, observed error 0.1995, one-sided 97.5% upper bound 0.2407 ≤ 0.25: target met on the calibration partition.
+  - `high_risk`: t_high = 0.9114991776084105 (calibrated P(incorrect) 0.7281). 54 candidates passed and the 55th (59%, size 2,285, 2,083 incorrect, lower bound 0.8992) failed. Accepted group: 58% requested, 2,246 records (0.5801 of determinate), 2,056 incorrect, observed error 0.9154, one-sided 97.5% lower bound 0.9031 ≥ 0.90: target met on the calibration partition.
+  - Neither state is empty; t_high > t_low; no ties crossed a boundary and no repeated group occurred.
+- **States on the calibration partition (all 4,000 records):** consistent 429 (426 determinate, 3 ambiguous), uncertain 1,242 (1,200 determinate, 42 ambiguous, observed error 0.5550), high risk 2,329 (2,246 determinate, 83 ambiguous, 10 truncated), not assessed 0.
+- **Frozen artifacts** (content hash `artifact_sha256` / SHA-256 of the file bytes; canonical LF JSON; each calibrator linked to its D39 combiner, the protocol and both run IDs; the policy linked to the token-only combiner and calibrator):
+  - `data/calibrators/triviaqa_calibration_v1/single_feature.json`: `e6fd2156dd1485a74cf84f9eadf455a247afc6756056784f707bd20738df9c08` / `13342a1cd3b7f95bacae1e0c582aba72206fbb587a74d23a12357466b97457aa`
+  - `data/calibrators/triviaqa_calibration_v1/semantic_only.json`: `e93a605280d2aac361502dd789d057dea27d1e9b19aea1da033a2b0c531fe8b2` / `0b0622b4d988c11c339c83b8ad099ba11b78469d0e01b50ffee47536a64d01bf`
+  - `data/calibrators/triviaqa_calibration_v1/token_only.json`: `18b2fef438f391fb764891115166068fd86777a8c4f62c918f6ac30a99e50fbc` / `1ac94b7806dddffb0d0c667dc449916bfb8d800e4592b56ca8c2ed7b36f1ee8b`
+  - `data/calibrators/triviaqa_calibration_v1/combined.json`: `564a9ce9c841c2a861002bb01ac48524b900f3ccae102415f32adac89f3c6cab` / `521d3f786a68325afa574db49f7eb417832ddd57435743cd16adb8c71973e1fb`
+  - `data/state_policies/triviaqa_state_policy_v1.json`: `872a061d182238c83304192aa0c83953936cf667682da8d8791810dfb6260af5` / `f79802d125c551867e2b114e1755cd6045c74b5b5f5f96b5a1fee7ecd8912598`
+
+  These are the values `secondlook.final_test_plan.check_final_test_inputs` must be given. The final-test plan ID `fc4dea5074bef704718de1d30b883393998237c2d05e7935e4444944945e1f7c` is unchanged.
+- **Verification:** an independent scratch re-implementation (numpy, SciPy and scikit-learn; 65/65 checks) reproduced:
+  - the ledger identity and calibration-only membership;
+  - the raw logits (largest difference 1.8e-15);
+  - the folds;
+  - every cross-fitted probability from fits that exclude the held-out fold;
+  - the final parameters and scikit-learn probabilities;
+  - all metrics;
+  - both fixed-sequence traces exactly (on the stored z; on its own z, the same groups with thresholds within 1e-12);
+  - every record's state.
+
+  The access log lists only the tracked manifest and the calibration JSONL. The final-test file, the source validation file and the source test file were checked by size and `mtime_ns` only and are unchanged. All 44 pre-existing protected files are byte-identical.
+- **Report change:** `render_report` (presentation only; not part of the protocol definition or its ID; it fits nothing) was extended before the report was committed. It now adds the complete fixed-sequence traces, requested and achieved coverage, explicit target-met statements, equal-width reliability tables, selective tables for every method, cross-fit intercept ranges and more precise caveat wording.
+- **Limitations:**
+  - These are calibration-development results, and no final-test result exists.
+  - Both accepted bounds sit just inside their targets (0.2407 vs 0.25; 0.9031 vs 0.90), as the fixed-sequence rule is designed to do. The final test may fail to reproduce them.
+  - The bounds are group-level under binomial sampling and exchangeability assumptions. They do not show that any individual answer is correct or wrong.
+  - With a 72% incorrect prevalence for this model on TriviaQA, `high_risk` covers 58% of determinate answers, and about one in five `consistent` answers was labelled incorrect.
+  - Labels are automatic. ECE bootstrap intervals hold the cross-fitted probabilities fixed, and equal-mass ECE is biased upward.
+- **Next:** final-test inference and evaluation under `FINAL_TEST_PLAN.md`, only with separate approval.

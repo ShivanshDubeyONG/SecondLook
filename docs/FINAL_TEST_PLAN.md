@@ -1,6 +1,6 @@
 # Final-Test Analysis Plan `triviaqa_final_test_plan_v1`
 
-Status: **frozen before any calibration-partition inference** (`DECISIONS.md` D40). The final-test partition has received no inference, and the partition loader still refuses it. Final-test inference needs its own approval, after the calibrators and the state policy are frozen and recorded (a later decision entry).
+Status: **frozen before any calibration-partition inference** (`DECISIONS.md` D40). The final-test partition has received no inference, and the partition loader still refuses it. Final-test inference needs its own approval, after the calibrators and the state policy are frozen and recorded. They were recorded in D41; the plan and its ID did not change.
 
 - Plan ID: `fc4dea5074bef704718de1d30b883393998237c2d05e7935e4444944945e1f7c`: the SHA-256 of canonical JSON of `secondlook.final_test_plan.plan_definition()`. `check_plan()` refuses any other definition.
 - Calibration protocol: `triviaqa_calibration_v1`, ID `88fd3d02be063ec5464227ea22ad13bf9468ebc27597d91d53cc286a09db3eb9` (`CALIBRATION_PROTOCOL.md`).
@@ -19,8 +19,8 @@ Status: **frozen before any calibration-partition inference** (`DECISIONS.md` D4
 - **Frozen inputs check.** Before any final-test file is opened, `check_final_test_inputs` requires:
   - the plan ID and the calibration protocol ID above;
   - the four D39 combiners, by content hash and file SHA-256;
-  - the four calibrators recorded in the later decision entry, by content and file hash, each linked to its combiner and all from one calibration run;
-  - the state policy recorded in that entry, linked to the token-only calibrator and combiner.
+  - the four calibrators recorded in D41, by content and file hash, each linked to its combiner and all from one calibration run;
+  - the state policy recorded in D41, linked to the token-only calibrator and combiner.
 - **No refits.** z comes from the D39 combiners, and probabilities come from the frozen calibrators.
 
 ## 3. Population

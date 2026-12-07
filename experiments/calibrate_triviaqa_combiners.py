@@ -230,9 +230,9 @@ def render_report(summary: Mapping[str, Any], policy: Mapping[str, Any]) -> str:
     add("")
     add("> **Read this first.**")
     add(
-        "> - Calibration-partition results under the frozen protocol `triviaqa_calibration_v1`\n"
-        ">   (`CALIBRATION_PROTOCOL.md`). They are **not** final-test results; the final test\n"
-        ">   follows the separately frozen `FINAL_TEST_PLAN.md`."
+        "> - Calibration-development results under the frozen protocol `triviaqa_calibration_v1`\n"
+        ">   (`CALIBRATION_PROTOCOL.md`). No final-test result exists; the final test follows\n"
+        ">   the separately frozen `FINAL_TEST_PLAN.md` and may fail to reproduce these bounds."
     )
     add(
         "> - Every metric below uses **cross-fitted** probabilities (5 folds). The final\n"
@@ -240,9 +240,10 @@ def render_report(summary: Mapping[str, Any], policy: Mapping[str, Any]) -> str:
     )
     add(
         "> - SecondLook measures uncertainty, not truth. A state is a group-level statement\n"
-        ">   under the sampling and exchangeability assumptions: a lower-risk answer is not\n"
-        ">   shown to be correct, a high-risk answer is not shown to be wrong, and future\n"
-        ">   performance is not guaranteed. Agreement between samples is not correctness."
+        ">   under binomial sampling and exchangeability assumptions: calibration does not\n"
+        ">   show that an individual lower-risk answer is correct or that a high-risk answer\n"
+        ">   is wrong, and future performance is not guaranteed.\n"
+        ">   Agreement between samples is not correctness."
     )
     add("")
     add("## Identity")
@@ -275,14 +276,19 @@ def render_report(summary: Mapping[str, Any], policy: Mapping[str, Any]) -> str:
     add("")
     add("P(incorrect) = sigmoid(slope * z + intercept), z the frozen combiner's raw logit.")
     add("")
-    add("| Method | Slope | Intercept | Iterations | Cross-fit slopes (min to max) |")
-    add("|---|---|---|---|---|")
+    add(
+        "| Method | Slope | Intercept | Iterations | Cross-fit slopes (min to max) | "
+        "Cross-fit intercepts (min to max) |"
+    )
+    add("|---|---|---|---|---|---|")
     for m in methods:
         c = summary["methods"][m]["calibrator"]
         slopes = [f["slope"] for f in summary["methods"][m]["crossfit_calibrators"]]
+        intercepts = [f["intercept"] for f in summary["methods"][m]["crossfit_calibrators"]]
         add(
             f"| {_METHOD_LABELS[m]} | {_f(c['slope'])} | {_f(c['intercept'])} | {c['n_iter']} | "
-            f"{_f(min(slopes))} to {_f(max(slopes))} |"
+            f"{_f(min(slopes))} to {_f(max(slopes))} | "
+            f"{_f(min(intercepts))} to {_f(max(intercepts))} |"
         )
     add("")
     add("## Cross-fitted metrics")
@@ -320,57 +326,100 @@ def render_report(summary: Mapping[str, Any], policy: Mapping[str, Any]) -> str:
             + " |"
         )
     add("")
-    add("## Reliability (equal-mass bins)")
+    for scheme, title in (
+        ("reliability_equal_mass", "equal-mass bins, primary"),
+        ("reliability_equal_width", "equal-width bins, secondary"),
+    ):
+        add(f"## Reliability ({title})")
+        for m in methods:
+            add("")
+            add(f"### {_METHOD_LABELS[m]}")
+            add("")
+            add("| Bin | n | Mean probability | Observed error | Wilson 95% |")
+            add("|---|---|---|---|---|")
+            for row in summary["methods"][m]["crossfit"][scheme]:
+                if row["n"] == 0:
+                    add(f"| {row['bin']} | 0 | n/a | n/a | n/a |")
+                    continue
+                add(
+                    f"| {row['bin']} | {row['n']:,} | {_f(row['mean_probability'])} | "
+                    f"{_f(row['observed_error'])} | {_ci(row['wilson_95'])} |"
+                )
+        add("")
+    add("## Selective accuracy and risk")
+    add("")
+    add(
+        "Records kept in order of increasing cross-fitted probability; risk interval from the "
+        "paired bootstrap."
+    )
     for m in methods:
         add("")
         add(f"### {_METHOD_LABELS[m]}")
         add("")
-        add("| Bin | n | Mean probability | Observed error | Wilson 95% |")
+        add("| Coverage | Kept | Accuracy | Risk | Risk 95% |")
         add("|---|---|---|---|---|")
-        for row in summary["methods"][m]["crossfit"]["reliability_equal_mass"]:
-            if row["n"] == 0:
-                add(f"| {row['bin']} | 0 | n/a | n/a | n/a |")
-                continue
+        entry = summary["methods"][m]
+        for row, ci in zip(
+            entry["crossfit"]["selective"], entry["intervals"]["selective_risk"], strict=True
+        ):
             add(
-                f"| {row['bin']} | {row['n']:,} | {_f(row['mean_probability'])} | "
-                f"{_f(row['observed_error'])} | {_ci(row['wilson_95'])} |"
+                f"| {row['coverage']:.2f} | {row['kept']:,} | {_f(row['accuracy'])} | "
+                f"{_f(row['risk'])} | {_ci(ci)} |"
             )
-    add("")
-    add("## Selective risk (token-only)")
-    add("")
-    add("| Coverage | Kept | Accuracy | Risk | Risk 95% |")
-    add("|---|---|---|---|---|")
-    token = summary["methods"][cal.DEPLOYMENT_METHOD]
-    for row, ci in zip(
-        token["crossfit"]["selective"], token["intervals"]["selective_risk"], strict=True
-    ):
-        add(
-            f"| {row['coverage']:.2f} | {row['kept']:,} | {_f(row['accuracy'])} | "
-            f"{_f(row['risk'])} | {_ci(ci)} |"
-        )
     add("")
     add("## Answer states (token-only)")
     add("")
-    for name, target in (
-        (sp.CONSISTENT, "upper bound <= 0.25"),
-        (sp.HIGH_RISK, "lower bound >= 0.90"),
+    add(
+        "Thresholds are on the token-only raw logit z; the calibrated probability at each "
+        "threshold is\nshown for reading only. One-sided Clopper-Pearson bounds, alpha 0.025 each "
+        "(Bonferroni joint 95%)."
+    )
+    add("")
+    for name, target, unit in (
+        (sp.CONSISTENT, "one-sided upper bound <= 0.25", "per mille"),
+        (sp.HIGH_RISK, "one-sided lower bound >= 0.90", "percent"),
     ):
         family = policy[name]
         achieved = family["achieved"]
         if achieved is None:
             add(
-                f"- `{name}`: **empty** (first candidate failed or no group; "
-                f"stop: {family['stop_reason']}, tested {family['candidates_tested']})."
+                f"- `{name}`: **empty**; calibration target ({target}) **not met** "
+                f"(stop: {family['stop_reason']}, tested {family['candidates_tested']})."
             )
         else:
             add(
                 f"- `{name}`: threshold z {_f(family['threshold_z'], 6)} (calibrated probability "
-                f"{_f(family['probability_at_threshold'])}); group {achieved['size']:,} "
-                f"({_f(achieved['coverage'])} of determinate), observed error "
-                f"{_f(achieved['observed_error'])}, one-sided bound {_f(achieved['bound'])} "
-                f"(target {target}); stop: {family['stop_reason']} after "
-                f"{family['candidates_tested']} candidates."
+                f"{_f(family['probability_at_threshold'])}); requested coverage "
+                f"{achieved['requested']} {unit} (required size {achieved['required_size']:,}), "
+                f"achieved group {achieved['size']:,} ({_f(achieved['coverage'])} of "
+                f"determinate), {achieved['errors']:,} incorrect, observed error "
+                f"{_f(achieved['observed_error'])}, bound {_f(achieved['bound'])}: calibration "
+                f"target ({target}) **met** on the calibration partition; stop: "
+                f"{family['stop_reason']} after {family['candidates_tested']} candidates."
             )
+    add("")
+    add(
+        "`consistent` groups are guarded (z <= threshold and all five samples in one cluster); "
+        "coverage\nis that of the guarded group. Ties are included; repeated groups are tested "
+        "once."
+    )
+    for name, key, unit in (
+        (sp.CONSISTENT, "consistent_trace", "Requested (per mille)"),
+        (sp.HIGH_RISK, "high_risk_trace", "Requested (percent)"),
+    ):
+        add("")
+        add(f"### Fixed-sequence trace: `{name}` (every tested candidate, in order)")
+        add("")
+        add(f"| # | {unit} | Required size | Threshold z | Size | Incorrect | Bound | Passed |")
+        add("|---|---|---|---|---|---|---|---|")
+        for i, row in enumerate(summary["state_policy"][key], start=1):
+            add(
+                f"| {i} | {row['requested']} | {row['required_size']:,} | "
+                f"{_f(row['threshold'], 6)} | {row['size']:,} | {row['errors']:,} | "
+                f"{_f(row['bound'])} | {'yes' if row['passed'] else '**no**'} |"
+            )
+    add("")
+    add("### States")
     add("")
     add(
         "| State | UI label | Records | Determinate | Share | Ambiguous | Can't tell | "
@@ -389,8 +438,9 @@ def render_report(summary: Mapping[str, Any], policy: Mapping[str, Any]) -> str:
     add("## Limitations")
     add("")
     add(
-        "- The bounds hold for groups of calibration answers under the sampling and "
-        "exchangeability\n  assumptions only; the final test checks them."
+        "- The bounds describe groups of calibration answers under binomial sampling and "
+        "exchangeability\n  assumptions only. The final test may fail to reproduce them; no "
+        "final-test result exists."
     )
     add(
         "- Labels are automatic (`exact_with_forward_containment_ambiguity_v1`); ambiguous "

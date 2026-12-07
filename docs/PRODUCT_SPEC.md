@@ -1,6 +1,6 @@
 # Product Specification
 
-Status: partly implemented. The core engine produces the primary answer with token statistics, the five samples, directed NLI scores, provisional clusters and semantic features, and stores results (`DECISIONS.md` D18–D28). Seven of the eight planned initial features exist; `entity_surprisal` is deferred from the v1 experiment contract (D36). The training-partition combiners are frozen (D39). The calibration protocol, the answer-state policy and the final-test plan are frozen but not yet run (D40, `CALIBRATION_PROTOCOL.md`, `FINAL_TEST_PLAN.md`): no calibrated risk, threshold or evaluation result exists yet. The API and frontend are not implemented.
+Status: partly implemented. The core engine produces the primary answer with token statistics, the five samples, directed NLI scores, provisional clusters and semantic features, and stores results (`DECISIONS.md` D18–D28). Seven of the eight planned initial features exist; `entity_surprisal` is deferred from the v1 experiment contract (D36). The training-partition combiners are frozen (D39). The calibration protocol, the answer-state policy and the final-test plan are frozen (D40, `CALIBRATION_PROTOCOL.md`, `FINAL_TEST_PLAN.md`). The calibrators and state thresholds have been fitted on the calibration partition (D41, `CALIBRATION_RESULTS.md`). No final-test evaluation result exists yet. The API and frontend are not implemented.
 
 ## 1. Claim
 
@@ -76,7 +76,7 @@ The full clustering contract, including stored NLI pairs, threshold sensitivity,
 | **High risk — verify** | The analysis completed and the token-only risk score is at or above the upper threshold. On the calibration partition this group's error rate has a one-sided 97.5% lower bound of at least 0.90. That is a group-level statement; it does not mean this answer is wrong. |
 | **Can't tell** | The analysis did not complete (a failure in generation, NLI, clustering or feature extraction). No risk is estimated. |
 
-- The rule, the targets and the selection procedure are frozen in `CALIBRATION_PROTOCOL.md` §7 (D40). Thresholds are selected on the calibration partition only, never on the test partition. Their values do not exist yet. A state whose bound cannot be met on the calibration data stays empty and is never shown.
+- The rule, the targets and the selection procedure are frozen in `CALIBRATION_PROTOCOL.md` §7 (D40). Thresholds are selected on the calibration partition only, never on the test partition. Their values were fixed on the calibration partition (D41). A state whose bound cannot be met on the calibration data stays empty and is never shown.
 - **Can't tell** is shown exactly when the analysis did not complete. Every completed analysis gets one of the other three states. A short or truncated answer is scored normally and keeps its truncation flag.
 - Any pipeline failure maps to **Can't tell**, never to Consistent.
 - The bounds hold only under the assumption that new questions resemble the calibration questions (TriviaQA). They are not guarantees about future questions. Agreement between samples is not correctness.

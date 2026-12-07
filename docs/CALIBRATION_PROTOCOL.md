@@ -1,6 +1,6 @@
 # Calibration Protocol `triviaqa_calibration_v1`
 
-Status: **frozen before any calibration-partition inference** (`DECISIONS.md` D40). The protocol was implemented and tested on synthetic data only. No calibration record has been analyzed, no real calibrator has been fitted, no threshold has been selected and no calibration result exists.
+Status: **frozen before any calibration-partition inference** (`DECISIONS.md` D40). The protocol was implemented and tested on synthetic data only before it was run. It has since been run once, unchanged, on the calibration partition: results and artifact hashes are in D41 and `CALIBRATION_RESULTS.md`. This document, the protocol definition and its ID did not change.
 
 - Protocol ID: `88fd3d02be063ec5464227ea22ad13bf9468ebc27597d91d53cc286a09db3eb9`: the SHA-256 of canonical JSON of `secondlook.calibration.protocol_definition()`. The code refuses to run if the definition differs from this ID.
 - State policy: `triviaqa_state_policy_v1`, rule `fixed_sequence_clopper_pearson_v1` (`secondlook.state_policy`), part of the protocol definition.
