@@ -7,6 +7,7 @@ partition JSONL and every real result are never opened.
 
 from __future__ import annotations
 
+import itertools
 import json
 import subprocess
 import sys
@@ -108,8 +109,28 @@ def test_run_writes_outputs_and_verify_regenerates_them(
     assert json.loads(summary)["decision"]["selected_method"] in cb.METHODS
 
     capsys.readouterr()
-    assert main(root, "verify") == 0, capsys.readouterr()  # a second, independent computation
-    assert len(computed) == 2 and computed[0][1] == computed[1][1]
+    assert main(root, "verify") == 1  # the tracked report does not exist yet
+    checks = json.loads(capsys.readouterr().out)["checks"]
+    assert [k for k, ok in checks.items() if not ok] == [
+        f"{cli.TRACKED_DOC} regenerates identically"
+    ]
+    assert main(root, "report") == 0 and not (root / cli.TRACKED_DOC).exists()
+    assert main(root, "report", "--write-doc") == 0
+    report = (root / cli.TRACKED_DOC).read_text("utf-8")
+    assert not any(qid in report for qid in ids) and str(tmp_path) not in report
+    assert "uncalibrated" in report and "no state threshold was chosen" in report
+    selected = json.loads(summary)["decision"]["selected_method"]
+    assert f"Selected deployment candidate: `{selected}`" in report
+
+    capsys.readouterr()
+    assert main(root, "verify") == 0, capsys.readouterr()  # another independent computation
+    assert len(computed) == 3 and computed[0][1] == computed[2][1]
+
+    # A hand-edited report is detected.
+    (root / cli.TRACKED_DOC).write_text(report + "edited\n", encoding="utf-8")
+    capsys.readouterr()
+    assert main(root, "verify") == 1
+    (root / cli.TRACKED_DOC).write_text(report, encoding="utf-8")
 
     # Write semantics reuse the computed result instead of refitting.
     monkeypatch.setattr(cli, "_compute", lambda *args: computed[0])
@@ -124,6 +145,26 @@ def test_run_writes_outputs_and_verify_regenerates_them(
     assert checks["combined artifact is valid"] is False
     assert main(root, "run") == 1  # a different existing output is never replaced
     assert path.read_bytes() != original
+
+
+def test_report_reason_restates_the_frozen_rule_for_every_combination() -> None:
+    for bits in itertools.product((False, True), repeat=len(cs.PAIRS)):
+        improves = dict(zip(cs.PAIRS, bits, strict=True))
+        selected = cs.select_method(improves)
+        decision = {
+            "improves": {f"{a}>{b}": v for (a, b), v in improves.items()},
+            "selected_method": selected,
+        }
+        lines = cli._selection_reason(decision, cb.METHODS)
+        justified = [cb.SINGLE] + [
+            m
+            for m in cb.METHODS[1:]
+            if any(
+                line.startswith(f"- `{m}`") and line.endswith("**justified**.") for line in lines
+            )
+        ]
+        assert justified[-1] == selected
+        assert lines[-1] == f"- Selected: the most complex justified method, **`{selected}`**."
 
 
 def test_calibration_run_is_refused(
@@ -187,7 +228,7 @@ def test_help_imports_no_model_learning_or_database_libraries() -> None:
         "import sys\n"
         "import select_triviaqa_combiner as m\n"
         "for argv in (['--help'], ['run', '--help'], ['verify', '--help'],"
-        " ['preflight', '--help']):\n"
+        " ['preflight', '--help'], ['report', '--help']):\n"
         "    try:\n"
         "        m.main(argv)\n"
         "    except SystemExit:\n"

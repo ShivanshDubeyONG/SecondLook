@@ -1,5 +1,9 @@
 # Combiner selection protocol `triviaqa_combiner_selection_v1`
 
+> **Executed 2026-12-07, unchanged:** see `DECISIONS.md` D39 and
+> `COMBINER_SELECTION_RESULTS.md`. The status paragraph below is the text frozen with the
+> protocol, before any fit, and is kept as written.
+
 Status: **frozen before any fit** (`DECISIONS.md` D38). Protocol ID
 `b478f7a0608e83bb4aa404fd33fb79bd0a21659c6c458a7e4a49dde09e6231c4` (SHA-256 of the canonical
 JSON of `secondlook.combiner_selection.protocol_definition()`; the code refuses to run if it
