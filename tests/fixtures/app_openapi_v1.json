@@ -1,0 +1,2447 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SecondLook local API",
+    "summary": "Local uncertainty signal, not a truth detector.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ready": {
+      "get": {
+        "summary": "Ready",
+        "operationId": "ready_v1_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ready"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ready"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/about": {
+      "get": {
+        "summary": "About",
+        "operationId": "about_v1_about_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/About"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/analyze": {
+      "post": {
+        "summary": "Analyze",
+        "operationId": "analyze_v1_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyzeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Length Required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/history": {
+      "get": {
+        "summary": "List History",
+        "operationId": "list_history_v1_history_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete All History",
+        "operationId": "delete_all_history_v1_history_delete",
+        "parameters": [
+          {
+            "name": "confirm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Confirm"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteAll"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/history/{record_id}": {
+      "get": {
+        "summary": "Get History",
+        "operationId": "get_history_v1_history__record_id__get",
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete History",
+        "operationId": "delete_history_v1_history__record_id__delete",
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "About": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "secondlook.app_about.v1",
+            "title": "Schema Version"
+          },
+          "app_version": {
+            "type": "string",
+            "title": "App Version"
+          },
+          "app_result_schema_version": {
+            "type": "string",
+            "const": "secondlook.app_result.v1",
+            "title": "App Result Schema Version"
+          },
+          "analysis_schema_version": {
+            "type": "string",
+            "title": "Analysis Schema Version"
+          },
+          "analysis_pipeline_version": {
+            "type": "string",
+            "title": "Analysis Pipeline Version"
+          },
+          "live_risk_version": {
+            "type": "string",
+            "title": "Live Risk Version"
+          },
+          "max_question_length": {
+            "type": "integer",
+            "title": "Max Question Length"
+          },
+          "history_retention_limit": {
+            "type": "integer",
+            "title": "History Retention Limit"
+          },
+          "experiment": {
+            "$ref": "#/components/schemas/Experiment"
+          },
+          "risk_artifacts": {
+            "$ref": "#/components/schemas/RiskArtifacts"
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/AboutState"
+            },
+            "type": "array",
+            "title": "States"
+          },
+          "evaluation_context": {
+            "$ref": "#/components/schemas/EvaluationContext"
+          },
+          "honesty": {
+            "$ref": "#/components/schemas/Honesty"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "app_version",
+          "app_result_schema_version",
+          "analysis_schema_version",
+          "analysis_pipeline_version",
+          "live_risk_version",
+          "max_question_length",
+          "history_retention_limit",
+          "experiment",
+          "risk_artifacts",
+          "states",
+          "evaluation_context",
+          "honesty"
+        ],
+        "title": "About"
+      },
+      "AboutState": {
+        "properties": {
+          "risk_state": {
+            "type": "string",
+            "enum": [
+              "consistent",
+              "uncertain",
+              "high_risk",
+              "not_assessed"
+            ],
+            "title": "Risk State"
+          },
+          "ui_label": {
+            "type": "string",
+            "title": "Ui Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "risk_state",
+          "ui_label",
+          "description"
+        ],
+        "title": "AboutState"
+      },
+      "AnalyzeRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "save": {
+            "type": "boolean",
+            "title": "Save",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "AnalyzeRequest"
+      },
+      "Answer": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "stopped_on_eos": {
+            "type": "boolean",
+            "title": "Stopped On Eos"
+          },
+          "is_truncated": {
+            "type": "boolean",
+            "title": "Is Truncated"
+          },
+          "character_offsets_available": {
+            "type": "boolean",
+            "title": "Character Offsets Available"
+          },
+          "character_offsets_unavailable_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "offsets_unsupported",
+                  "reencoded_ids_mismatch",
+                  "offset_count_mismatch",
+                  "invalid_offset_spans"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Offsets Unavailable Reason"
+          },
+          "tokens": {
+            "items": {
+              "$ref": "#/components/schemas/Token"
+            },
+            "type": "array",
+            "title": "Tokens"
+          },
+          "basic_token_features": {
+            "$ref": "#/components/schemas/BasicTokenFeatures"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "stopped_on_eos",
+          "is_truncated",
+          "character_offsets_available",
+          "character_offsets_unavailable_reason",
+          "tokens",
+          "basic_token_features"
+        ],
+        "title": "Answer"
+      },
+      "AppResult": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "secondlook.app_result.v1",
+            "title": "Schema Version"
+          },
+          "record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Id"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "analysis_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Id"
+          },
+          "analysis_status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "cant_tell"
+            ],
+            "title": "Analysis Status"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "state": {
+            "$ref": "#/components/schemas/State"
+          },
+          "assessment": {
+            "$ref": "#/components/schemas/Assessment"
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Risk"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Answer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "samples": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Sample"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Samples"
+          },
+          "semantic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Semantic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timings": {
+            "$ref": "#/components/schemas/Timings"
+          },
+          "versions": {
+            "$ref": "#/components/schemas/Versions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "record_id",
+          "saved",
+          "created_at",
+          "analysis_id",
+          "analysis_status",
+          "question",
+          "state",
+          "assessment",
+          "risk",
+          "answer",
+          "samples",
+          "semantic",
+          "timings",
+          "versions"
+        ],
+        "title": "AppResult",
+        "description": "``secondlook.app_result.v1``: the curated result of one analysis."
+      },
+      "ArtifactHashes": {
+        "properties": {
+          "artifact_sha256": {
+            "type": "string",
+            "title": "Artifact Sha256"
+          },
+          "file_sha256": {
+            "type": "string",
+            "title": "File Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "artifact_sha256",
+          "file_sha256"
+        ],
+        "title": "ArtifactHashes"
+      },
+      "Assessment": {
+        "properties": {
+          "assessed": {
+            "type": "boolean",
+            "title": "Assessed"
+          },
+          "not_assessed_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pipeline_failure",
+                  "risk_failure"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Assessed Reason"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "invalid_question",
+                  "primary_generation_failed",
+                  "empty_primary_answer",
+                  "sampling_failed",
+                  "wrong_sample_count",
+                  "empty_sample",
+                  "nli_scoring_failed",
+                  "clustering_failed",
+                  "incompatible_component_output"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "risk_failure"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "failed_stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "input",
+                  "primary_generation",
+                  "sampling",
+                  "nli",
+                  "clustering"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed Stage"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "assessed",
+          "not_assessed_reason",
+          "reason_code",
+          "failed_stage",
+          "message"
+        ],
+        "title": "Assessment"
+      },
+      "BasicTokenFeatures": {
+        "properties": {
+          "mean_nll": {
+            "type": "number",
+            "title": "Mean Nll",
+            "ge": 0.0
+          },
+          "logprob_p10": {
+            "type": "number",
+            "title": "Logprob P10",
+            "le": 0.0
+          },
+          "mean_token_entropy": {
+            "type": "number",
+            "title": "Mean Token Entropy",
+            "ge": 0.0
+          },
+          "answer_token_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Answer Token Count"
+          },
+          "minimum_selected_probability_diagnostic": {
+            "type": "number",
+            "title": "Minimum Selected Probability Diagnostic",
+            "ge": 0.0,
+            "le": 1.0
+          },
+          "is_truncated": {
+            "type": "boolean",
+            "title": "Is Truncated"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mean_nll",
+          "logprob_p10",
+          "mean_token_entropy",
+          "answer_token_count",
+          "minimum_selected_probability_diagnostic",
+          "is_truncated"
+        ],
+        "title": "BasicTokenFeatures"
+      },
+      "Cluster": {
+        "properties": {
+          "cluster_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cluster Index"
+          },
+          "sample_answer_ids": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "sample-0",
+                "sample-1",
+                "sample-2",
+                "sample-3",
+                "sample-4"
+              ]
+            },
+            "type": "array",
+            "title": "Sample Answer Ids"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Size"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cluster_index",
+          "sample_answer_ids",
+          "size"
+        ],
+        "title": "Cluster"
+      },
+      "DeleteAll": {
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Deleted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "title": "DeleteAll"
+      },
+      "Device": {
+        "properties": {
+          "device": {
+            "type": "string",
+            "title": "Device"
+          },
+          "gpu_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "device",
+          "gpu_name"
+        ],
+        "title": "Device"
+      },
+      "EquivalenceEvidence": {
+        "properties": {
+          "first_answer_id": {
+            "type": "string",
+            "title": "First Answer Id"
+          },
+          "second_answer_id": {
+            "type": "string",
+            "title": "Second Answer Id"
+          },
+          "first_to_second_entailment_probability": {
+            "type": "number",
+            "title": "First To Second Entailment Probability",
+            "ge": 0.0,
+            "le": 1.0
+          },
+          "second_to_first_entailment_probability": {
+            "type": "number",
+            "title": "Second To First Entailment Probability",
+            "ge": 0.0,
+            "le": 1.0
+          },
+          "first_to_second_label": {
+            "type": "string",
+            "enum": [
+              "contradiction",
+              "entailment",
+              "neutral"
+            ],
+            "title": "First To Second Label"
+          },
+          "second_to_first_label": {
+            "type": "string",
+            "enum": [
+              "contradiction",
+              "entailment",
+              "neutral"
+            ],
+            "title": "Second To First Label"
+          },
+          "is_equivalent": {
+            "type": "boolean",
+            "title": "Is Equivalent"
+          },
+          "rule_version": {
+            "type": "string",
+            "title": "Rule Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "first_answer_id",
+          "second_answer_id",
+          "first_to_second_entailment_probability",
+          "second_to_first_entailment_probability",
+          "first_to_second_label",
+          "second_to_first_label",
+          "is_equivalent",
+          "rule_version"
+        ],
+        "title": "EquivalenceEvidence"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "EvaluationContext": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "report_sha256": {
+            "type": "string",
+            "title": "Report Sha256"
+          },
+          "final_test_run_id": {
+            "type": "string",
+            "title": "Final Test Run Id"
+          },
+          "records": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Records"
+          },
+          "determinate": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Determinate"
+          },
+          "states": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EvaluationState"
+            },
+            "propertyNames": {
+              "enum": [
+                "consistent",
+                "uncertain",
+                "high_risk"
+              ]
+            },
+            "type": "object",
+            "title": "States"
+          },
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Caveats"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "report_sha256",
+          "final_test_run_id",
+          "records",
+          "determinate",
+          "states",
+          "caveats"
+        ],
+        "title": "EvaluationContext"
+      },
+      "EvaluationState": {
+        "properties": {
+          "records": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Records"
+          },
+          "correct": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Correct"
+          },
+          "incorrect": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Incorrect"
+          },
+          "ambiguous": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Ambiguous"
+          },
+          "observed_error_rate": {
+            "type": "number",
+            "title": "Observed Error Rate",
+            "ge": 0.0,
+            "le": 1.0
+          },
+          "error_rate_ci95": {
+            "items": {
+              "type": "number",
+              "ge": 0.0,
+              "le": 1.0
+            },
+            "type": "array",
+            "title": "Error Rate Ci95"
+          },
+          "promise": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promise"
+          },
+          "bound": {
+            "anyOf": [
+              {
+                "type": "number",
+                "ge": 0.0,
+                "le": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bound"
+          },
+          "promise_met": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promise Met"
+          },
+          "observation": {
+            "type": "string",
+            "title": "Observation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "records",
+          "correct",
+          "incorrect",
+          "ambiguous",
+          "observed_error_rate",
+          "error_rate_ci95",
+          "promise",
+          "bound",
+          "promise_met",
+          "observation"
+        ],
+        "title": "EvaluationState"
+      },
+      "Experiment": {
+        "properties": {
+          "experiment_contract_version": {
+            "type": "string",
+            "title": "Experiment Contract Version"
+          },
+          "primary_generation": {
+            "$ref": "#/components/schemas/ExperimentPrimary"
+          },
+          "sampling": {
+            "$ref": "#/components/schemas/SamplingVersion"
+          },
+          "nli": {
+            "$ref": "#/components/schemas/ExperimentNLI"
+          },
+          "prompt_system_message": {
+            "type": "string",
+            "title": "Prompt System Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "experiment_contract_version",
+          "primary_generation",
+          "sampling",
+          "nli",
+          "prompt_system_message"
+        ],
+        "title": "Experiment"
+      },
+      "ExperimentNLI": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "title": "Model Id"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          },
+          "dtype": {
+            "type": "string",
+            "title": "Dtype"
+          },
+          "equivalence_rule_version": {
+            "type": "string",
+            "title": "Equivalence Rule Version"
+          },
+          "clustering_algorithm_version": {
+            "type": "string",
+            "title": "Clustering Algorithm Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_id",
+          "revision",
+          "dtype",
+          "equivalence_rule_version",
+          "clustering_algorithm_version"
+        ],
+        "title": "ExperimentNLI"
+      },
+      "ExperimentPrimary": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "title": "Model Id"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          },
+          "dtype": {
+            "type": "string",
+            "title": "Dtype"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          },
+          "decoding": {
+            "type": "string",
+            "title": "Decoding"
+          },
+          "max_new_tokens": {
+            "type": "integer",
+            "title": "Max New Tokens"
+          },
+          "num_alternatives": {
+            "type": "integer",
+            "title": "Num Alternatives"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_id",
+          "revision",
+          "dtype",
+          "prompt_version",
+          "decoding",
+          "max_new_tokens",
+          "num_alternatives"
+        ],
+        "title": "ExperimentPrimary"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "alive",
+            "title": "Status"
+          },
+          "app_version": {
+            "type": "string",
+            "title": "App Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "app_version"
+        ],
+        "title": "Health"
+      },
+      "HistoryList": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "secondlook.app_history.v1",
+            "title": "Schema Version"
+          },
+          "retention_limit": {
+            "type": "integer",
+            "title": "Retention Limit"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/HistorySummary"
+            },
+            "type": "array",
+            "title": "Records"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "retention_limit",
+          "records"
+        ],
+        "title": "HistoryList"
+      },
+      "HistorySummary": {
+        "properties": {
+          "record_id": {
+            "type": "string",
+            "title": "Record Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "answer_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Text"
+          },
+          "analysis_status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "cant_tell"
+            ],
+            "title": "Analysis Status"
+          },
+          "risk_state": {
+            "type": "string",
+            "enum": [
+              "consistent",
+              "uncertain",
+              "high_risk",
+              "not_assessed"
+            ],
+            "title": "Risk State"
+          },
+          "ui_label": {
+            "type": "string",
+            "title": "Ui Label"
+          },
+          "estimated_risk_of_incorrect_answer": {
+            "anyOf": [
+              {
+                "type": "number",
+                "ge": 0.0,
+                "le": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Risk Of Incorrect Answer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "record_id",
+          "created_at",
+          "question",
+          "answer_text",
+          "analysis_status",
+          "risk_state",
+          "ui_label",
+          "estimated_risk_of_incorrect_answer"
+        ],
+        "title": "HistorySummary"
+      },
+      "Honesty": {
+        "properties": {
+          "tagline": {
+            "type": "string",
+            "title": "Tagline"
+          },
+          "risk_label": {
+            "type": "string",
+            "title": "Risk Label"
+          },
+          "risk_help": {
+            "type": "string",
+            "title": "Risk Help"
+          },
+          "token_caption": {
+            "type": "string",
+            "title": "Token Caption"
+          },
+          "alternatives_label": {
+            "type": "string",
+            "title": "Alternatives Label"
+          },
+          "agreement_note": {
+            "type": "string",
+            "title": "Agreement Note"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tagline",
+          "risk_label",
+          "risk_help",
+          "token_caption",
+          "alternatives_label",
+          "agreement_note",
+          "limitations"
+        ],
+        "title": "Honesty"
+      },
+      "ModelVersion": {
+        "properties": {
+          "model_name": {
+            "type": "string",
+            "title": "Model Name"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          },
+          "dtype": {
+            "type": "string",
+            "title": "Dtype"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_name",
+          "revision",
+          "dtype"
+        ],
+        "title": "ModelVersion"
+      },
+      "NLIVersion": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "title": "Model Id"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          },
+          "dtype": {
+            "type": "string",
+            "title": "Dtype"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_id",
+          "revision",
+          "dtype"
+        ],
+        "title": "NLIVersion"
+      },
+      "PrimaryGenerationVersion": {
+        "properties": {
+          "max_new_tokens": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Max New Tokens"
+          },
+          "num_alternatives": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Num Alternatives"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "max_new_tokens",
+          "num_alternatives"
+        ],
+        "title": "PrimaryGenerationVersion"
+      },
+      "PrimaryRelationship": {
+        "properties": {
+          "primary_relationship": {
+            "type": "string",
+            "enum": [
+              "in_largest_cluster",
+              "in_smaller_cluster",
+              "partial_equivalence_only",
+              "no_equivalent_sample"
+            ],
+            "title": "Primary Relationship"
+          },
+          "primary_equivalent_sample_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Primary Equivalent Sample Count"
+          },
+          "primary_matches_largest_cluster": {
+            "type": "boolean",
+            "title": "Primary Matches Largest Cluster"
+          },
+          "equivalent_sample_ids": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "sample-0",
+                "sample-1",
+                "sample-2",
+                "sample-3",
+                "sample-4"
+              ]
+            },
+            "type": "array",
+            "title": "Equivalent Sample Ids"
+          },
+          "fully_matching_cluster_indices": {
+            "items": {
+              "type": "integer",
+              "minimum": 0.0
+            },
+            "type": "array",
+            "title": "Fully Matching Cluster Indices"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EquivalenceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "primary_relationship",
+          "primary_equivalent_sample_count",
+          "primary_matches_largest_cluster",
+          "equivalent_sample_ids",
+          "fully_matching_cluster_indices",
+          "evidence"
+        ],
+        "title": "PrimaryRelationship"
+      },
+      "Ready": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "loading",
+              "ready",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "busy": {
+            "type": "boolean",
+            "title": "Busy"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "risk_artifacts_invalid",
+                  "frozen_config_mismatch",
+                  "models_not_cached",
+                  "model_load_failed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "components": {
+            "$ref": "#/components/schemas/ReadyComponents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "busy",
+          "reason_code",
+          "message",
+          "components"
+        ],
+        "title": "Ready"
+      },
+      "ReadyComponents": {
+        "properties": {
+          "risk_artifacts": {
+            "type": "string",
+            "enum": [
+              "loading",
+              "ready",
+              "unavailable"
+            ],
+            "title": "Risk Artifacts"
+          },
+          "models": {
+            "type": "string",
+            "enum": [
+              "loading",
+              "ready",
+              "unavailable"
+            ],
+            "title": "Models"
+          },
+          "history": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unavailable"
+            ],
+            "title": "History"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "risk_artifacts",
+          "models",
+          "history"
+        ],
+        "title": "ReadyComponents"
+      },
+      "Risk": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "const": "token_only",
+            "title": "Method"
+          },
+          "score": {
+            "type": "string",
+            "const": "combiner_raw_logit",
+            "title": "Score"
+          },
+          "feature_order": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Feature Order"
+          },
+          "feature_values": {
+            "$ref": "#/components/schemas/TokenOnlyFeatures"
+          },
+          "z": {
+            "type": "number",
+            "title": "Z"
+          },
+          "estimated_risk_of_incorrect_answer": {
+            "type": "number",
+            "title": "Estimated Risk Of Incorrect Answer",
+            "ge": 0.0,
+            "le": 1.0
+          },
+          "consistent_threshold_z": {
+            "type": "number",
+            "title": "Consistent Threshold Z"
+          },
+          "high_risk_threshold_z": {
+            "type": "number",
+            "title": "High Risk Threshold Z"
+          },
+          "dominant_cluster_share": {
+            "type": "number",
+            "title": "Dominant Cluster Share",
+            "gt": 0.0,
+            "le": 1.0
+          },
+          "agreement_guard_met": {
+            "type": "boolean",
+            "title": "Agreement Guard Met"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "method",
+          "score",
+          "feature_order",
+          "feature_values",
+          "z",
+          "estimated_risk_of_incorrect_answer",
+          "consistent_threshold_z",
+          "high_risk_threshold_z",
+          "dominant_cluster_share",
+          "agreement_guard_met"
+        ],
+        "title": "Risk"
+      },
+      "RiskArtifacts": {
+        "properties": {
+          "combiner": {
+            "$ref": "#/components/schemas/ArtifactHashes"
+          },
+          "calibrator": {
+            "$ref": "#/components/schemas/ArtifactHashes"
+          },
+          "state_policy": {
+            "$ref": "#/components/schemas/ArtifactHashes"
+          },
+          "combiner_protocol_id": {
+            "type": "string",
+            "title": "Combiner Protocol Id"
+          },
+          "calibration_protocol_id": {
+            "type": "string",
+            "title": "Calibration Protocol Id"
+          },
+          "calibration_run_id": {
+            "type": "string",
+            "title": "Calibration Run Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "combiner",
+          "calibrator",
+          "state_policy",
+          "combiner_protocol_id",
+          "calibration_protocol_id",
+          "calibration_run_id"
+        ],
+        "title": "RiskArtifacts"
+      },
+      "Runtime": {
+        "properties": {
+          "python_version": {
+            "type": "string",
+            "title": "Python Version"
+          },
+          "torch_version": {
+            "type": "string",
+            "title": "Torch Version"
+          },
+          "transformers_version": {
+            "type": "string",
+            "title": "Transformers Version"
+          },
+          "tokenizers_version": {
+            "type": "string",
+            "title": "Tokenizers Version"
+          },
+          "cuda_runtime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cuda Runtime"
+          },
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/Device"
+            },
+            "type": "array",
+            "title": "Devices"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "python_version",
+          "torch_version",
+          "transformers_version",
+          "tokenizers_version",
+          "cuda_runtime",
+          "devices"
+        ],
+        "title": "Runtime"
+      },
+      "Sample": {
+        "properties": {
+          "sample_answer_id": {
+            "type": "string",
+            "enum": [
+              "sample-0",
+              "sample-1",
+              "sample-2",
+              "sample-3",
+              "sample-4"
+            ],
+            "title": "Sample Answer Id"
+          },
+          "sample_index": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Sample Index"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "stopped_on_eos": {
+            "type": "boolean",
+            "title": "Stopped On Eos"
+          },
+          "is_truncated": {
+            "type": "boolean",
+            "title": "Is Truncated"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sample_answer_id",
+          "sample_index",
+          "text",
+          "stopped_on_eos",
+          "is_truncated"
+        ],
+        "title": "Sample"
+      },
+      "SamplingVersion": {
+        "properties": {
+          "num_samples": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Num Samples"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "temperature": {
+            "type": "number",
+            "title": "Temperature"
+          },
+          "top_p": {
+            "type": "number",
+            "title": "Top P"
+          },
+          "top_k": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Top K"
+          },
+          "repetition_penalty": {
+            "type": "number",
+            "title": "Repetition Penalty"
+          },
+          "max_new_tokens": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Max New Tokens"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "num_samples",
+          "seed",
+          "temperature",
+          "top_p",
+          "top_k",
+          "repetition_penalty",
+          "max_new_tokens"
+        ],
+        "title": "SamplingVersion"
+      },
+      "Semantic": {
+        "properties": {
+          "rule_version": {
+            "type": "string",
+            "title": "Rule Version"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "clusters": {
+            "items": {
+              "$ref": "#/components/schemas/Cluster"
+            },
+            "type": "array",
+            "title": "Clusters"
+          },
+          "features": {
+            "$ref": "#/components/schemas/SemanticFeatures"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EquivalenceEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "primary_relationship": {
+            "$ref": "#/components/schemas/PrimaryRelationship"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rule_version",
+          "algorithm_version",
+          "clusters",
+          "features",
+          "evidence",
+          "primary_relationship"
+        ],
+        "title": "Semantic"
+      },
+      "SemanticFeatures": {
+        "properties": {
+          "sample_semantic_entropy": {
+            "type": "number",
+            "title": "Sample Semantic Entropy",
+            "ge": 0.0
+          },
+          "dominant_cluster_share": {
+            "type": "number",
+            "title": "Dominant Cluster Share",
+            "gt": 0.0,
+            "le": 1.0
+          },
+          "cluster_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Cluster Count"
+          },
+          "sample_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Sample Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sample_semantic_entropy",
+          "dominant_cluster_share",
+          "cluster_count",
+          "sample_count"
+        ],
+        "title": "SemanticFeatures"
+      },
+      "State": {
+        "properties": {
+          "risk_state": {
+            "type": "string",
+            "enum": [
+              "consistent",
+              "uncertain",
+              "high_risk",
+              "not_assessed"
+            ],
+            "title": "Risk State"
+          },
+          "ui_label": {
+            "type": "string",
+            "title": "Ui Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "risk_state",
+          "ui_label"
+        ],
+        "title": "State"
+      },
+      "Timings": {
+        "properties": {
+          "primary_generation_seconds": {
+            "anyOf": [
+              {
+                "type": "number",
+                "ge": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Generation Seconds"
+          },
+          "sampling_seconds": {
+            "anyOf": [
+              {
+                "type": "number",
+                "ge": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sampling Seconds"
+          },
+          "nli_seconds": {
+            "anyOf": [
+              {
+                "type": "number",
+                "ge": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nli Seconds"
+          },
+          "clustering_seconds": {
+            "anyOf": [
+              {
+                "type": "number",
+                "ge": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clustering Seconds"
+          },
+          "total_seconds": {
+            "anyOf": [
+              {
+                "type": "number",
+                "ge": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "primary_generation_seconds",
+          "sampling_seconds",
+          "nli_seconds",
+          "clustering_seconds",
+          "total_seconds"
+        ],
+        "title": "Timings"
+      },
+      "Token": {
+        "properties": {
+          "generation_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Generation Index"
+          },
+          "token_id": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Token Id"
+          },
+          "token_text": {
+            "type": "string",
+            "title": "Token Text"
+          },
+          "is_special_token": {
+            "type": "boolean",
+            "title": "Is Special Token"
+          },
+          "char_start": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Char Start"
+          },
+          "char_end": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Char End"
+          },
+          "selected_probability": {
+            "type": "number",
+            "title": "Selected Probability",
+            "ge": 0.0,
+            "le": 1.0
+          },
+          "selected_log_probability": {
+            "type": "number",
+            "title": "Selected Log Probability",
+            "le": 0.0
+          },
+          "surprisal": {
+            "type": "number",
+            "title": "Surprisal",
+            "ge": 0.0
+          },
+          "entropy": {
+            "type": "number",
+            "title": "Entropy",
+            "ge": 0.0
+          },
+          "vocab_tail_probability_mass": {
+            "type": "number",
+            "title": "Vocab Tail Probability Mass",
+            "ge": 0.0,
+            "le": 1.0
+          },
+          "top_alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/TokenAlternative"
+            },
+            "type": "array",
+            "title": "Top Alternatives"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "generation_index",
+          "token_id",
+          "token_text",
+          "is_special_token",
+          "char_start",
+          "char_end",
+          "selected_probability",
+          "selected_log_probability",
+          "surprisal",
+          "entropy",
+          "vocab_tail_probability_mass",
+          "top_alternatives"
+        ],
+        "title": "Token"
+      },
+      "TokenAlternative": {
+        "properties": {
+          "token_id": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Token Id"
+          },
+          "token_text": {
+            "type": "string",
+            "title": "Token Text"
+          },
+          "probability": {
+            "type": "number",
+            "title": "Probability",
+            "ge": 0.0,
+            "le": 1.0
+          },
+          "log_probability": {
+            "type": "number",
+            "title": "Log Probability",
+            "le": 0.0
+          },
+          "is_special_token": {
+            "type": "boolean",
+            "title": "Is Special Token"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "token_id",
+          "token_text",
+          "probability",
+          "log_probability",
+          "is_special_token"
+        ],
+        "title": "TokenAlternative"
+      },
+      "TokenOnlyFeatures": {
+        "properties": {
+          "mean_nll": {
+            "type": "number",
+            "title": "Mean Nll",
+            "ge": 0.0
+          },
+          "negative_logprob_p10": {
+            "type": "number",
+            "title": "Negative Logprob P10",
+            "ge": 0.0
+          },
+          "mean_token_entropy": {
+            "type": "number",
+            "title": "Mean Token Entropy",
+            "ge": 0.0
+          },
+          "answer_token_count": {
+            "type": "number",
+            "minimum": 1.0,
+            "title": "Answer Token Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mean_nll",
+          "negative_logprob_p10",
+          "mean_token_entropy",
+          "answer_token_count"
+        ],
+        "title": "TokenOnlyFeatures"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Versions": {
+        "properties": {
+          "app_version": {
+            "type": "string",
+            "title": "App Version"
+          },
+          "analysis_schema_version": {
+            "type": "string",
+            "title": "Analysis Schema Version"
+          },
+          "analysis_pipeline_version": {
+            "type": "string",
+            "title": "Analysis Pipeline Version"
+          },
+          "live_risk_version": {
+            "type": "string",
+            "title": "Live Risk Version"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelVersion"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          },
+          "primary_generation": {
+            "$ref": "#/components/schemas/PrimaryGenerationVersion"
+          },
+          "sampling": {
+            "$ref": "#/components/schemas/SamplingVersion"
+          },
+          "nli": {
+            "$ref": "#/components/schemas/NLIVersion"
+          },
+          "risk_artifacts": {
+            "$ref": "#/components/schemas/RiskArtifacts"
+          },
+          "runtime": {
+            "$ref": "#/components/schemas/Runtime"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "app_version",
+          "analysis_schema_version",
+          "analysis_pipeline_version",
+          "live_risk_version",
+          "model",
+          "prompt_version",
+          "primary_generation",
+          "sampling",
+          "nli",
+          "risk_artifacts",
+          "runtime"
+        ],
+        "title": "Versions"
+      }
+    }
+  }
+}

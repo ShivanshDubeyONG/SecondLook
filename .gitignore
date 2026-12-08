@@ -37,6 +37,7 @@ hf_cache/
 data/raw/
 data/processed/
 data/cache/
+# Includes artifacts/app/, the local application history (saved questions in plain text).
 artifacts/
 runs/
 outputs/

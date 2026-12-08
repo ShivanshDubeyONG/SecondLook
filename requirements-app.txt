@@ -1,0 +1,23 @@
+# Local application backend (docs/DECISIONS.md D44, docs/API_CONTRACT.md).
+# Installed into the project .venv only, with:
+#   .venv\Scripts\python.exe -m pip install "fastapi==0.165.2" "starlette==1.10.0" "pydantic==2.14.4" "uvicorn==0.56.0"
+# Current stable releases on PyPI on 2026-12-09, all for Python >= 3.11. Uvicorn has no extras
+# (uvloop does not exist on Windows). `pip check` reported no broken requirements and no other
+# package was installed, upgraded or removed.
+fastapi==0.165.2
+starlette==1.10.0
+pydantic==2.14.4
+uvicorn==0.56.0
+# Installed by the same command because FastAPI requires it (since 0.142.0). It is an API only:
+# no OpenTelemetry SDK or exporter is installed, and the application turns every FastAPI
+# telemetry option off (secondlook.app.server.TELEMETRY_OFF).
+opentelemetry-api==1.46.1
+# Already installed before this phase as dependencies of other packages; required by the above.
+pydantic_core==2.50.5
+annotated-types==0.8.0
+typing-inspection==0.4.5
+annotated-doc==0.0.7
+typing_extensions==4.16.0
+anyio==4.16.0
+h11==0.16.0
+click==8.5.1

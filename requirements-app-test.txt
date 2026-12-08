@@ -1,0 +1,7 @@
+# Test client for the application tests (tests/test_app_*.py).
+# Starlette 1.10's TestClient uses httpx2, the successor package of HTTPX, which was already
+# installed as a dependency of huggingface_hub; nothing was installed for it. (httpx==0.29.0 was
+# installed briefly in this phase, found unused by the test client, and uninstalled again.)
+httpx2==2.18.0
+httpcore2==2.18.0
+truststore==0.10.5
