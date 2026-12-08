@@ -41,6 +41,7 @@ files = [
     "experiments/calibrate_triviaqa_combiners.py",
     "experiments/run_triviaqa_final_test.py",
     "experiments/check_live_risk_parity.py",
+    "experiments/smoke_live_app.py",
 ]
 strict = true
 
