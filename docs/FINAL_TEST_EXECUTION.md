@@ -1,6 +1,6 @@
 # Final-Test Executor `triviaqa_final_test_execution_v1`
 
-Status: **frozen and tested on synthetic data only** (`DECISIONS.md` D42). The final test is unopened and unrun: no final-test record has been read or analyzed, and no final-test result exists. Running it is Phase 6B and needs its own approval.
+Status: **frozen** (`DECISIONS.md` D42) and **executed once** on the final test (`DECISIONS.md` D43, run `112a6a6c…3c58e`, results in `FINAL_TEST_RESULTS.md`). Any further final-test run is a rerun and must be reported as one.
 
 - Executor ID: `a61df2c473c96d3724f0aa792eef807c44509877ea69c63bca80aa20f3bd5a83`: the SHA-256 of canonical JSON of `secondlook.final_test.execution_definition()`. `check_execution()` refuses any other definition.
 - Implements the frozen plan `triviaqa_final_test_plan_v1` (`FINAL_TEST_PLAN.md`, ID `fc4dea50…1f7c`), unchanged. This document records the executor choices the plan leaves open; it changes no plan rule.

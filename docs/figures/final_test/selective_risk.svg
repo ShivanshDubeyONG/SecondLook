@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="460" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
+<title id="t">Selective risk against coverage, final test</title>
+<desc id="d">Four lines, one per method: risk among the kept records at coverage 5% to 100% in 5% steps, keeping the lowest calibrated probabilities first. The report's selective tables hold the same values with 95% intervals.</desc>
+<style>text{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:11px}.title{font-size:13px;font-weight:600}.surface{fill:#ffffff}.text{fill:#191919}.muted{fill:#666666}.grid{stroke:#e5e5e5}.axis{stroke:#666666}.ref{stroke:#9c9c9c}.s0{stroke:#257de0} .f0{fill:#257de0}.s1{stroke:#f47230} .f1{fill:#f47230}.s2{stroke:#00b894} .f2{fill:#00b894}.s3{stroke:#f2a600} .f3{fill:#f2a600}@media (prefers-color-scheme: dark){.surface{fill:#191919}.text{fill:#efefef}.muted{fill:#9c9c9c}.grid{stroke:#383838}.axis{stroke:#9c9c9c}.ref{stroke:#666666}.s0{stroke:#338ced} .f0{fill:#338ced}.s1{stroke:#e76624} .f1{fill:#e76624}.s2{stroke:#00a888} .f2{fill:#00a888}.s3{stroke:#d28e05} .f3{fill:#d28e05}}</style>
+<rect class="surface" x="0" y="0" width="760" height="460"/>
+<text class="text title" x="20" y="28">Selective risk against coverage (final test, determinate records)</text>
+<line class="s0" x1="20.00" y1="48" x2="46.00" y2="48" stroke-width="2" stroke-dasharray="6 3"/>
+<text class="text" x="52.00" y="52">single_feature</text>
+<line class="s1" x1="174.00" y1="48" x2="200.00" y2="48" stroke-width="2" stroke-dasharray="2 3"/>
+<text class="text" x="206.00" y="52">semantic_only</text>
+<line class="s2" x1="321.00" y1="48" x2="347.00" y2="48" stroke-width="2"/>
+<text class="text" x="353.00" y="52">token_only (deployment)</text>
+<line class="s3" x1="538.00" y1="48" x2="564.00" y2="48" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+<text class="text" x="570.00" y="52">combined</text>
+<line class="grid" x1="150.00" y1="70.00" x2="150.00" y2="370.00" stroke-width="1"/>
+<line class="grid" x1="150.00" y1="370.00" x2="710.00" y2="370.00" stroke-width="1"/>
+<text class="muted" x="150.00" y="384.00" text-anchor="middle">0.00</text>
+<text class="muted" x="144.00" y="374.00" text-anchor="end">0.00</text>
+<line class="grid" x1="290.00" y1="70.00" x2="290.00" y2="370.00" stroke-width="1"/>
+<line class="grid" x1="150.00" y1="295.00" x2="710.00" y2="295.00" stroke-width="1"/>
+<text class="muted" x="290.00" y="384.00" text-anchor="middle">0.25</text>
+<text class="muted" x="144.00" y="299.00" text-anchor="end">0.25</text>
+<line class="grid" x1="430.00" y1="70.00" x2="430.00" y2="370.00" stroke-width="1"/>
+<line class="grid" x1="150.00" y1="220.00" x2="710.00" y2="220.00" stroke-width="1"/>
+<text class="muted" x="430.00" y="384.00" text-anchor="middle">0.50</text>
+<text class="muted" x="144.00" y="224.00" text-anchor="end">0.50</text>
+<line class="grid" x1="570.00" y1="70.00" x2="570.00" y2="370.00" stroke-width="1"/>
+<line class="grid" x1="150.00" y1="145.00" x2="710.00" y2="145.00" stroke-width="1"/>
+<text class="muted" x="570.00" y="384.00" text-anchor="middle">0.75</text>
+<text class="muted" x="144.00" y="149.00" text-anchor="end">0.75</text>
+<line class="grid" x1="710.00" y1="70.00" x2="710.00" y2="370.00" stroke-width="1"/>
+<line class="grid" x1="150.00" y1="70.00" x2="710.00" y2="70.00" stroke-width="1"/>
+<text class="muted" x="710.00" y="384.00" text-anchor="middle">1.00</text>
+<text class="muted" x="144.00" y="74.00" text-anchor="end">1.00</text>
+<line class="axis" x1="150.00" y1="370.00" x2="710.00" y2="370.00" stroke-width="1"/>
+<line class="axis" x1="150.00" y1="70.00" x2="150.00" y2="370.00" stroke-width="1"/>
+<text class="muted" x="430.00" y="400.00" text-anchor="middle">coverage (share of records kept, lowest risk first)</text>
+<text class="muted" x="112.00" y="220.00" text-anchor="middle" transform="rotate(-90 112.00 220.00)">risk</text>
+<polyline class="s0" points="178.00,335.70 206.00,316.87 234.00,298.81 262.00,279.26 290.00,264.15 318.00,250.74 346.00,241.37 374.00,230.76 402.00,222.36 430.00,214.11 458.00,206.70 486.00,198.95 514.00,191.66 542.00,185.12 570.00,178.76 598.00,172.97 626.00,167.60 654.00,162.96 682.00,158.32 710.00,154.05" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 3"/>
+<polyline class="s1" points="178.00,240.96 206.00,235.40 234.00,240.34 262.00,238.66 290.00,239.73 318.00,237.76 346.00,232.26 374.00,230.08 402.00,218.67 430.00,209.37 458.00,202.09 486.00,196.45 514.00,189.73 542.00,183.29 570.00,177.52 598.00,172.06 626.00,167.08 654.00,162.47 682.00,158.01 710.00,154.05" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 3"/>
+<polyline class="s2" points="178.00,328.62 206.00,317.14 234.00,301.72 262.00,287.57 290.00,273.09 318.00,259.28 346.00,248.22 374.00,236.55 402.00,227.45 430.00,217.60 458.00,209.62 486.00,201.45 514.00,193.67 542.00,186.48 570.00,179.92 598.00,173.96 626.00,168.36 654.00,163.14 682.00,158.44 710.00,154.05" fill="none" stroke-width="2" stroke-linejoin="round"/>
+<polyline class="s3" points="178.00,330.25 206.00,317.96 234.00,305.71 262.00,291.12 290.00,275.60 318.00,261.01 346.00,249.00 374.00,237.92 402.00,227.69 430.00,218.36 458.00,209.82 486.00,201.40 514.00,193.55 542.00,186.71 570.00,180.03 598.00,173.86 626.00,168.33 654.00,163.14 682.00,158.47 710.00,154.05" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="10 3 2 3"/>
+<text class="text" x="104.00" y="244.96" text-anchor="end">semantic_only</text>
+<line class="s1" x1="106.00" y1="240.96" x2="178.00" y2="240.96" stroke-width="1"/>
+<text class="text" x="104.00" y="332.62" text-anchor="end">token_only</text>
+<line class="s2" x1="106.00" y1="328.62" x2="178.00" y2="328.62" stroke-width="1"/>
+<text class="text" x="104.00" y="345.62" text-anchor="end">combined</text>
+<line class="s3" x1="106.00" y1="341.62" x2="178.00" y2="330.25" stroke-width="1"/>
+<text class="text" x="104.00" y="358.62" text-anchor="end">single_feature</text>
+<line class="s0" x1="106.00" y1="354.62" x2="178.00" y2="335.70" stroke-width="1"/>
+<text class="muted" x="20" y="446">Risk: share of automatically labelled incorrect answers among those kept. Intervals are in the report tables.</text>
+</svg>
