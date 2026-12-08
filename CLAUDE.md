@@ -79,3 +79,6 @@ Only commands that work today are listed here. Add test, lint, type-check and ru
 | Lint | `.venv\Scripts\python.exe -m ruff check .` |
 | Format check | `.venv\Scripts\python.exe -m ruff format --check .` |
 | Type check | `.venv\Scripts\python.exe -m mypy` |
+| Run the local API (loopback only, loads models) | `.venv\Scripts\python.exe -m secondlook.app` |
+| Live-risk parity with the calibration run | `.venv\Scripts\python.exe experiments\check_live_risk_parity.py` |
+| Real-model application smoke test (loads models) | `.venv\Scripts\python.exe experiments\smoke_live_app.py` |

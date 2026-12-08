@@ -1,10 +1,10 @@
 # Product Specification
 
-Status: partly implemented. The core engine produces the primary answer with token statistics, the five samples, directed NLI scores, provisional clusters and semantic features, and stores results (`DECISIONS.md` D18–D28). Seven of the eight planned initial features exist; `entity_surprisal` is deferred from the v1 experiment contract (D36). The training-partition combiners are frozen (D39). The calibration protocol, the answer-state policy and the final-test plan are frozen (D40, `CALIBRATION_PROTOCOL.md`, `FINAL_TEST_PLAN.md`). The calibrators and state thresholds have been fitted on the calibration partition (D41, `CALIBRATION_RESULTS.md`). The frozen pipeline has been evaluated once on the untouched TriviaQA final test (D43, `FINAL_TEST_RESULTS.md`); no out-of-distribution result exists yet. The API and frontend are not implemented.
+Status: partly implemented. The core engine produces the primary answer with token statistics, the five samples, directed NLI scores, provisional clusters and semantic features, and stores results (`DECISIONS.md` D18–D28). Seven of the eight planned initial features exist; `entity_surprisal` is deferred from the v1 experiment contract (D36). The training-partition combiners are frozen (D39). The calibration protocol, the answer-state policy and the final-test plan are frozen (D40, `CALIBRATION_PROTOCOL.md`, `FINAL_TEST_PLAN.md`). The calibrators and state thresholds have been fitted on the calibration partition (D41, `CALIBRATION_RESULTS.md`). The frozen pipeline has been evaluated once on the untouched TriviaQA final test (D43, `FINAL_TEST_RESULTS.md`); no out-of-distribution result exists yet. A local backend API applies the frozen token-only risk and states to new questions (D44–D45, `API_CONTRACT.md`); the wording and views a frontend must follow are in `UI_BEHAVIOUR.md`. The frontend is not implemented.
 
 ## 1. Claim
 
-SecondLook shows how uncertain a local language model is about a short answer, and estimates how likely that answer is to be wrong based on held-out evaluation. It is **a confidence signal, not a truth detector**.
+SecondLook shows how uncertain a local language model is about a short answer, and estimates how likely that answer is to be wrong based on held-out evaluation. It is **a local uncertainty signal, not a truth detector**.
 
 It does not detect hallucinations, check facts, verify truth or guarantee correctness. A model that is consistently and confidently wrong can receive a low-risk result.
 
@@ -22,10 +22,10 @@ It does not detect hallucinations, check facts, verify truth or guarantee correc
 
 ## 3. Local answer generation
 
-- Runs locally on open weights. Initial candidate model: `Qwen2.5-1.5B-Instruct` (see `DECISIONS.md`).
+- Runs locally on open weights: `Qwen2.5-1.5B-Instruct` at a pinned revision, fixed in the frozen experiment configuration `secondlook_experiment_v1` (`DECISIONS.md` D36).
 - Targets short answers (an entity, number, date or short phrase), not long-form text.
 - The five samples use stochastic sampling with fixed, recorded settings and seeds.
-- The primary answer uses deterministic greedy decoding (`DECISIONS.md` D19). Its maximum new tokens (32) and number of next-token alternatives remain provisional.
+- The primary answer uses deterministic greedy decoding (`DECISIONS.md` D19). Its maximum new tokens (32) and number of next-token alternatives are fixed in the frozen v1 configuration (D36); they were not tuned for output quality.
 - The primary answer and all five samples use one versioned prompt, `concise_short_answer_v1` (`DECISIONS.md` D25): a fixed system message asking for only the shortest direct answer, and the question exactly as entered. The prompt controls the form of the response only; it does not make answers more likely to be correct. Its effect on the signals is still to be evaluated on training/calibration data.
 - The prompt template, decoding parameters, seeds and model revision are part of the run configuration.
 
@@ -59,7 +59,7 @@ Token values describe the model's next-token distribution only. They are **not**
 - Answers are grouped into clusters by a deterministic procedure: fixed input order and fixed tie-breaking, so the same inputs always give the same clusters.
 - Clusters show that answers agree in meaning. They say nothing about whether those answers are correct.
 
-The full clustering contract, including stored NLI pairs, threshold sensitivity, known failure cases and the entropy definition, is in `EXPERIMENT_CONTRACT.md` §4. The NLI model and the entailment decision rule are still Open.
+The full clustering contract, including stored NLI pairs, threshold sensitivity, known failure cases and the entropy definition, is in `EXPERIMENT_CONTRACT.md` §4. The NLI model and the entailment decision rule are fixed in the frozen v1 configuration (D36). They are not validated.
 
 ## 6. Answer-level calibrated risk
 
@@ -74,11 +74,12 @@ The full clustering contract, including stored NLI pairs, threshold sensitivity,
 | **Consistent — lower risk** | The analysis completed, the token-only risk score is at or below the lower threshold, and all five samples fall in one meaning cluster. On the calibration partition this group's error rate has a one-sided 97.5% upper bound of at most 0.25. That is a group-level statement; it does not mean this answer is correct. |
 | **Uncertain** | The analysis completed and the answer is in neither other state. No error promise. |
 | **High risk — verify** | The analysis completed and the token-only risk score is at or above the upper threshold. On the calibration partition this group's error rate has a one-sided 97.5% lower bound of at least 0.90. That is a group-level statement; it does not mean this answer is wrong. |
-| **Can't tell** | The analysis did not complete (a failure in generation, NLI, clustering or feature extraction). No risk is estimated. |
+| **Can't tell** | The analysis did not complete (a failure in generation, NLI, clustering or feature extraction), or it completed but its risk could not be computed (`risk_failure`, `API_CONTRACT.md`). No risk is estimated. |
 
 - The rule, the targets and the selection procedure are frozen in `CALIBRATION_PROTOCOL.md` §7 (D40). Thresholds are selected on the calibration partition only, never on the test partition. Their values were fixed on the calibration partition (D41). A state whose bound cannot be met on the calibration data stays empty and is never shown.
-- **Can't tell** is shown exactly when the analysis did not complete. Every completed analysis gets one of the other three states. A short or truncated answer is scored normally and keeps its truncation flag.
+- **Can't tell** is shown exactly when the analysis did not complete or its risk could not be computed. Every other completed analysis gets one of the other three states. A short or truncated answer is scored normally and keeps its truncation flag.
 - Any pipeline failure maps to **Can't tell**, never to Consistent.
+- On the untouched TriviaQA final test (D43, `FINAL_TEST_RESULTS.md`) both group-level bounds held. The observed error rates shown to users with each state come from that report, are served by the backend and are never hard-coded in a frontend (`UI_BEHAVIOUR.md`).
 - The bounds hold only under the assumption that new questions resemble the calibration questions (TriviaQA). They are not guarantees about future questions. Agreement between samples is not correctness.
 
 ## 8. Frontend views
@@ -88,6 +89,9 @@ The full clustering contract, including stored NLI pairs, threshold sensitivity,
 3. **Samples view** — the five sampled answers grouped by cluster, with cluster sizes, and whether the primary answer falls in the largest cluster.
 4. **Evaluation view** — reliability diagrams, selective-accuracy curves and metric tables with confidence intervals, loaded only from real evaluation outputs.
 5. **Failure view** — documented real failure cases (for example confident mistakes, NLI clustering errors, tokenization artifacts), loaded from real runs.
+6. **History** — results the user chose to save, replayed from local storage and labelled as saved results; no model is run on replay (`UI_BEHAVIOUR.md`).
+
+The Phase 7A backend serves the data for views 1–3 and 6. Views 4 and 5 have no API yet.
 
 ## 9. Public demo strategy
 
@@ -95,7 +99,7 @@ The full clustering contract, including stored NLI pairs, threshold sensitivity,
 - **Optional: slower live analysis.** Where hardware allows, the demo may also run the full pipeline on a new question. It is labelled as live and slower.
 - No synthetic or hard-coded results are ever presented as evaluation evidence.
 - Replay examples are chosen by a documented rule and must include failures and confident mistakes, not only successes.
-- The deployment target is Open.
+- The application is local-only, served on loopback (D44). A public deployment target is Open.
 
 ## 10. Visible limitations (shown in the UI)
 

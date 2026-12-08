@@ -46,7 +46,31 @@ optional, called explicitly by the caller:
   result -> AnalysisStore.save -> DuckDB row (canonical JSON + query columns)   (D28)
 ```
 
-`complete` means the pipeline ran and its outputs are consistent; it does not mean the answer is correct. `cant_tell` here is an operational state, not a risk category. Persisted results are not calibrated, and agreement between stored samples is not factual correctness. The canonical JSON in each row is authoritative; the other columns are query aids. The analyzer never looks up stored results: automatic cache reuse is not implemented. The combiners are frozen (D39). Platt scaling, the state policy and the final-test plan are implemented and frozen (D40). The calibrators and thresholds were fitted on the calibration partition (D41). No live risk or state is computed yet, and the API and frontend are not implemented.
+`complete` means the pipeline ran and its outputs are consistent; it does not mean the answer is correct. `cant_tell` here is an operational state, not a risk category. Persisted results are not calibrated, and agreement between stored samples is not factual correctness. The canonical JSON in each row is authoritative; the other columns are query aids. The analyzer never looks up stored results: automatic cache reuse is not implemented. The combiners are frozen (D39). Platt scaling, the state policy and the final-test plan are implemented and frozen (D40). The calibrators and thresholds were fitted on the calibration partition (D41). Live risk and states are computed by the local application (below); the frontend is not implemented.
+
+**Implemented local application** (`secondlook.app`, `secondlook.live_risk`, `DECISIONS.md` D44–D45, `API_CONTRACT.md`):
+
+```
+startup (background thread, after the server is listening; /v1/ready reports loading)
+  -> load frozen risk artifacts: SHA-256 of each file, strict loaders, protocol and run links
+                                                              (risk_artifacts_invalid)
+  -> check the live analysis config against the frozen experiment config
+                                                              (frozen_config_mismatch)
+  -> check both models are in the local cache, load offline   (models_not_cached,
+                                                                 model_load_failed)
+
+POST /v1/analyze (one at a time: a second request gets 409 analyzer_busy)
+  -> validate question (length, control characters)          (422 codes)
+  -> SecondLookAnalyzer.analyze(question).to_dict()           (engine, unchanged)
+  -> live_risk.score_analysis: token-only features in frozen order, combiner logit checked
+     against an independent fsum logit, Platt probability, frozen thresholds, agreement guard
+                                                              (risk_failure -> Can't tell)
+  -> build the curated, versioned AppResult (never the raw engine dict)
+  -> optional save to the separate application history DuckDB (artifacts/app/)
+  -> JSON response
+```
+
+The engine never imports `secondlook.app`, FastAPI or Pydantic. `secondlook.live_risk` imports neither torch nor a web framework. The application never opens experiment databases, partition files or labels.
 
 Conceptual flow (provisional):
 
@@ -99,9 +123,14 @@ Measured in the feasibility spikes (`experiments/README.md`, `DECISIONS.md` D12�
 - **Directed NLI pairs are evaluated as one batch.** The 30 directed pairs for six answers ran in about 43 ms as one batch. Batched and one-at-a-time probabilities matched to within 4e-6.
 - **Raw logits are kept only as long as needed.** Generation requests `output_logits` and holds the raw per-step logits only until the derived token statistics (probability, log probability, surprisal, entropy, top-k next-token alternatives) are computed, then releases them.
 - **Full-vocabulary tensors are not cached.** The cache stores only derived per-token statistics and the top-k alternatives.
+- **The live application keeps both models resident.** It runs one analysis at a time under a lock, so peak memory is that of one analysis (measured by `experiments/smoke_live_app.py`, D45).
 - **System RAM needs monitoring.** System RAM, not VRAM, was the tighter resource: about 2.1–2.5 GB stayed available during the spikes. Long runs should record process and system RAM.
 
 ## 7. Unresolved decisions
+
+Resolved since this list was written: the generation, sampling and NLI settings, the NLI model and the clustering rule are frozen for the v1 experiment as `secondlook_experiment_v1` (D36); offline datasets, labels and evaluation outputs are stored as JSONL and DuckDB (D36–D43); fitted models are versioned JSON artifacts (D39, D41); the application is local-only on loopback (D44). Frozen is not validated: the clustering rule and entailment threshold are still unvalidated baselines.
+
+Still open:
 
 - Exact primary generation defaults (maximum new tokens, number of next-token alternatives) and sampling parameters; greedy primary decoding (`DECISIONS.md` D19) and the prompt `concise_short_answer_v1` (D25) are decided.
 - Final entropy and vocabulary policy for token statistics (`DECISIONS.md` D14).
