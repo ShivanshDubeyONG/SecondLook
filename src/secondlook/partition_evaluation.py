@@ -56,6 +56,10 @@ from secondlook.datasets import partitions as pt
 from secondlook.datasets import triviaqa as tq
 from secondlook.evaluation import AUROC_FEATURES, tie_aware_auroc
 from secondlook.matching import MATCHING_RULE_VERSION
+from secondlook.primary_relationship import (
+    PRIMARY_RELATIONSHIPS,
+    classify_primary_relationship,
+)
 
 if TYPE_CHECKING:
     from secondlook.analysis import AnalysisConfig, AnalysisResult
@@ -181,12 +185,7 @@ NUMERIC_SUMMARY_FIELDS: Final = (
     "primary_equivalent_sample_count",
     "truncated_sample_count",
 )
-RELATIONSHIPS: Final = (
-    "in_largest_cluster",
-    "in_smaller_cluster",
-    "partial_equivalence_only",
-    "no_equivalent_sample",
-)
+RELATIONSHIPS: Final = PRIMARY_RELATIONSHIPS
 
 
 class PartitionEvaluationError(Exception):
@@ -583,21 +582,6 @@ def run_id_for(config: Mapping[str, Any]) -> str:
 # --- flattening and evaluation records ------------------------------------------------------
 
 
-def _relationship(clustering: Mapping[str, Any]) -> tuple[str, int, bool]:
-    relation = clustering["primary_relationship"]
-    equivalent = len(relation["equivalent_sample_ids"])
-    matching = set(relation["fully_matching_cluster_indices"])
-    sizes = {c["cluster_index"]: c["size"] for c in clustering["clusters"]}
-    largest = {i for i, s in sizes.items() if s == max(sizes.values())}
-    if matching & largest:
-        return "in_largest_cluster", equivalent, True
-    if matching:
-        return "in_smaller_cluster", equivalent, False
-    if equivalent:
-        return "partial_equivalence_only", equivalent, False
-    return "no_equivalent_sample", equivalent, False
-
-
 def flatten_partition_analysis(result: Mapping[str, Any]) -> dict[str, Any]:
     """Fixed-order fields from a serialized analysis; ``None`` where a stage did not run."""
     flat: dict[str, Any] = dict.fromkeys(FIELDS)
@@ -631,7 +615,7 @@ def flatten_partition_analysis(result: Mapping[str, Any]) -> dict[str, Any]:
             flat["primary_relationship"],
             flat["primary_equivalent_sample_count"],
             flat["primary_matches_largest_cluster"],
-        ) = _relationship(clustering)
+        ) = classify_primary_relationship(clustering)
     timings = result["timings"]
     for name in TIMING_FIELDS:
         flat[name] = timings[name]
