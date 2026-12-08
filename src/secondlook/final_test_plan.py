@@ -5,11 +5,13 @@ threshold selection, vocabulary, metric or report-layout change may follow from 
 results unless it is reported explicitly as post-test analysis. Out-of-distribution sets are
 a later phase and are not part of this result.
 
-Final-test inference is still refused by ``secondlook.partition_evaluation``; it needs its
-own approval after the calibrators and the state policy are frozen (D41). This module only
-defines the plan and the input check that the final-test runner must pass: the exact
-calibration protocol, the four D39 combiners, the four calibrators, the state policy and
-this plan's ID, all linked by hash.
+``secondlook.partition_evaluation`` loads the final test only for the frozen executor
+``triviaqa_final_test_execution_v1`` (``experiments/run_triviaqa_final_test.py``, D42), and
+only with an authorization from ``secondlook.final_test.authorize``. The plan was executed
+once, unchanged (D43); any further final-test run is a rerun and is reported as one. This
+module only defines the plan and the input check that the final-test runner must pass: the
+exact calibration protocol, the four D39 combiners, the four D41 calibrators, the D41 state
+policy and this plan's ID, all linked by hash.
 
 This module imports no torch, transformers or DuckDB.
 """

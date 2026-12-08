@@ -3,3 +3,10 @@ data/combiners/**/*.json        text eol=lf
 data/calibrators/**/*.json      text eol=lf
 data/state_policies/**/*.json   text eol=lf
 data/manifests/*.json           text eol=lf
+
+# Generated reports and figures whose verifiers compare raw bytes with no CRLF
+# normalization: identical LF bytes on every platform.
+docs/FINAL_TEST_RESULTS.md      text eol=lf
+docs/figures/final_test/*.svg   text eol=lf
+docs/MATCHING_SENSITIVITY.md    text eol=lf
+docs/CORRECTNESS_POLICY.md      text eol=lf
