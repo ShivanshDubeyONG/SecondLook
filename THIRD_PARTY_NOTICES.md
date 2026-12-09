@@ -17,3 +17,7 @@ Model outputs and evaluation results reported in `docs/` were produced with thes
 ## Software dependencies
 
 Python packages (pinned in the `requirements-*.txt` files) and frontend packages (pinned in `frontend/package-lock.json`) are installed by the user and are not vendored here. Each is distributed under its own license, recorded in its package metadata.
+
+## Fonts in the built page
+
+The built frontend (`frontend/dist`, generated and not tracked) bundles two typefaces from their npm packages as same-origin files: Bricolage Grotesque (`@fontsource-variable/bricolage-grotesque`) and JetBrains Mono (`@fontsource-variable/jetbrains-mono`). Both are licensed under the SIL Open Font License 1.1; the license text ships in each package's `LICENSE` file.

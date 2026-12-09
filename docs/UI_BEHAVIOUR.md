@@ -103,7 +103,7 @@ Primary relationship wording:
 | Models loading | `/v1/ready` `status: loading` | "Models are loading. This can take a minute." |
 | Unavailable | `/v1/ready` `status: unavailable` | the served `message` |
 | Busy | 409 `analyzer_busy`, or `/v1/ready` `busy: true` | "Another analysis is running. Try again when it finishes." |
-| Analyzing | request in flight | "Analyzing locally…" with the line "Generating an answer and checking its uncertainty." and the elapsed time; no percentage and no active stage (no progress is reported). Amended by D46; previously "Analyzing…" with the static stage line "answer → five samples → compare meanings → group → score". |
+| Analyzing | request in flight | "Analyzing locally…" with the line "Generating an answer and checking its uncertainty.", the elapsed time and the static list of steps "Answer", "Token measurements", "Five samples", "Meaning groups", "Risk model", "State" with the note "Progress is not reported, so no step is marked as current."; no percentage and no active or completed stage (no progress is reported). Amended by D49; D46 had removed the stage line, and before D46 it read "Analyzing…" with "answer → five samples → compare meanings → group → score". |
 | History unavailable | 503 `history_unavailable` | "Local history is unavailable. You can still analyze without saving." |
 | Any other error | `error.message` | the served message |
 
