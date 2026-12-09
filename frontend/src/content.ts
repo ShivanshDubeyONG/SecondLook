@@ -33,6 +33,16 @@ export const METHOD_ROLES: Record<string, string> = {
 export const RESULTS_COPY = {
   heading: "Evaluation results",
   lead: "How the frozen pipeline did on the untouched TriviaQA final test. Every number below is read from the tracked evaluation reports.",
+  hero: {
+    metricLabel: "Token-only AUROC on the final test",
+    interval: (low: string, high: string) => `95% interval [${low}, ${high}]`,
+    metricExplain:
+      "Pick one answer labelled incorrect and one labelled correct: this is how often the risk ranked the incorrect one higher. 0.5 is chance; 1 is perfect ranking.",
+    scope: (determinate: string) => `Aggregate over ${determinate} determinate final-test answers. It says nothing certain about any single answer.`,
+    separationLabel: "Observed error by answer state",
+    count: (incorrect: string, determinate: string) => `${incorrect} of ${determinate} labelled incorrect`,
+    separationNote: "Share of each state's determinate answers labelled incorrect. Bars are drawn on one 0–1 scale; no final-test answer was Can't tell.",
+  },
   reading: {
     heading: "How to read these numbers",
     items: [

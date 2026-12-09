@@ -1,13 +1,15 @@
-// The first thing a result shows: the question, the generated answer (the largest text on the
-// page), the state with the estimated risk when there is one, the served explanation and the
-// served final-test observation, and a way to ask another question. Evidence sits below, folded.
+// The first layer of a result: the question shown quietly, the generated answer on a full-width
+// stage (the largest text on the page) with its token measurements drawn beneath it, then the
+// state as a large marker with the estimated risk beside it, the served explanation, the served
+// final-test observation and a way to ask another question. Evidence follows below.
 import { useState, type ReactNode } from "react";
 import type { About, AppResult } from "../api/types.ts";
 import { COPY } from "../copy.ts";
+import { StateMarker } from "../graphics/StateMarker.tsx";
+import { TokenField } from "../graphics/TokenField.tsx";
 import { formatRisk } from "../lib/format.ts";
 import { codePointLength } from "../lib/question.ts";
 import { stageLedger } from "../lib/stages.ts";
-import { StateGlyph } from "./StateGlyph.tsx";
 import styles from "./Summary.module.css";
 
 function lengthClass(text: string): "short" | "medium" | "long" {
@@ -20,6 +22,7 @@ function lengthClass(text: string): "short" | "medium" | "long" {
 export function Summary(props: {
   result: AppResult;
   about: About;
+  tagline: string;
   notice?: ReactNode;
   showSaved: boolean;
   onAskAnother: () => void;
@@ -31,20 +34,18 @@ export function Summary(props: {
   const observation = about.evaluation_context.states[state]?.observation;
   const { assessment, risk, answer } = result;
   const failed = stageLedger(result).find((s) => s.status === "failed");
+  const riskValue = risk?.estimated_risk_of_incorrect_answer ?? null;
 
   return (
-    <section className={styles.summary} aria-labelledby="answer-heading">
+    <section className={styles.summary} data-state={state} aria-labelledby="answer-heading">
       {props.notice}
-      {result.question !== null && (
-        <div className={styles.block}>
-          <p className={styles.label}>{COPY.result.questionLabel}</p>
+      <div className={styles.stage}>
+        {result.question !== null && (
           <p className={styles.question} dir="auto">
-            {result.question}
+            <span className={styles.questionLabel}>{COPY.result.questionLabel}</span>
+            <span>{result.question}</span>
           </p>
-        </div>
-      )}
-
-      <div className={styles.block}>
+        )}
         <h2 id="answer-heading" className={styles.label} tabIndex={-1}>
           {COPY.result.answerHeading}
         </h2>
@@ -55,57 +56,75 @@ export function Summary(props: {
         ) : (
           <p className={styles.noAnswer}>{COPY.cantTell.noAnswer}</p>
         )}
+        {answer && answer.tokens.length > 0 && (
+          <div className={styles.field}>
+            <TokenField tokens={answer.tokens} />
+            <p className={styles.fieldNote}>{COPY.result.fieldNote}</p>
+          </div>
+        )}
         {answer?.is_truncated && (
           <p className={styles.note}>{COPY.result.truncated(about.experiment.primary_generation.max_new_tokens)}</p>
         )}
+        <span className={styles.horizon} aria-hidden="true" />
       </div>
 
-      <div className={styles.state} data-state={state}>
-        <h3 id="state-heading" className={styles.stateLabel}>
-          <StateGlyph state={state} size={22} />
-          <span>{result.state.ui_label}</span>
-        </h3>
-        {risk && (
-          <p className={styles.risk}>
-            {about.honesty.risk_label}: <strong className="tabular">{formatRisk(risk.estimated_risk_of_incorrect_answer)}</strong>{" "}
-            <button
-              type="button"
-              className="link-button"
-              aria-expanded={helpOpen}
-              aria-controls="risk-help"
-              onClick={() => {
-                setHelpOpen((open) => !open);
-              }}
-            >
-              {COPY.result.riskHelpToggle}
-            </button>
-          </p>
-        )}
-        {risk && (
-          <p id="risk-help" className={styles.note} hidden={!helpOpen}>
-            {about.honesty.risk_help}
-          </p>
-        )}
-        {description && <p className={styles.description}>{description}</p>}
-        {assessment.not_assessed_reason === "risk_failure" && <p className={styles.reason}>{COPY.cantTell.riskFailure}</p>}
-        {assessment.not_assessed_reason === "pipeline_failure" && (
-          <>
-            {assessment.message && <p className={styles.reason}>{assessment.message}</p>}
-            {failed && (
-              <p className={styles.note}>
-                {COPY.cantTell.failedStage}: {failed.label}
+      <div className={styles.verdict}>
+        <div className={styles.state}>
+          <StateMarker state={state} risk={riskValue} />
+          <div className={styles.stateText}>
+            <h3 id="state-heading" className={styles.stateLabel}>
+              <span>{result.state.ui_label}</span>
+            </h3>
+            {risk && (
+              <p className={styles.risk}>
+                {about.honesty.risk_label}: <strong className="mono">{formatRisk(risk.estimated_risk_of_incorrect_answer)}</strong>{" "}
+                <button
+                  type="button"
+                  className="link-button"
+                  aria-expanded={helpOpen}
+                  aria-controls="risk-help"
+                  onClick={() => {
+                    setHelpOpen((open) => !open);
+                  }}
+                >
+                  {COPY.result.riskHelpToggle}
+                </button>
               </p>
             )}
-          </>
-        )}
-        {observation && <p className={styles.observation}>{observation}</p>}
-      </div>
+            {risk && (
+              <p id="risk-help" className={styles.note} hidden={!helpOpen}>
+                {about.honesty.risk_help}
+              </p>
+            )}
+          </div>
+        </div>
 
-      <div className={styles.actions}>
-        <button type="button" className="btn" data-variant="primary" onClick={props.onAskAnother}>
-          {COPY.result.askAnother}
-        </button>
-        {props.showSaved && <p className={styles.note}>{COPY.result.savedNote}</p>}
+        <div className={styles.explain}>
+          {description && <p className={styles.description}>{description}</p>}
+          {assessment.not_assessed_reason === "risk_failure" && <p className={styles.reason}>{COPY.cantTell.riskFailure}</p>}
+          {assessment.not_assessed_reason === "pipeline_failure" && (
+            <>
+              {assessment.message && <p className={styles.reason}>{assessment.message}</p>}
+              {failed && (
+                <p className={styles.note}>
+                  {COPY.cantTell.failedStage}: {failed.label}
+                </p>
+              )}
+            </>
+          )}
+          {observation && (
+            <p className={styles.observation}>
+              <span className={styles.observationLabel}>{COPY.result.evaluationLabel}</span> <span>{observation}</span>
+            </p>
+          )}
+          <p className={styles.honesty}>{props.tagline}</p>
+          <div className={styles.actions}>
+            <button type="button" className="btn" data-variant="primary" onClick={props.onAskAnother}>
+              {COPY.result.askAnother}
+            </button>
+            {props.showSaved && <p className={styles.note}>{COPY.result.savedNote}</p>}
+          </div>
+        </div>
       </div>
     </section>
   );

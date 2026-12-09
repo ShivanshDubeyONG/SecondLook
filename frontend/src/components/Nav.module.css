@@ -1,22 +1,42 @@
-/* A plain tab row under the masthead; the current area is underlined, not only coloured. */
+/* A segmented rail: one sunk track, a raised indicator that slides to the current area. The
+   current area is also bold, so it never depends on the indicator alone. */
 .nav {
-  border-bottom: 1px solid var(--rule);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav::-webkit-scrollbar {
+  display: none;
 }
 
 .list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-5);
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--sunk);
+}
+
+.item {
+  flex: none;
 }
 
 .link {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: var(--target);
-  border-bottom: 3px solid transparent;
+  min-height: 38px;
+  padding: 0 var(--space-4);
+  border-radius: 999px;
   color: var(--ink-2);
-  font-weight: 600;
+  font-size: var(--size-small);
+  font-weight: 540;
   text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--quick) var(--ease);
 }
 
 .link:hover {
@@ -24,21 +44,66 @@
 }
 
 .link[aria-current="page"] {
-  border-bottom-color: var(--measure);
   color: var(--ink);
+  font-weight: 650;
+}
+
+.indicator {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--surface-3);
+  box-shadow: 0 0 0 1px var(--rule-strong);
+}
+
+.label {
+  position: relative;
 }
 
 .link:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
-@media (max-width: 34rem) {
+@media (max-width: 60rem) {
+  .nav {
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+  }
+
   .list {
-    gap: 0 var(--space-4);
+    display: flex;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .item {
+    flex: 1 0 auto;
   }
 
   .link {
-    font-size: var(--size-small);
+    justify-content: center;
+    width: 100%;
+    padding: 0 var(--space-3);
+  }
+}
+
+@media (max-width: 34rem) {
+  .link {
+    padding: 0 0.6rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .link[aria-current="page"] {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Touch screens: each area link is a full 44px target. */
+@media (pointer: coarse) {
+  .link {
+    min-height: var(--target);
   }
 }

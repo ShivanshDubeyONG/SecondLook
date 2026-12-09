@@ -1,63 +1,77 @@
-/* Masthead: identity left, instrument status centre, tools right; one hairline below. */
+/* Masthead: brand left, the section rail centred, instrument status and tools right. It stays at
+   the top while scrolling, on the page colour, with one hairline below. */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
-  grid-template-areas: "identity status tools";
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "brand nav tools";
   align-items: center;
-  gap: var(--space-3) var(--space-6);
-  padding-block: var(--space-4);
-  border-bottom: 1px solid var(--rule-strong);
+  gap: var(--space-3) var(--space-5);
+  margin-inline: calc(var(--gutter) * -1);
+  padding: var(--space-3) var(--gutter);
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
 }
 
-.identity {
-  grid-area: identity;
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  min-width: 0;
+.brand {
+  grid-area: brand;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target);
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+
+.mark {
+  color: var(--ink);
+  transition: transform var(--settle) var(--ease-out);
+}
+
+.brand:hover .mark {
+  transform: rotate(-12deg);
 }
 
 .wordmark {
-  font-family: var(--font-reading);
-  font-size: 1.75rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.1;
-}
-
-.tagline {
-  padding-inline-start: var(--space-4);
-  border-inline-start: 1px solid var(--rule-strong);
-  color: var(--ink-2);
-  font-size: var(--size-small);
-}
-
-.status {
-  grid-area: status;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--space-2) var(--space-5);
-  min-width: 0;
-  font-size: var(--size-small);
-}
-
-.statusLabel {
-  margin-inline-end: var(--space-2);
-  color: var(--ink-3);
-  font-size: var(--size-label);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.nav {
+  grid-area: nav;
+  min-width: 0;
+}
+
+.tools {
+  grid-area: tools;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .readiness {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: var(--size-label);
   white-space: nowrap;
+}
+
+.statusLabel {
+  color: var(--ink-3);
 }
 
 .readinessValue {
@@ -65,24 +79,25 @@
   font-weight: 600;
 }
 
-/* Readiness marker: a filled square when ready, an outline otherwise; text always says which. */
+/* Readiness marker: filled when ready, an outline otherwise; the text always says which. */
 .dot {
-  align-self: center;
   width: 0.5rem;
   height: 0.5rem;
-  margin-inline-end: var(--space-2);
   border: 1.5px solid var(--ink-3);
+  border-radius: 50%;
 }
 
 .readiness[data-readiness="ready"] .dot {
   background: var(--measure);
   border-color: var(--measure);
+  box-shadow: 0 0 0 3px var(--tint-1);
 }
 
 .readiness[data-busy] .dot,
 .readiness[data-readiness="loading"] .dot {
   background: transparent;
   border-color: var(--state-uncertain);
+  animation: breathe 1.6s var(--ease) infinite;
 }
 
 .readiness[data-readiness="unavailable"] .dot,
@@ -91,77 +106,99 @@
   border-color: var(--state-high);
 }
 
-.tools {
-  grid-area: tools;
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
 }
 
 .historyButton {
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-2);
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--size-small);
+  font-weight: 560;
+  transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease);
+}
+
+.historyButton:hover,
+.historyButton[aria-expanded="true"] {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.historyIcon {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
 }
 
 .count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.5rem;
-  height: 1.5rem;
+  min-width: 1.4rem;
+  height: 1.4rem;
   padding: 0 var(--space-1);
-  border: 1px solid var(--rule-strong);
-  color: var(--ink-2);
-  font-size: var(--size-label);
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--ink);
+  font-size: 0.75rem;
 }
 
-@media (max-width: 56rem) {
+@media (max-width: 72rem) {
+  .statusLabel {
+    display: none;
+  }
+}
+
+/* Below this the rail takes its own full-width row under brand and tools. */
+@media (max-width: 60rem) {
   .header {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "identity tools"
-      "status status";
-  }
-
-  .status {
-    justify-content: flex-start;
-  }
-
-  .tools {
-    gap: var(--space-2);
+      "brand tools"
+      "nav nav";
+    row-gap: var(--space-2);
+    padding-block: var(--space-2);
   }
 }
 
+/* Phones: readiness moves to the Analyze area's status line; the masthead keeps brand,
+   History and theme on one row. */
 @media (max-width: 34rem) {
-  .header {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "identity"
-      "tools"
-      "status";
-    padding-block: var(--space-3);
-  }
-
-  .identity {
-    flex-direction: column;
+  .tools {
     gap: 0;
   }
 
+  .readiness {
+    display: none;
+  }
+
+  .historyButton {
+    padding: 0 var(--space-2);
+  }
+
+  .historyButton > span:not(.count) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
   .wordmark {
-    font-size: 1.5rem;
-  }
-
-  .tagline {
-    padding-inline-start: 0;
-    border-inline-start: 0;
-    font-size: var(--size-label);
-  }
-
-  .status {
-    gap: var(--space-1) var(--space-3);
-  }
-
-  .tools {
-    flex-wrap: wrap;
+    font-size: 1.15rem;
   }
 }
 
@@ -172,5 +209,18 @@
   }
   .readiness[data-readiness="ready"] .dot {
     background: CanvasText;
+  }
+}
+
+/* The narrowest phones: the brand keeps its full width; the History count gives way to it (the
+   button keeps its icon and name). */
+@media (max-width: 22rem) {
+  .header {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+  }
+
+  .count {
+    display: none;
   }
 }

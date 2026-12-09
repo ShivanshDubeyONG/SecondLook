@@ -1,12 +1,14 @@
-// A result: the summary first (question, answer, state, risk, explanation), then three folded
-// sections: token uncertainty with the token inspector, the five sampled answers and their meaning
-// groups, and the technical details. Everything below the summary is closed until asked for.
+// A result in three layers: the summary (question, answer, state, risk, explanation); three
+// evidence tracks (token signal, sample agreement, risk model) that each open their detail; and
+// the three folded sections: token uncertainty with the token inspector, the five sampled answers
+// and their meaning groups, and the technical details. Every detail is closed until asked for.
 import { useMemo, useState, type ReactNode } from "react";
 import type { About, AppResult } from "../api/types.ts";
 import { COPY } from "../copy.ts";
 import { notableTokens } from "../lib/evidence.ts";
 import type { MarkMode } from "../lib/levels.ts";
 import { buildSegments } from "../lib/segments.ts";
+import { EvidenceTracks, type Track } from "./EvidenceTracks.tsx";
 import { Fold } from "./Fold.tsx";
 import { MeaningGroups } from "./MeaningGroups.tsx";
 import styles from "./ResultView.module.css";
@@ -18,6 +20,7 @@ import { TokenInspector } from "./TokenInspector.tsx";
 export function ResultView(props: {
   result: AppResult;
   about: About;
+  tagline: string;
   notice?: ReactNode;
   replay: boolean;
   onAskAnother: () => void;
@@ -28,6 +31,20 @@ export function ResultView(props: {
   const [selected, setSelected] = useState<number | null>(null);
   const [tokensOpen, setTokensOpen] = useState(false);
   const [samplesOpen, setSamplesOpen] = useState(false);
+  const [technicalOpen, setTechnicalOpen] = useState(false);
+
+  function openTrack(track: Track) {
+    const opening = !{ tokens: tokensOpen, samples: samplesOpen, technical: technicalOpen }[track];
+    if (track === "tokens") setTokensOpen(opening);
+    if (track === "samples") setSamplesOpen(opening);
+    if (track === "technical") setTechnicalOpen(opening);
+    if (!opening) return;
+    const target = { tokens: "tokens-heading", samples: "samples-heading", technical: "technical-heading" }[track];
+    requestAnimationFrame(() => {
+      const smooth = typeof window.matchMedia === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById(target)?.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+    });
+  }
   const answer = result.answer;
   const plan = useMemo(() => (answer ? buildSegments(answer) : null), [answer]);
   const count = plan?.segments.length ?? 0;
@@ -45,9 +62,16 @@ export function ResultView(props: {
       <Summary
         result={result}
         about={about}
+        tagline={props.tagline}
         notice={props.notice}
         showSaved={result.saved && !props.replay}
         onAskAnother={props.onAskAnother}
+      />
+
+      <EvidenceTracks
+        result={result}
+        open={{ tokens: tokensOpen, samples: samplesOpen, technical: technicalOpen }}
+        onOpen={openTrack}
       />
 
       {answer && plan && (
@@ -116,6 +140,10 @@ export function ResultView(props: {
       <Technical
         result={result}
         about={about}
+        open={technicalOpen}
+        onToggle={() => {
+          setTechnicalOpen((o) => !o);
+        }}
         onSelectToken={(generationIndex) => {
           const index = segmentOf(generationIndex);
           if (index === null) return;

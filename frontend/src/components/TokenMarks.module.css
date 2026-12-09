@@ -101,8 +101,31 @@
 
 .segment[aria-selected="true"],
 .special[aria-selected="true"] {
-  outline: 2px solid var(--ink);
-  outline-offset: 0.08em;
+  border-bottom-color: var(--measure-ink);
+  background-color: var(--tint-2);
+}
+
+/* The trace: a lit rule drawn under the selected token, from left to right. */
+.segment[aria-selected="true"]::before,
+.special[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.16em;
+  height: 0.1em;
+  min-height: 3px;
+  border-radius: 2px;
+  background: var(--measure-ink);
+  transform-origin: left;
+  animation: trace 260ms var(--ease-out);
+  pointer-events: none;
+}
+
+@keyframes trace {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 /* Position tag under the selected token: the same number the inspector shows. */
@@ -110,14 +133,15 @@
 .special[data-position]::after {
   content: attr(data-position);
   position: absolute;
-  top: calc(100% + 0.2em);
+  top: calc(100% + 0.35em);
   left: 50%;
   transform: translateX(-50%);
   min-width: 1.5rem;
   padding: 0 0.3rem;
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--font-ui);
+  border-radius: 4px;
+  background: var(--measure);
+  color: var(--button-ink);
+  font-family: var(--font-mono);
   font-size: var(--size-label);
   font-style: normal;
   font-weight: 700;

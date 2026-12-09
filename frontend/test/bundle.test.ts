@@ -75,18 +75,33 @@ describe("wording", () => {
 describe("visual rules", () => {
   const css = walkFiles("src").filter((f) => f.endsWith(".css"));
 
-  it("styles use no gradients, glass, glow, blur, texture or remote images", () => {
-    const banned = /gradient\(|backdrop-filter|text-shadow|filter:\s*(blur|drop-shadow)|url\(|@import|mix-blend-mode/i;
+  // Phase 7D (D49): gradients are allowed inside measurement drawings and as faint surface light;
+  // glass, glow, blur, blend modes, texture and remote images stay out.
+  it("styles use no glass, glow, blur, texture or remote images", () => {
+    const banned = /backdrop-filter|text-shadow|filter:\s*(blur|drop-shadow)|url\(|@import|mix-blend-mode/i;
     for (const file of css) {
       const text = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
       expect(text, file).not.toMatch(banned);
     }
   });
 
-  it("allows box-shadow only as an unblurred hairline ring", () => {
+  it("allows box-shadow only as a hairline ring or one of the two shared depth tokens", () => {
     for (const file of css) {
       const shadows = readFileSync(file, "utf8").match(/box-shadow:[^;]+;/g) ?? [];
-      for (const shadow of shadows) expect(shadow, file).toMatch(/^box-shadow:\s*(none|0 0 0 \d+(\.\d+)?px [^,;]+);$/);
+      for (const shadow of shadows)
+        expect(shadow, file).toMatch(/^box-shadow:\s*(none|0 0 0 \d+(\.\d+)?px [^,;]+|var\(--shadow-(raised|sheet)\));$/);
+    }
+  });
+
+  it("defines depth tokens as dark, offset shadows, never a coloured glow", () => {
+    const global = readFileSync("src/styles/global.css", "utf8");
+    const tokens = global.match(/--shadow-(raised|sheet):[^;]+;/g) ?? [];
+    expect(tokens.length).toBe(4);
+    for (const token of tokens) {
+      for (const layer of token.replace(/^--shadow-\w+:\s*/, "").replace(/;$/, "").split(/,(?![^(]*\))/)) {
+        // Either a 1px inset highlight or a downward shadow with a negative spread, in black or brown.
+        expect(layer.trim(), token).toMatch(/^(0 1px 0 0 rgb\(255 255 255 \/ [\d.]+\) inset|0 \d+px \d+px -\d+px rgb\((0 0 0|60 44 20) \/ [\d.]+\))$/);
+      }
     }
   });
 
@@ -143,12 +158,26 @@ describe("production bundle", () => {
 
   it("loads nothing from outside its own origin", () => {
     // Allowed: XML namespace identifiers and React's production error-reference text, neither fetched.
-    const allowed = /^https?:\/\/(www\.w3\.org\/|react\.dev\/errors\/)/;
+    // Motion's error messages carry a troubleshooting link in their text; nothing fetches it.
+    const allowed = /^https?:\/\/(www\.w3\.org\/|react\.dev\/errors\/|motion\.dev\/troubleshooting\/)/;
     for (const file of files) {
       const urls = read(file).match(/https?:\/\/[^\s"'`)<>]+/g) ?? [];
       expect(urls.filter((u) => !allowed.test(u)), file).toEqual([]);
-      expect(read(file)).not.toMatch(/@font-face|@import|fonts\.googleapis|gtag|analytics|sentry/i);
+      expect(read(file)).not.toMatch(/@import|fonts\.googleapis|fonts\.gstatic|gtag|analytics|sentry/i);
     }
+  });
+
+  it("bundles its two font families as same-origin files", () => {
+    const sheets = files.filter((f) => f.endsWith(".css")).map(read).join("\n");
+    const faces = sheets.match(/@font-face\{[^}]*\}/g) ?? [];
+    expect(faces.length).toBeGreaterThan(0);
+    const families = new Set(faces.map((f) => /font-family:\s*([^;]+)/.exec(f)?.[1]?.replace(/["']/g, "")));
+    expect([...families].sort()).toEqual(["Bricolage Grotesque Variable", "JetBrains Mono Variable"]);
+    for (const face of faces) {
+      for (const [, ref] of face.matchAll(/url\(([^)]+)\)/g)) expect(ref).toMatch(/^\/assets\/[^/]+\.woff2$/);
+    }
+    const fonts = files.filter((f) => /\.woff2$/.test(f));
+    expect(fonts.length).toBeGreaterThan(0);
   });
 
   it("uses no inline script or style in the page (backend CSP)", () => {
@@ -163,7 +192,7 @@ describe("production bundle", () => {
   });
 
   it("ships the three tracked final-test figures byte for byte, as same-origin files", () => {
-    const svgs = files.filter((f) => f.endsWith(".svg"));
+    const svgs = files.filter((f) => f.endsWith(".svg") && !f.endsWith("favicon.svg"));
     const hashes = svgs.map((f) => createHash("sha256").update(readFileSync(f)).digest("hex")).sort();
     expect(hashes).toEqual(RESULTS.sources.figures.map((f) => f.sha256).sort());
     for (const svg of svgs) expect(svg.replace(/\\/g, "/")).toMatch(/\/assets\/[^/]+\.svg$/);

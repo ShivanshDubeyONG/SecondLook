@@ -1,0 +1,117 @@
+.lens {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.label {
+  fill: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+}
+
+.guide {
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.origin {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.word {
+  fill: var(--ink-3);
+  opacity: 0.32;
+}
+
+.baseline {
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+}
+
+.token {
+  stroke: var(--measure-dim);
+  stroke-linecap: round;
+}
+
+.token[data-hot] {
+  stroke: var(--measure);
+}
+
+.head {
+  stroke: var(--measure);
+  stroke-width: 1.25;
+  opacity: 0.55;
+}
+
+.branch {
+  fill: none;
+  stroke: var(--measure);
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.branchEnd {
+  fill: var(--measure);
+}
+
+.lensFill {
+  fill: var(--measure-faint);
+}
+
+.lensRing {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.75;
+}
+
+.lensTrack {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  stroke-dasharray: 1 7;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tick {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.sample {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.sample[data-minority] {
+  stroke: var(--state-uncertain);
+  opacity: 1;
+}
+
+.group {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.group[data-minority] {
+  stroke: var(--state-uncertain);
+}
+
+.lens[data-mode="analyzing"] .lensRing {
+  stroke: var(--measure);
+}

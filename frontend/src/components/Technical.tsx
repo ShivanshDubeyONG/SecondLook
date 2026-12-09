@@ -690,12 +690,18 @@ export function Technical({
   result,
   about,
   onSelectToken,
+  open: openProp,
+  onToggle,
 }: {
   result: AppResult;
   about: About;
   onSelectToken: (generationIndex: number) => void;
+  /** Controlled when given (the evidence tracks open it too); otherwise closed by default. */
+  open?: boolean;
+  onToggle?: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
   const [tab, setTab] = useState<Tab>("risk");
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const base = useId();
@@ -729,7 +735,8 @@ export function Technical({
           aria-controls={`${base}-body`}
           aria-label={open ? T.hide : T.show}
           onClick={() => {
-            setOpen((o) => !o);
+            if (onToggle) onToggle();
+            else setOpenState((o) => !o);
           }}
         >
           {open ? COPY.result.details.hide : COPY.result.details.show}

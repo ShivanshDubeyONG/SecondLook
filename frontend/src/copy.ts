@@ -62,6 +62,12 @@ export const COPY = {
 
   ask: {
     heading: "Ask",
+    headline: "Ask the model.",
+    headlineAccent: "See where it hesitates.",
+    support:
+      "A local model writes the answer. SecondLook then measures how unsure it was at each token, and how far five more answers drift in meaning.",
+    local: "Runs on this computer",
+    models: (state: string) => `Models: ${state}`,
     label: "Question",
     placeholder: "Ask a short factual question…",
     analyze: "Analyze",
@@ -106,8 +112,15 @@ export const COPY = {
     heading: "The four states",
   },
 
+  lens: {
+    caption: "Illustration of what is measured — not model output.",
+  },
+
   analyzing: {
     heading: "Analyzing locally…",
+    stagesLabel: "What runs, in order",
+    stages: ["Answer", "Token measurements", "Five samples", "Meaning groups", "Risk model", "State"],
+    stagesNote: "Progress is not reported, so no step is marked as current.",
     line: "Generating an answer and checking its uncertainty.",
     elapsedLabel: "Elapsed time",
     longWait:
@@ -132,6 +145,7 @@ export const COPY = {
     cutMark: "cut off",
     stateHeading: "State",
     evaluationLabel: "On the final test",
+    fieldNote: "One mark per token of the answer, in order; a taller mark means the chosen token was more surprising to the model.",
     riskHelpToggle: "About this estimate",
     announceDone: (label: string) => `Analysis finished. State: ${label}.`,
     savedNote: "Saved to local history.",
@@ -150,6 +164,24 @@ export const COPY = {
       cut: "cut off at the token limit",
       greedy: "greedy",
     },
+  },
+
+  evidence: {
+    heading: "Three readings of this answer",
+    tokens: "Token signal",
+    samples: "Sample agreement",
+    risk: "Risk model",
+    tokenReading: (token: string, nats: string) => `Most surprising token “${token}”, ${nats}`,
+    tokenNone: "No ordinary tokens to measure.",
+    samplesReading: (groups: number, total: number) =>
+      groups === 1
+        ? `All ${String(total)} samples fall in one meaning group`
+        : `${String(total)} samples fall in ${String(groups)} meaning groups`,
+    samplesUngrouped: (total: number) => `${String(total)} samples, not grouped by meaning`,
+    samplesNone: "No samples were generated.",
+    riskReading: (risk: string) => `${risk} estimated risk of an incorrect answer`,
+    riskNone: "No risk was computed for this result.",
+    note: "Filled dots are samples in a group whose meaning matches the main answer. Select a reading to open its detail.",
   },
 
   marks: {
@@ -173,7 +205,7 @@ export const COPY = {
     selectHint: "Select a token to inspect it.",
     segmentName: (text: string, level: string | null, special: boolean) =>
       special
-        ? `Special token ${text}`
+        ? `End of answer (special token ${text})`
         : level === null
           ? text
           : `${text}, ${level}`,

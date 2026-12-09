@@ -1,0 +1,30 @@
+.mark {
+  flex: none;
+  display: block;
+  overflow: visible;
+}
+
+.ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+}
+
+.lens {
+  fill: currentColor;
+}
+
+/* While analyzing, the second reading drifts away from the first and settles back. */
+.mark[data-live] .second {
+  animation: drift 2.8s var(--ease) infinite;
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(2.2px, -1.4px);
+  }
+}

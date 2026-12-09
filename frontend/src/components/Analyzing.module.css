@@ -1,85 +1,143 @@
-/* Analyzing: a quiet panel under the disabled form. No stages, no percentage. */
+/* Analyzing: the live mark, the real elapsed time, an indeterminate activity rule and the static
+   list of steps. No step is highlighted and there is no percentage. */
 .analyzing {
   display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-5);
-  padding: var(--space-5) var(--space-6);
+  gap: var(--space-5);
+  padding: var(--space-6);
   border: 1px solid var(--rule);
-  background: var(--surface);
+  border-radius: var(--radius-lg);
+  background: var(--lift), var(--surface);
+  box-shadow: var(--shadow-raised);
 }
 
 .head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-5);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.mark {
+  color: var(--measure);
+}
+
+.titles {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .heading {
-  font-family: var(--font-reading);
-  font-size: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.elapsed {
-  color: var(--ink-2);
-  font-size: var(--size-body);
-}
-
-.activity {
-  position: relative;
-  height: 2px;
-  overflow: hidden;
-  background: var(--rule);
-}
-
-.runner {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 18%;
-  background: var(--measure);
-  animation: travel 1.8s var(--ease) infinite;
-}
-
-@keyframes travel {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(560%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .runner {
-    width: 100%;
-    background: none;
-    border-top: 2px dashed var(--measure);
-  }
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2.125rem);
+  font-weight: 680;
+  letter-spacing: -0.025em;
 }
 
 .line {
   color: var(--ink-2);
 }
 
-.note {
+.elapsed {
+  align-self: start;
+  min-width: 3.5rem;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: var(--size-body);
+  text-align: center;
+}
+
+/* An indeterminate rule: a short segment sweeping a hairline. It states activity, not progress. */
+.activity {
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--rule);
+}
+
+.runner {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 22%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--measure), transparent);
+  animation: sweep 1.8s var(--ease) infinite;
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(460%);
+  }
+}
+
+.stages {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.stagesLabel {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.stageList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--rule);
+}
+
+.stage {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface);
   color: var(--ink-2);
   font-size: var(--size-small);
 }
 
-@media (max-width: 40rem) {
+.stageNumber {
+  flex: none;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+}
+
+.note,
+.long {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.long {
+  color: var(--ink-2);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--state-uncertain);
+}
+
+@media (max-width: 34rem) {
   .analyzing {
     padding: var(--space-4);
   }
-}
 
-@media (forced-colors: active) {
-  .runner {
-    forced-color-adjust: none;
-    background: CanvasText;
+  .head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .elapsed {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .stageList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

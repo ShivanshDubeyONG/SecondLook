@@ -143,7 +143,11 @@ describe("initial screen", () => {
     expect(screen.getByRole("button", { name: COPY.ask.analyze })).toBeDisabled();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.queryByText(/\d+\s?%/)).toBeNull();
-    expect(screen.queryByText(/five samples/)).toBeNull();
+    // D49: the steps are listed statically, in order; none is marked as the current one.
+    const steps = within(screen.getByRole("region", { name: COPY.analyzing.heading })).getAllByRole("listitem");
+    expect(steps.map((s) => s.textContent.replace(/^\d+/, ""))).toEqual([...COPY.analyzing.stages]);
+    for (const step of steps) expect(step).not.toHaveAttribute("aria-current");
+    expect(screen.getByText(COPY.analyzing.stagesNote)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /cancel/i })).toBeNull();
   });
 
@@ -340,7 +344,7 @@ describe("token marks and reader", () => {
   it("shows the end-of-answer special token as not answer text", async () => {
     await showResult("consistent");
     await openTokens();
-    const special = screen.getByRole("option", { name: /^Special token/ });
+    const special = screen.getByRole("option", { name: /^End of answer \(special token/ });
     await userEvent.click(special);
     expect(screen.getByText(COPY.reader.special)).toBeInTheDocument();
     expect(screen.getByText(ABOUT.honesty.token_caption)).toBeInTheDocument();

@@ -4,6 +4,7 @@
 // only value this page stores is the theme choice; saving a result is an explicit per-question
 // opt-in handled by the backend. In development, `dev` adds the synthetic-scenario controls
 // (never in production).
+import { MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ApiError,
@@ -20,7 +21,7 @@ import type { About, AppResult, HistoryList } from "./api/types.ts";
 import styles from "./App.module.css";
 import { Analyzing } from "./components/Analyzing.tsx";
 import { Footer } from "./components/Footer.tsx";
-import { Header, type Readiness } from "./components/Header.tsx";
+import { Header, readinessText, type Readiness } from "./components/Header.tsx";
 import { Nav } from "./components/Nav.tsx";
 import { HistoryDrawer, type HistoryState } from "./components/HistoryDrawer.tsx";
 import { Help } from "./components/Help.tsx";
@@ -28,6 +29,7 @@ import { QuestionForm } from "./components/QuestionForm.tsx";
 import { ReplayBanner } from "./components/ReplayBanner.tsx";
 import { ResultView } from "./components/ResultView.tsx";
 import { COPY } from "./copy.ts";
+import { UncertaintyLens } from "./graphics/UncertaintyLens.tsx";
 import { applyTheme, readThemeSetting, writeThemeSetting, type ThemeSetting } from "./lib/theme.ts";
 import { useView, type View } from "./lib/views.ts";
 import { EvaluationResults } from "./views/EvaluationResults.tsx";
@@ -205,6 +207,8 @@ export function App({ dev }: { dev?: DevHooks }) {
       setNotice(null);
       setReplay(null);
       setLive({ kind: "analyzing", question: text, startedAt: Date.now() });
+      // The analyzing panel replaces the headline above the field: start the view at its top.
+      window.scrollTo(0, 0);
       setAnnouncement(COPY.analyzing.heading);
       try {
         const result = await analyze(text, withSave);
@@ -333,15 +337,19 @@ export function App({ dev }: { dev?: DevHooks }) {
     />
   );
 
+  const tagline = about?.honesty.tagline ?? COPY.fallbackTagline;
+  // Areas and states enter with a short rise; nothing waits on an exit, so focus moves at once.
+  const enter = { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 } };
+
   return (
-    <>
+    <MotionConfig reducedMotion="user" transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}>
       <a className="skip-link" href="#main">
         {COPY.skipLink}
       </a>
       {dev?.panel}
       <div className={styles.page}>
         <Header
-          tagline={about?.honesty.tagline ?? COPY.fallbackTagline}
+          nav={<Nav view={view} onView={setView} />}
           readiness={readiness}
           theme={theme}
           onTheme={(setting) => {
@@ -356,7 +364,6 @@ export function App({ dev }: { dev?: DevHooks }) {
           }}
           historyButtonRef={historyButton}
         />
-        <Nav view={view} onView={setView} />
         <main id="main" className={styles.main} tabIndex={-1}>
           <h1 className="sr-only">{COPY.product}</h1>
           {pageProblem && (
@@ -364,9 +371,13 @@ export function App({ dev }: { dev?: DevHooks }) {
               {pageProblem}
             </p>
           )}
-          {view === "results" && <EvaluationResults headingRef={viewHeading} />}
-          {view === "how-it-works" && <HowItWorks headingRef={viewHeading} />}
-          {view === "failure-lab" && <FailureLab headingRef={viewHeading} />}
+          {view !== "analyze" && (
+            <motion.div key={view} {...enter}>
+              {view === "results" && <EvaluationResults headingRef={viewHeading} />}
+              {view === "how-it-works" && <HowItWorks headingRef={viewHeading} />}
+              {view === "failure-lab" && <FailureLab headingRef={viewHeading} />}
+            </motion.div>
+          )}
           {view === "analyze" && replay && (
             <ReplayBanner
               savedAt={replay.created_at}
@@ -385,6 +396,7 @@ export function App({ dev }: { dev?: DevHooks }) {
           {view !== "analyze" ? null : shown && about ? (
             <ResultView
               key={`${shown.created_at}-${shown.record_id ?? "live"}`}
+              tagline={tagline}
               result={shown}
               about={about}
               notice={dev?.notice}
@@ -392,21 +404,48 @@ export function App({ dev }: { dev?: DevHooks }) {
               onAskAnother={askAnother}
             />
           ) : (
-            <section className={styles.ask} aria-labelledby="ask-heading">
-              <h2 id="ask-heading" className="sr-only">
-                {COPY.ask.heading}
-              </h2>
-              {form}
-              {notice && (
-                <p key={notice.id} className={styles.problem} role="alert">
-                  {notice.text}
-                </p>
-              )}
-              {live.kind === "analyzing" ? <Analyzing startedAt={live.startedAt} /> : <Help about={about} />}
-            </section>
+            <motion.section key="ask" className={styles.ask} data-live={live.kind} aria-labelledby={live.kind === "analyzing" ? undefined : "ask-heading"} {...enter}>
+              <div className={styles.askMain}>
+                {live.kind === "analyzing" ? (
+                  <Analyzing startedAt={live.startedAt} />
+                ) : (
+                  <div className={styles.intro}>
+                    <h2 id="ask-heading" className={styles.headline}>
+                      <span>{COPY.ask.headline}</span> <span className={styles.accent}>{COPY.ask.headlineAccent}</span>
+                    </h2>
+                    <p className={styles.tagline}>{tagline}</p>
+                    <p className={styles.support}>{COPY.ask.support}</p>
+                  </div>
+                )}
+                {form}
+                {notice && (
+                  <p key={notice.id} className={styles.problem} role="alert">
+                    {notice.text}
+                  </p>
+                )}
+                <ul className={styles.indicators}>
+                  <li>
+                    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                      <rect x="2.5" y="3" width="11" height="7.5" rx="1.2" />
+                      <path d="M5.5 13h5" />
+                    </svg>
+                    {COPY.ask.local}
+                  </li>
+                  <li data-readiness={readiness.kind}>
+                    <span className={styles.readyDot} aria-hidden="true" />
+                    {COPY.ask.models(readinessText(readiness))}
+                  </li>
+                </ul>
+                {live.kind !== "analyzing" && <Help about={about} />}
+              </div>
+              <figure className={styles.illustration}>
+                <UncertaintyLens mode={live.kind === "analyzing" ? "analyzing" : "idle"} />
+                <figcaption className={styles.caption}>{COPY.lens.caption}</figcaption>
+              </figure>
+            </motion.section>
           )}
         </main>
-        <Footer limitations={limitations} version={about?.app_version ?? null} />
+        <Footer tagline={tagline} limitations={limitations} version={about?.app_version ?? null} />
       </div>
       {historyOpen && (
         <HistoryDrawer
@@ -422,6 +461,6 @@ export function App({ dev }: { dev?: DevHooks }) {
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>
-    </>
+    </MotionConfig>
   );
 }

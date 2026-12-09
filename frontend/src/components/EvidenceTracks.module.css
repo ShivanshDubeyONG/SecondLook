@@ -1,0 +1,197 @@
+/* Three tracks, one per reading: index, name, a small drawing of the real value, the value in
+   words and an open marker. Rows on a shared hairline rail, not cards. */
+.tracks {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-top: var(--space-7);
+}
+
+.heading {
+  font-size: var(--size-section);
+  font-weight: 680;
+  letter-spacing: -0.025em;
+}
+
+.list {
+  display: grid;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.list > li {
+  border-bottom: 1px solid var(--rule);
+}
+
+.track {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(9rem, 13rem) minmax(10rem, 1fr) minmax(0, 1.2fr) 1.5rem;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 5rem;
+  padding: var(--space-4) var(--space-3);
+  border: 0;
+  background: transparent;
+  text-align: start;
+  transition: background-color var(--quick) var(--ease);
+}
+
+.track:hover {
+  background: var(--hover);
+}
+
+.track:focus-visible {
+  outline-offset: -2px;
+}
+
+.track[aria-expanded="true"] {
+  background: var(--surface);
+}
+
+.index {
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.visual {
+  min-width: 0;
+}
+
+.reading {
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+.chevron {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--settle) var(--ease-out);
+}
+
+.track[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+  stroke: var(--ink);
+}
+
+/* Sample agreement: dots grouped by meaning group, each group lettered. */
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--ink-2);
+  border-radius: 50%;
+}
+
+.group[data-main] .dot {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.letter {
+  margin-inline-start: 2px;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+}
+
+/* Risk model: the estimate on a 0–100% scale, coloured by the result's state. */
+.scale {
+  position: relative;
+  display: block;
+  height: 30px;
+}
+
+.scaleTrack {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 8px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--rule-strong), var(--state-uncertain) 60%, var(--state-high));
+  opacity: 0.55;
+}
+
+.scaleMark {
+  position: absolute;
+  top: 2px;
+  width: 3px;
+  height: 16px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+
+.scaleEnd {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  color: var(--ink-3);
+  font-size: 0.6875rem;
+  line-height: 1;
+}
+
+.scaleEnd[data-end="high"] {
+  left: auto;
+  right: 0;
+}
+
+.note {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+@media (max-width: 60rem) {
+  .track {
+    grid-template-columns: 2rem minmax(0, 1fr) 1.5rem;
+    grid-template-areas:
+      "index title chevron"
+      ". visual visual"
+      ". reading reading";
+    row-gap: var(--space-2);
+  }
+
+  .index {
+    grid-area: index;
+  }
+
+  .title {
+    grid-area: title;
+  }
+
+  .visual {
+    grid-area: visual;
+  }
+
+  .reading {
+    grid-area: reading;
+  }
+
+  .chevron {
+    grid-area: chevron;
+  }
+}

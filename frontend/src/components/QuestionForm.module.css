@@ -1,4 +1,5 @@
-/* The question form: one framed field with the Analyze button inside it. */
+/* The question form: one large framed field with the Analyze control inside it. A measurement
+   rule along the frame's lower edge lights when the field has focus. */
 .form {
   display: grid;
   gap: var(--space-2);
@@ -8,19 +9,32 @@
 .label {
   color: var(--ink-3);
   font-size: var(--size-label);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 560;
 }
 
 .row {
+  position: relative;
   display: flex;
   align-items: flex-end;
   gap: 0;
   border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: var(--radius-lg);
+  background: var(--lift), var(--surface);
+  box-shadow: var(--shadow-raised);
   transition: border-color var(--quick) var(--ease);
+}
+
+.row::after {
+  content: "";
+  position: absolute;
+  left: var(--space-5);
+  right: var(--space-5);
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--measure) 20%, var(--measure) 80%, transparent);
+  transform: scaleX(0);
+  transition: transform var(--settle) var(--ease-out);
 }
 
 .row:hover {
@@ -28,23 +42,28 @@
 }
 
 .row:focus-within {
-  border-color: var(--focus);
-  box-shadow: 0 0 0 1px var(--focus);
+  border-color: var(--ink-3);
+}
+
+.row:focus-within::after {
+  transform: scaleX(1);
 }
 
 .field {
   flex: 1;
   min-width: 0;
-  min-height: 6rem;
-  max-height: 12rem;
+  min-height: 7.5rem;
+  max-height: 14rem;
   field-sizing: content;
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-5) var(--space-5) var(--space-4);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
   background: transparent;
-  font-family: var(--font-reading);
-  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
-  line-height: 1.4;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.05rem + 0.7vw, 1.625rem);
+  font-weight: 450;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
   resize: none;
 }
 
@@ -59,7 +78,8 @@
 }
 
 .field:focus-visible {
-  outline: none;
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
 }
 
 .row:has(.field[aria-invalid="true"]) {
@@ -68,10 +88,25 @@
 
 .analyze {
   flex: none;
-  min-width: 9rem;
-  min-height: 3rem;
+  min-width: 9.5rem;
+  min-height: 3.25rem;
   margin: var(--space-3);
   font-size: var(--size-body);
+}
+
+.arrow {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--quick) var(--ease);
+}
+
+.analyze:hover:not(:disabled) .arrow {
+  transform: translateX(3px);
 }
 
 .meta {
@@ -162,7 +197,8 @@
   }
 
   .field {
-    min-height: 5rem;
+    min-height: 5.5rem;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     padding: var(--space-3) var(--space-4);
   }
 

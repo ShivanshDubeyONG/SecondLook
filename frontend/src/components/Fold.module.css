@@ -1,13 +1,19 @@
+/* A detailed section: a heading row with a disclosure control; the body opens beneath. */
 .fold {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
   min-width: 0;
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-5) var(--space-6);
   border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  transition: background-color var(--settle) var(--ease);
+  scroll-margin-top: 6rem;
 }
 
 .fold[data-open] {
-  background: var(--surface);
+  background: var(--lift), var(--surface);
+  box-shadow: var(--shadow-raised);
 }
 
 .head {
@@ -19,23 +25,34 @@
 }
 
 .heading {
-  font-family: var(--font-reading);
   font-size: var(--size-section);
-  font-weight: 600;
-  line-height: 1.25;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  scroll-margin-top: 6rem;
 }
 
 .summary {
+  margin-top: var(--space-1);
   color: var(--ink-2);
   font-size: var(--size-small);
 }
 
 .chevron {
-  margin-inline-start: var(--space-2);
+  margin-inline-start: var(--space-1);
+  font-family: var(--font-mono);
 }
 
 .body {
   min-width: 0;
+  animation: open var(--settle) var(--ease-out);
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 
 @media (max-width: 40rem) {

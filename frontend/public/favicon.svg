@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <style>
+    .m { color: #17150f; }
+    @media (prefers-color-scheme: dark) { .m { color: #f2ede3; } }
+  </style>
+  <defs>
+    <clipPath id="c"><circle cx="9.25" cy="12.75" r="6.5"/></clipPath>
+  </defs>
+  <g class="m">
+    <circle cx="9.25" cy="12.75" r="6.5" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <circle cx="15" cy="10.25" r="6.25" fill="currentColor" clip-path="url(#c)"/>
+    <circle cx="15" cy="10.25" r="6.25" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </g>
+</svg>

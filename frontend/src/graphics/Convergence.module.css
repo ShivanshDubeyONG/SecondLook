@@ -1,0 +1,77 @@
+.convergence {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  height: auto;
+}
+
+.path {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.4;
+  opacity: 0.7;
+  transition: stroke var(--quick) var(--ease), opacity var(--quick) var(--ease);
+}
+
+.path[data-active] {
+  stroke: var(--measure);
+  stroke-width: 2.2;
+  opacity: 1;
+}
+
+.link {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-dasharray: 3 4;
+}
+
+.sample {
+  fill: var(--surface-2);
+  stroke: var(--ink-3);
+  stroke-width: 1.4;
+}
+
+.sample[data-active] {
+  stroke: var(--measure);
+  fill: var(--tint-2);
+}
+
+.sampleText,
+.groupText,
+.mainText {
+  fill: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-anchor: middle;
+}
+
+.group {
+  fill: var(--surface-3);
+  stroke: var(--ink-2);
+  stroke-width: 1.6;
+}
+
+.group[data-main] {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+
+.group[data-main] + .groupText {
+  fill: var(--paper);
+  font-weight: 700;
+}
+
+.groupText {
+  font-size: 11px;
+}
+
+.main {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+
+.mainText {
+  fill: var(--ink);
+}

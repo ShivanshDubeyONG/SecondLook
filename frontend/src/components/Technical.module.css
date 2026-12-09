@@ -1,14 +1,17 @@
 /* Technical details: a ledger drawer. Tables are ruled, numbers tabular, code sparing. */
 .technical {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
   min-width: 0;
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-5) var(--space-6);
   border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  scroll-margin-top: 6rem;
 }
 
 .technical[data-open] {
-  background: var(--surface);
+  background: var(--lift), var(--surface);
+  box-shadow: var(--shadow-raised);
 }
 
 .head {
@@ -20,10 +23,11 @@
 }
 
 .heading {
-  font-family: var(--font-reading);
   font-size: var(--size-section);
-  font-weight: 600;
-  line-height: 1.25;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  scroll-margin-top: 6rem;
 }
 
 .summary {

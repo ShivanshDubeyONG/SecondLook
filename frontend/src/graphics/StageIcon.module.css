@@ -1,0 +1,55 @@
+.icon {
+  display: block;
+  width: 56px;
+  height: 52px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ink {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+
+.guide {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.4;
+}
+
+.solid {
+  fill: var(--ink-3);
+  opacity: 0.6;
+}
+
+.measure {
+  fill: none;
+  stroke: var(--measure);
+  stroke-width: 2.4;
+}
+
+.branch {
+  fill: none;
+  stroke: var(--measure);
+  stroke-width: 1.2;
+}
+
+.amber {
+  fill: none;
+  stroke: var(--state-uncertain);
+  stroke-width: 1.6;
+}
+
+.fillAmber {
+  fill: var(--state-uncertain);
+}
+
+.fillInk {
+  fill: var(--state-consistent);
+}
+
+.fillHigh {
+  fill: var(--state-high);
+}

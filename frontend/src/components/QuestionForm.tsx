@@ -111,6 +111,9 @@ export function QuestionForm(props: {
         />
         <button type="submit" className={`btn ${styles.analyze ?? ""}`} data-variant="primary" disabled={!ready}>
           {COPY.ask.analyze}
+          <svg className={styles.arrow} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M4 10h11M11 5.5 15.5 10 11 14.5" />
+          </svg>
         </button>
       </div>
       {showCounter && (

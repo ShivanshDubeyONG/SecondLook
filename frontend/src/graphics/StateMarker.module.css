@@ -1,0 +1,62 @@
+.marker {
+  --c: var(--ink);
+  display: block;
+  width: 132px;
+  height: auto;
+  flex: none;
+  overflow: visible;
+  color: var(--c);
+}
+
+.marker[data-state="consistent"] {
+  --c: var(--state-consistent);
+}
+
+.marker[data-state="uncertain"] {
+  --c: var(--state-uncertain);
+}
+
+.marker[data-state="high_risk"] {
+  --c: var(--state-high);
+}
+
+.marker[data-state="not_assessed"] {
+  --c: var(--state-none);
+}
+
+.first {
+  fill: var(--paper);
+  stroke: var(--c);
+  stroke-width: 2.5;
+}
+
+.second {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 5;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.fill {
+  fill: currentColor;
+}
+
+.stroke {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+@media (max-width: 34rem) {
+  .marker {
+    width: 96px;
+  }
+}
+
+@media (forced-colors: active) {
+  .marker {
+    --c: CanvasText;
+  }
+}

@@ -10,6 +10,7 @@ import reliabilityEqualWidth from "../results/figures/reliability_equal_width.sv
 import selectiveRisk from "../results/figures/selective_risk.svg";
 import type { RiskState } from "../api/types.ts";
 import { StateGlyph } from "../components/StateGlyph.tsx";
+import { ResultsHero } from "./ResultsHero.tsx";
 import styles from "./Sections.module.css";
 
 const FIGURE_URLS: Record<string, string> = {
@@ -70,6 +71,8 @@ export function EvaluationResults({ headingRef }: { headingRef?: Ref<HTMLHeading
         </h2>
         <p className={styles.lead}>{C.lead}</p>
       </header>
+
+      <ResultsHero />
 
       <section className={styles.block} aria-labelledby="reading-heading">
         <h3 id="reading-heading" className={styles.subheading}>

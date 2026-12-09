@@ -262,7 +262,8 @@ describe("How it works", () => {
   it("explains the pipeline in order, with technical definitions closed", () => {
     render(<HowItWorks />);
     const steps = within(screen.getByRole("list")).getAllByRole("listitem");
-    expect(steps.map((s) => s.querySelector("p")?.textContent)).toEqual([
+    // Each step name carries a decorative, aria-hidden step number before it.
+    expect(steps.map((s) => s.querySelector("p")?.textContent.replace(/^\d+/, ""))).toEqual([
       "Question",
       "Concise answer",
       "Token uncertainty and five samples",
@@ -330,7 +331,7 @@ describe("responsive structure", () => {
     expect(css).toMatch(/\.cases \{[^}]*minmax\(min\(100%, 26rem\), 1fr\)/);
     expect(css).toMatch(/\.chart img \{[^}]*width: 100%;[^}]*height: auto/);
     const navCss = await readFile("src/components/Nav.module.css", "utf8");
-    expect(navCss).toMatch(/flex-wrap: wrap/);
+    expect(navCss).toMatch(/\.nav \{[^}]*overflow-x: auto/);
     expect(navCss).toMatch(/min-height: var\(--target\)/);
   });
 

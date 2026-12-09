@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import type { AppResult, EquivalenceEvidence, Sample } from "../api/types.ts";
 import { COPY } from "../copy.ts";
 import { RELATIONSHIP_TEXT, collate, wordDifferences } from "../lib/collation.ts";
+import { Convergence } from "../graphics/Convergence.tsx";
 import { formatProbability } from "../lib/format.ts";
 import styles from "./MeaningGroups.module.css";
 
@@ -177,13 +178,18 @@ export function MeaningGroups({ result, agreementNote }: { result: AppResult; ag
       </div>
 
       {base !== null && (
-        <div className={styles.base} data-linked={matching.length > 0 || undefined}>
-          <p className="kicker">{COPY.collation.mainLabel}</p>
-          <p className={styles.baseText} dir="auto">
-            {base}
-          </p>
-          {relation && <p className={styles.relation}>{RELATIONSHIP_TEXT[relation.primary_relationship]}</p>}
-          <p className={styles.baseNote}>{COPY.collation.baseNote}</p>
+        <div className={styles.overview}>
+          <div className={styles.base} data-linked={matching.length > 0 || undefined}>
+            <p className="kicker">{COPY.collation.mainLabel}</p>
+            <p className={styles.baseText} dir="auto">
+              {base}
+            </p>
+            {relation && <p className={styles.relation}>{RELATIONSHIP_TEXT[relation.primary_relationship]}</p>}
+            <p className={styles.baseNote}>{COPY.collation.baseNote}</p>
+          </div>
+          {semantic && groups.length > 0 && (
+            <Convergence groups={groups} total={total} selected={selectedSample?.sample_index ?? null} />
+          )}
         </div>
       )}
 

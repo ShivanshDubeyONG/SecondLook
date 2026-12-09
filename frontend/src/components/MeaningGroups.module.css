@@ -15,9 +15,9 @@
 }
 
 .heading {
-  font-family: var(--font-reading);
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-size: 1.1875rem;
+  font-weight: 680;
+  letter-spacing: -0.02em;
   line-height: 1.25;
 }
 
@@ -25,6 +25,25 @@
   color: var(--ink-2);
   font-size: var(--size-small);
   font-weight: 600;
+}
+
+/* The main answer beside the convergence drawing. */
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 28rem);
+  align-items: center;
+  gap: var(--space-5) var(--space-7);
+  padding: var(--space-5);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--sunk);
+}
+
+@media (max-width: 52rem) {
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-4);
+  }
 }
 
 .base {
@@ -40,9 +59,11 @@
 }
 
 .baseText {
-  font-family: var(--font-reading);
-  font-size: 1.75rem;
-  line-height: 1.25;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2.25rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
 }
 
 .relation {
@@ -125,18 +146,16 @@
 }
 
 .letter {
-  font-family: var(--font-reading);
-  font-size: 1.875rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 720;
   line-height: 1;
 }
 
 .groupName {
   color: var(--ink-3);
   font-size: var(--size-label);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 560;
 }
 
 .positions {
@@ -151,6 +170,8 @@
   width: 1.5rem;
   height: 1.5rem;
   border: 1px solid var(--rule-strong);
+  border-radius: 50%;
+  font-family: var(--font-mono);
   color: var(--ink-3);
   font-size: var(--size-label);
   font-variant-numeric: tabular-nums;
@@ -170,6 +191,7 @@
 .mainMarker {
   padding: 0 var(--space-2);
   border: 1px solid var(--ink);
+  border-radius: 999px;
   font-size: var(--size-label);
   font-weight: 650;
 }
@@ -206,6 +228,11 @@
   background: var(--hover);
 }
 
+.readingButton {
+  border-radius: 0 var(--radius) var(--radius) 0;
+  transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease);
+}
+
 .readingButton[aria-pressed="true"] {
   border-inline-start-color: var(--measure);
   background: var(--tint-1);
@@ -220,8 +247,9 @@
 }
 
 .readingText {
-  font-family: var(--font-reading);
+  font-family: var(--font-display);
   font-size: 1.25rem;
+  font-weight: 500;
   line-height: 1.4;
 }
 

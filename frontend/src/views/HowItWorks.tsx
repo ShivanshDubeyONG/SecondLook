@@ -1,7 +1,9 @@
 // The How it works area: the pipeline in plain language, with the exact definitions behind a
 // closed disclosure. No evaluation numbers; those live on the Results page.
+import { motion } from "motion/react";
 import type { Ref } from "react";
 import { HOW_COPY as C } from "../content.ts";
+import { StageIcon } from "../graphics/StageIcon.tsx";
 import styles from "./Sections.module.css";
 
 function Terms({ items }: { items: readonly { term: string; text: string }[] }) {
@@ -32,10 +34,27 @@ export function HowItWorks({ headingRef }: { headingRef?: Ref<HTMLHeadingElement
           {C.pipeline.heading}
         </h3>
         <ol className={styles.pipeline}>
-          {C.pipeline.steps.map((step) => (
+          {C.pipeline.steps.map((step, i) => (
             <li key={step.name} className={styles.step}>
-              <p className={styles.stepName}>{step.name}</p>
-              <p>{step.text}</p>
+              {/* Only the drawing reveals on scroll; the step text is always shown. */}
+              <motion.span
+                className={styles.stepArt}
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <StageIcon index={i} />
+              </motion.span>
+              <div className={styles.stepText}>
+                <p className={styles.stepName}>
+                  <span className={`${styles.stepNumber ?? ""} mono`} aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  {step.name}
+                </p>
+                <p>{step.text}</p>
+              </div>
             </li>
           ))}
         </ol>

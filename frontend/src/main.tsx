@@ -1,6 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
+// Fonts are bundled from local packages (no font CDN): Bricolage Grotesque with its optical-size
+// axis for the interface and display, JetBrains Mono for measured values.
+import "@fontsource-variable/bricolage-grotesque/opsz.css";
+import "@fontsource-variable/jetbrains-mono/index.css";
 import "./styles/global.css";
 
 const container = document.getElementById("root");

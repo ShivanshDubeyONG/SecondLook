@@ -122,7 +122,8 @@ export function TokenInspector(props: {
   const { segment, count, notable } = props;
   const first = segment?.tokens[0];
   return (
-    <aside className={styles.inspector} aria-labelledby="reader-heading">
+    <aside className={styles.inspector} data-selected={segment !== null || undefined} aria-labelledby="reader-heading">
+      <span className={styles.link} aria-hidden="true" />
       <div className={styles.head}>
         <h4 id="reader-heading" className={styles.heading}>
           {COPY.reader.heading}
@@ -185,7 +186,7 @@ export function TokenInspector(props: {
             )}
           </div>
         ) : (
-          <>
+          <div key={segment.index} className={styles.reading}>
             <p className={styles.chosenLabel}>{COPY.reader.chosen}</p>
             <p className={styles.chosen} dir="auto">
               {segment.kind === "special" ? first.token_text : visibleWhitespace(segment.leading + segment.text)}
@@ -209,7 +210,7 @@ export function TokenInspector(props: {
                 <TokenDetails token={token} alternativesLabel={props.alternativesLabel} />
               </section>
             ))}
-          </>
+          </div>
         )}
       </div>
     </aside>

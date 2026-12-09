@@ -1,0 +1,52 @@
+.field {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 34px;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.mark {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 6px;
+  border-radius: 2px 2px 0 0;
+  background: var(--measure-dim);
+  transform-origin: bottom;
+  animation: rise 520ms var(--ease-out) both;
+}
+
+.mark[data-level="1"] {
+  height: 10px;
+}
+
+.mark[data-level="2"] {
+  height: 15px;
+  background: var(--measure);
+  opacity: 0.7;
+}
+
+.mark[data-level="3"] {
+  height: 24px;
+  background: var(--measure);
+}
+
+.mark[data-level="4"] {
+  height: 34px;
+  background: var(--measure-ink);
+}
+
+.field[data-few] {
+  gap: 5px;
+}
+
+.field[data-few] .mark {
+  width: 14px;
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+}

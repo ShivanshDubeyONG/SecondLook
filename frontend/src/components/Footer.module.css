@@ -1,9 +1,20 @@
 .footer {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
   margin-top: var(--space-8);
-  padding-block: var(--space-5) var(--space-6);
+  padding-block: var(--space-6) var(--space-7);
   border-top: 1px solid var(--rule);
+}
+
+.sign {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-2);
+}
+
+.tagline {
+  font-weight: 600;
 }
 
 .limitations {
@@ -12,25 +23,36 @@
 }
 
 .heading {
-  font-size: var(--size-small);
-  font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink-3);
+  font-family: var(--font-ui);
+  font-size: var(--size-label);
+  font-weight: 560;
+  letter-spacing: 0;
 }
 
 .list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: var(--space-2) var(--space-6);
-  list-style: decimal inside;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: var(--space-3) var(--space-6);
   color: var(--ink-2);
   font-size: var(--size-small);
 }
 
-.list li::marker {
+.list li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+
+.n {
   color: var(--ink-3);
+  font-size: 0.75rem;
+  line-height: 1.9;
 }
 
 .version {
   color: var(--ink-3);
-  font-size: var(--size-label);
+  font-size: 0.75rem;
 }

@@ -14,24 +14,164 @@
   outline: none;
 }
 
-/* The ask section: the question form, then Help or the analyzing panel. */
+/* Analyze, idle and analyzing: a split screen. The left column carries the headline, the question
+   field and the local status; the right column is the Uncertainty Lens illustration. */
 .ask {
   display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-6) clamp(2rem, 5vw, 6rem);
+  min-height: calc(100svh - 9rem);
+  padding-block: var(--space-7) var(--space-8);
+  overflow-anchor: none;
+}
+
+.askMain {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  max-width: 40rem;
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.headline {
+  display: grid;
+  font-size: clamp(2.6rem, 1.4rem + 3.8vw, 4.75rem);
+  font-weight: 720;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+.accent {
+  color: var(--ink-3);
+  font-weight: 560;
+}
+
+/* The colour key of the product under the headline: measurement, uncertainty, high risk. */
+.accent::after {
+  content: "";
+  display: block;
+  width: 2.6em;
+  height: 0.07em;
+  margin-top: 0.24em;
+  background: linear-gradient(
+    90deg,
+    var(--measure) 0 46%,
+    transparent 46% 50%,
+    var(--state-uncertain) 50% 73%,
+    transparent 73% 77%,
+    var(--state-high) 77%
+  );
+}
+
+.tagline {
+  font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.support {
+  max-width: 34rem;
+  color: var(--ink-2);
+  font-size: var(--size-body);
+}
+
+.indicators {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.indicators li {
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-2);
-  max-width: 56rem;
-  padding-block: var(--space-6) var(--space-7);
+}
+
+.indicators svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.readyDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--ink-3);
+  border-radius: 50%;
+}
+
+[data-readiness="ready"] > .readyDot {
+  background: var(--measure);
+  border-color: var(--measure);
+}
+
+[data-readiness="loading"] > .readyDot {
+  border-color: var(--state-uncertain);
+}
+
+[data-readiness="unavailable"] > .readyDot,
+[data-readiness="unreachable"] > .readyDot,
+[data-readiness="schema"] > .readyDot {
+  border-color: var(--state-high);
+}
+
+.illustration {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+}
+
+.caption {
+  justify-self: end;
+  color: var(--ink-3);
+  font-size: var(--size-label);
 }
 
 .problem {
-  margin-top: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-inline-start: 3px solid var(--state-high);
+  border-radius: 0 var(--radius) var(--radius) 0;
   background: var(--state-high-wash);
   font-weight: 600;
 }
 
-@media (max-width: 40rem) {
+@media (max-width: 60rem) {
   .ask {
-    padding-top: var(--space-4);
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding-block: var(--space-6) var(--space-7);
+  }
+
+  .askMain {
+    max-width: none;
+  }
+
+  .illustration {
+    max-width: 34rem;
+    justify-self: center;
+    width: 100%;
+  }
+}
+
+@media (max-width: 34rem) {
+  .ask {
+    padding-top: var(--space-5);
+    gap: var(--space-5);
+  }
+
+  .headline {
+    font-size: clamp(2.25rem, 1.2rem + 6vw, 2.9rem);
   }
 }

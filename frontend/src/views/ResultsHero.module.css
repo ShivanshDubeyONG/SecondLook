@@ -1,0 +1,151 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: var(--space-7) clamp(2rem, 5vw, 6rem);
+  padding: clamp(1.5rem, 1rem + 2.5vw, 3.5rem);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(90% 120% at 0% 0%, var(--measure-faint), transparent 60%),
+    var(--lift),
+    var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.kicker {
+  color: var(--ink-3);
+  font-family: var(--font-ui);
+  font-size: var(--size-small);
+  font-weight: 560;
+  letter-spacing: 0;
+}
+
+.metric {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.big {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 2rem + 8vw, 9.5rem);
+  font-weight: 640;
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+}
+
+.interval {
+  color: var(--measure-ink);
+  font-size: var(--size-small);
+}
+
+.explain {
+  max-width: 30rem;
+  margin-top: var(--space-3);
+  font-size: var(--size-reading);
+  line-height: 1.45;
+}
+
+.scope {
+  max-width: 30rem;
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.separation {
+  display: grid;
+  align-content: center;
+  gap: var(--space-4);
+}
+
+.bars {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.row {
+  --c: var(--state-consistent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "state value"
+    "track track";
+  align-items: end;
+  gap: var(--space-2) var(--space-4);
+}
+
+.row[data-state="uncertain"] {
+  --c: var(--state-uncertain);
+}
+
+.row[data-state="high_risk"] {
+  --c: var(--state-high);
+}
+
+.state {
+  grid-area: state;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 650;
+}
+
+.state > svg {
+  color: var(--c);
+}
+
+.track {
+  grid-area: track;
+  position: relative;
+  display: block;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--sunk);
+  box-shadow: 0 0 0 1px var(--rule);
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  display: block;
+  border-radius: 3px;
+  background: var(--c);
+  transform-origin: left;
+}
+
+.value {
+  grid-area: value;
+  display: grid;
+  justify-items: end;
+}
+
+.error {
+  font-size: 1.625rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.count {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.note {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+@media (max-width: 60rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .fill {
+    background: CanvasText;
+  }
+}
