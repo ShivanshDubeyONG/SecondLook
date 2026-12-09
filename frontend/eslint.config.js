@@ -5,7 +5,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "coverage", "node_modules", "src/api/schema.gen.ts"] },
+  { ignores: ["dist", "coverage", "node_modules", "visual-review", "src/api/schema.gen.ts"] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {
@@ -20,7 +20,7 @@ export default tseslint.config(
   { files: ["src/**/*.tsx"], ...jsxA11y.flatConfigs.strict },
   { files: ["src/**/*.{ts,tsx}"], languageOptions: { globals: globals.browser } },
   {
-    files: ["fake-api/**/*.ts", "test/**/*.ts", "vite.config.ts", "scripts/**/*.mjs", "*.js"],
+    files: ["fake-api/**/*.ts", "test/**/*.ts", "e2e/**/*.ts", "vite.config.ts", "playwright.config.ts", "scripts/**/*.mjs", "*.js"],
     languageOptions: { globals: globals.node },
   },
   { files: ["**/*.{js,mjs}", "public/**/*.js"], ...tseslint.configs.disableTypeChecked },
