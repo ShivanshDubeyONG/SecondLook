@@ -1,0 +1,44 @@
+/* A plain tab row under the masthead; the current area is underlined, not only coloured. */
+.nav {
+  border-bottom: 1px solid var(--rule);
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  border-bottom: 3px solid transparent;
+  color: var(--ink-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--ink);
+}
+
+.link[aria-current="page"] {
+  border-bottom-color: var(--measure);
+  color: var(--ink);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 34rem) {
+  .list {
+    gap: 0 var(--space-4);
+  }
+
+  .link {
+    font-size: var(--size-small);
+  }
+}

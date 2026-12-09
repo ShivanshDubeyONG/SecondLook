@@ -1,0 +1,513 @@
+/* Technical details: a ledger drawer. Tables are ruled, numbers tabular, code sparing. */
+.technical {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--rule);
+}
+
+.technical[data-open] {
+  background: var(--surface);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.heading {
+  font-family: var(--font-reading);
+  font-size: var(--size-section);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.summary {
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+.chevron {
+  font-weight: 700;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.tab {
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--size-small);
+  font-weight: 500;
+}
+
+.tab:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+
+.tab[aria-selected="true"] {
+  border-bottom-color: var(--measure);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.panel {
+  min-width: 0;
+}
+
+.panel:focus-visible {
+  outline-offset: 4px;
+}
+
+.panelGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.versionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+}
+
+/* Frozen artifacts carry two hashes each; they get the full width. */
+.versionGrid > :last-child {
+  grid-column: 1 / -1;
+}
+
+.versionGrid > :last-child .facts > div {
+  grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr);
+}
+
+.block {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.blockHeading {
+  margin-top: var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--size-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.muted {
+  color: var(--ink-3);
+  font-size: var(--size-small);
+}
+
+.callout {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--state-uncertain);
+  font-size: var(--size-small);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--size-small);
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: start;
+  vertical-align: baseline;
+}
+
+.table tbody th {
+  font-weight: 500;
+}
+
+.table td {
+  text-align: end;
+}
+
+.dataTable thead th {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+  font-weight: 600;
+  text-align: end;
+  border-bottom-color: var(--rule-strong);
+}
+
+.dataTable thead th:first-child,
+.dataTable thead th:nth-child(2) {
+  text-align: start;
+}
+
+.dataTable td:nth-child(2) {
+  text-align: start;
+}
+
+.key {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.diagnostic {
+  display: block;
+  color: var(--state-uncertain);
+  font-size: var(--size-label);
+  font-weight: 600;
+}
+
+.totalRow th,
+.totalRow td {
+  font-weight: 700;
+  border-bottom-color: var(--rule-strong);
+}
+
+.scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.plainList {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--size-small);
+}
+
+.tokenButton {
+  min-height: 2.25rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: transparent;
+  text-align: start;
+}
+
+.tokenButton:hover {
+  border-color: var(--measure);
+  background: var(--tint-1);
+}
+
+.tag {
+  margin-inline-start: var(--space-2);
+  padding: 0 var(--space-1);
+  border: 1px dashed var(--rule-strong);
+  color: var(--ink-3);
+  font-size: var(--size-label);
+  white-space: nowrap;
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 2fr) minmax(0, 3fr);
+  gap: var(--space-1) var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--size-small);
+}
+
+.facts dt {
+  color: var(--ink-2);
+}
+
+.facts dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hashes {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.hashLabel {
+  display: inline-block;
+  min-width: 3.5rem;
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.device {
+  display: block;
+}
+
+/* Threshold strip: positions in percentages so labels keep their size at every width. */
+.strip {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.stripSvg {
+  display: block;
+  overflow: visible;
+}
+
+.regionLower {
+  fill: var(--state-consistent-wash);
+  stroke: none;
+}
+
+.regionMiddle {
+  fill: var(--state-uncertain-wash);
+}
+
+.regionHigh {
+  fill: var(--state-high-wash);
+}
+
+.axisLine {
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+}
+
+.tickText,
+.thresholdText {
+  fill: var(--ink-3);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.thresholdText {
+  fill: var(--ink-2);
+  font-weight: 600;
+}
+
+.threshold {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.zLine {
+  stroke: var(--measure);
+  stroke-width: 2.5;
+}
+
+.zDot {
+  fill: var(--measure);
+}
+
+.zText {
+  fill: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stripCaption {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+/* Pair matrix. */
+.matrix {
+  border-collapse: collapse;
+  font-size: var(--size-small);
+}
+
+.matrix th {
+  min-width: 2.75rem;
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink-2);
+  font-weight: 600;
+  text-align: center;
+}
+
+.matrix td {
+  padding: 2px;
+  text-align: center;
+}
+
+.emptyCell {
+  background: transparent;
+}
+
+.cell {
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.cell[data-equivalent] {
+  border-color: var(--measure);
+  background: var(--tint-2);
+  color: var(--ink);
+}
+
+.cell:hover {
+  border-color: var(--ink-2);
+}
+
+.cell[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+/* Timings. */
+.timeStrip {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.timeStrip svg {
+  display: block;
+}
+
+.timeSegment {
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.timeSegment[data-stage="primary_generation"],
+.swatch[data-stage="primary_generation"] {
+  fill: var(--measure);
+  background: var(--measure);
+}
+
+.timeSegment[data-stage="sampling"],
+.swatch[data-stage="sampling"] {
+  fill: var(--measure-dim);
+  background: var(--measure-dim);
+}
+
+.timeSegment[data-stage="nli"],
+.swatch[data-stage="nli"] {
+  fill: var(--ink-2);
+  background: var(--ink-2);
+}
+
+.timeSegment[data-stage="clustering"],
+.swatch[data-stage="clustering"] {
+  fill: var(--state-uncertain);
+  background: var(--state-uncertain);
+}
+
+.timeSegment[data-stage="other"],
+.swatch[data-stage="other"] {
+  fill: var(--rule-strong);
+  background: var(--rule-strong);
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-end: var(--space-2);
+  vertical-align: -0.05em;
+}
+
+/* Evaluation. */
+.stateCell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+tr[data-current] th,
+tr[data-current] td {
+  background: var(--tint-1);
+  font-weight: 650;
+}
+
+.promise {
+  color: var(--ink-3);
+}
+
+.caveats {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-4);
+  list-style: disc;
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+
+@media (max-width: 56rem) {
+  .panelGrid,
+  .versionGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .technical {
+    padding: var(--space-4);
+  }
+
+  .tab {
+    padding: 0 var(--space-3);
+  }
+
+  .facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .tab[aria-selected="true"] {
+    border-bottom-color: Highlight;
+  }
+  .zLine {
+    stroke: Highlight;
+  }
+  .zDot {
+    fill: Highlight;
+  }
+  .timeSegment {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
+}
+
+@media (pointer: coarse) {
+  .tokenButton {
+    min-height: var(--target);
+  }
+}
+
+/* Phones: fact labels sit above their values so hashes stay on one line. */
+@media (max-width: 30rem) {
+  .facts > div,
+  .versionGrid > :last-child .facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

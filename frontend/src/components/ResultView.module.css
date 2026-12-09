@@ -1,0 +1,26 @@
+/* A result: the summary card, then the folded evidence sections, in one column. */
+.result {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding-block: var(--space-5) var(--space-7);
+}
+
+/* Token uncertainty: the marked answer beside the inspector on wide screens, stacked on narrow ones. */
+.tokens {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.tokenMain,
+.inspector {
+  min-width: 0;
+}
+
+@media (max-width: 56rem) {
+  .tokens {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

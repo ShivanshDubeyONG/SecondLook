@@ -10,3 +10,6 @@ docs/FINAL_TEST_RESULTS.md      text eol=lf
 docs/figures/final_test/*.svg   text eol=lf
 docs/MATCHING_SENSITIVITY.md    text eol=lf
 docs/CORRECTNESS_POLICY.md      text eol=lf
+
+# Byte-for-byte copies of the tracked final-test figures, checked by SHA-256 (D48).
+frontend/src/results/figures/*.svg   text eol=lf

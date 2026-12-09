@@ -1,0 +1,39 @@
+.copy {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+.value {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.button {
+  min-height: 2.25rem;
+  min-width: 2.75rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--size-label);
+}
+
+.button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.status {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+@media (pointer: coarse) {
+  .button {
+    min-height: var(--target);
+  }
+}

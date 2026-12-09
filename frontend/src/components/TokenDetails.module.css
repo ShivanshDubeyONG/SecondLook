@@ -1,0 +1,161 @@
+/* Token uncertainty: the marked answer at reading size, then its profile, controls and legend. */
+.stage {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.meta {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+
+.answer {
+  max-width: 100%;
+  padding-block: var(--space-2);
+  font-family: var(--font-reading);
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2.125rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.cut {
+  color: var(--state-uncertain);
+  font-family: var(--font-ui);
+  font-size: var(--size-small);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.strip {
+  padding-bottom: var(--space-2);
+}
+
+.note {
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+
+.modeHelp {
+  flex: 1 1 16rem;
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+.scale {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.scaleCaption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+
+.scaleCaption :global(.link-button) {
+  min-height: 2rem;
+  font-size: var(--size-label);
+}
+
+.bins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.bin {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  font-size: var(--size-label);
+}
+
+.swatch {
+  --bar: 0px;
+  --tint: transparent;
+  padding: 0 0.125rem;
+  background: var(--tint);
+  border-bottom: var(--bar) solid var(--measure);
+  font-family: var(--font-reading);
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.swatch[data-level="1"] {
+  --bar: 1px;
+  --tint: var(--tint-1);
+}
+
+.swatch[data-level="2"] {
+  --bar: 2px;
+  --tint: var(--tint-2);
+}
+
+.swatch[data-level="3"] {
+  --bar: 3px;
+  --tint: var(--tint-3);
+}
+
+.swatch[data-level="4"] {
+  --bar: 4px;
+  --tint: var(--tint-4);
+}
+
+.binWord {
+  color: var(--ink-2);
+}
+
+.binRange {
+  grid-column: 1 / -1;
+  color: var(--ink-3);
+}
+
+.scaleNote {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.caption {
+  color: var(--ink-2);
+  font-size: var(--size-small);
+  font-weight: 500;
+}
+
+
+@media (forced-colors: active) {
+  .swatch {
+    border-bottom-color: CanvasText;
+  }
+}
+
+/* The legend matches the marks in running text: rule thickness only. */
+.swatch {
+  background: none;
+}
+
+.swatch[data-level="0"],
+.swatch[data-level="1"] {
+  border-bottom-color: var(--measure-dim);
+}
+
+.swatch[data-level="0"] {
+  --bar: 1px;
+}

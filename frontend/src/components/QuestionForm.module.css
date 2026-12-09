@@ -1,0 +1,178 @@
+/* The question form: one framed field with the Analyze button inside it. */
+.form {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.label {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: border-color var(--quick) var(--ease);
+}
+
+.row:hover {
+  border-color: var(--ink-3);
+}
+
+.row:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  min-height: 6rem;
+  max-height: 12rem;
+  field-sizing: content;
+  padding: var(--space-4) var(--space-5);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-reading);
+  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  line-height: 1.4;
+  resize: none;
+}
+
+.field::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+.field:disabled {
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+
+.field:focus-visible {
+  outline: none;
+}
+
+.row:has(.field[aria-invalid="true"]) {
+  border-color: var(--state-high);
+}
+
+.analyze {
+  flex: none;
+  min-width: 9rem;
+  min-height: 3rem;
+  margin: var(--space-3);
+  font-size: var(--size-body);
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+
+.counter {
+  flex: none;
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+.counter[data-over] {
+  color: var(--state-high);
+  font-weight: 600;
+}
+
+.error {
+  color: var(--state-high);
+  font-size: var(--size-small);
+  font-weight: 600;
+}
+
+.note,
+.blocked {
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+.blocked {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--state-uncertain);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+  margin-top: var(--space-1);
+}
+
+.save {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  font-size: var(--size-small);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.save input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--measure);
+  cursor: pointer;
+}
+
+.save[data-disabled] {
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+
+.saveNote {
+  flex: 1 1 22rem;
+  color: var(--ink-3);
+  font-size: var(--size-label);
+  line-height: 1.45;
+}
+
+.privacy {
+  max-width: 40rem;
+  margin-top: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+
+@media (max-width: 34rem) {
+  .row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .field {
+    min-height: 5rem;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .analyze {
+    margin: 0 var(--space-2) var(--space-2);
+  }
+}
+
+@media (forced-colors: active) {
+  .row:focus-within {
+    outline: 2px solid Highlight;
+  }
+}

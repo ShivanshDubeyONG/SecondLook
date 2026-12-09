@@ -1,0 +1,36 @@
+.glyph {
+  flex: none;
+  display: block;
+}
+
+.fill {
+  fill: currentColor;
+}
+
+.stroke {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.consistent {
+  color: var(--state-consistent);
+}
+
+.uncertain {
+  color: var(--state-uncertain);
+}
+
+.high_risk {
+  color: var(--state-high);
+}
+
+.not_assessed {
+  color: var(--state-none);
+}
+
+@media (forced-colors: active) {
+  .glyph {
+    color: CanvasText;
+  }
+}

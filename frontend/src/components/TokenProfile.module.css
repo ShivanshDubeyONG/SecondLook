@@ -1,0 +1,103 @@
+/* Token profile: measured columns on hairline display-bin rules. */
+.profile {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.columns {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.column {
+  display: grid;
+  grid-template-rows: 6rem auto;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 7rem;
+  cursor: pointer;
+}
+
+.bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bin {
+  stroke: var(--rule);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.value {
+  fill: var(--measure-dim);
+  transition: fill var(--quick) var(--ease);
+}
+
+.column[data-level="2"] .value,
+.column[data-level="3"] .value,
+.column[data-level="4"] .value {
+  fill: var(--measure);
+}
+
+.clip {
+  fill: var(--ink);
+}
+
+.column:hover .value {
+  fill: var(--measure-ink);
+}
+
+.column[data-selected] .value {
+  fill: var(--ink);
+}
+
+.column[data-special] .value {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.profile[data-mode="off"] .value {
+  fill: var(--rule-strong);
+}
+
+.label {
+  overflow: hidden;
+  padding-top: var(--space-1);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--size-label);
+  line-height: 1.3;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.column[data-selected] .label {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+@media (forced-colors: active) {
+  .value {
+    fill: CanvasText;
+  }
+  .column[data-selected] .value {
+    fill: Highlight;
+  }
+}

@@ -1,0 +1,364 @@
+/* SecondLook — Evidence Workbench. Global tokens, base styles and a few shared primitives.
+   Dark (graphite and ink) and light (warm paper) are designed separately, not inverted.
+   System fonts only. No gradients, glass, glow, texture or resting shadows. Every mark on the
+   page stands for a value from the API or the served wording. */
+
+:root {
+  color-scheme: dark;
+
+  --font-reading: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
+    "Times New Roman", serif;
+  --font-ui: system-ui, "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont,
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo,
+    monospace;
+
+  --size-display: clamp(3rem, 1.6rem + 4.6vw, 5.75rem);
+  --size-answer: clamp(2.25rem, 1.5rem + 2.6vw, 3.75rem);
+  --size-answer-long: clamp(1.375rem, 1.15rem + 0.8vw, 1.875rem);
+  --size-state: clamp(1.625rem, 1.25rem + 1.1vw, 2.375rem);
+  --size-section: clamp(1.25rem, 1.15rem + 0.35vw, 1.5rem);
+  --size-reading: 1.1875rem;
+  --size-body: 1rem;
+  --size-small: 0.9375rem;
+  --size-label: 0.8125rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  --radius: 2px;
+  --page-max: 92rem;
+  --gutter: clamp(1rem, 3vw, 3rem);
+  --target: 44px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --quick: 140ms;
+
+  /* Dark: graphite and ink. */
+  --paper: #111214;
+  --surface: #17181b;
+  --surface-2: #1c1d21;
+  --sunk: #0c0d0e;
+  --ink: #ece7dd;
+  --ink-2: #c0baae;
+  --ink-3: #948e83;
+  --rule: #2a2c31;
+  --rule-strong: #464950;
+  --measure: #86b4e3;
+  --measure-ink: #a9cbee;
+  --measure-dim: #3c5873;
+  --tint-1: rgb(134 180 227 / 0.1);
+  --tint-2: rgb(134 180 227 / 0.17);
+  --tint-3: rgb(134 180 227 / 0.26);
+  --tint-4: rgb(134 180 227 / 0.38);
+  --hover: rgb(236 231 221 / 0.07);
+  --focus: #f2cf7a;
+  --button: #ece7dd;
+  --button-ink: #111214;
+  --state-consistent: #e6e1d6;
+  --state-uncertain: #e0a54e;
+  --state-high: #ee8456;
+  --state-none: #9c968b;
+  --state-consistent-wash: rgb(236 231 221 / 0.045);
+  --state-uncertain-wash: rgb(224 165 78 / 0.07);
+  --state-high-wash: rgb(238 132 86 / 0.08);
+  --state-none-wash: rgb(156 150 139 / 0.06);
+  --dev: #c9a0e0;
+  --scrim: rgb(5 5 6 / 0.62);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Light: warm paper and iron-gall ink. */
+  --paper: #f3eee3;
+  --surface: #faf7f0;
+  --surface-2: #fffdf8;
+  --sunk: #e9e2d4;
+  --ink: #1d1b17;
+  --ink-2: #47433b;
+  --ink-3: #645f56;
+  --rule: #dad2c2;
+  --rule-strong: #b1a791;
+  --measure: #255b8f;
+  --measure-ink: #1f4f7d;
+  --measure-dim: #9fb6cc;
+  --tint-1: rgb(37 91 143 / 0.07);
+  --tint-2: rgb(37 91 143 / 0.13);
+  --tint-3: rgb(37 91 143 / 0.21);
+  --tint-4: rgb(37 91 143 / 0.31);
+  --hover: rgb(29 27 23 / 0.055);
+  --focus: #b4500e;
+  --button: #1d1b17;
+  --button-ink: #faf7f0;
+  --state-consistent: #23201b;
+  --state-uncertain: #8b5a08;
+  --state-high: #a5421c;
+  --state-none: #5f5a51;
+  --state-consistent-wash: rgb(29 27 23 / 0.035);
+  --state-uncertain-wash: rgb(139 90 8 / 0.07);
+  --state-high-wash: rgb(165 66 28 / 0.07);
+  --state-none-wash: rgb(95 90 81 / 0.06);
+  --dev: #7a3e99;
+  --scrim: rgb(29 27 23 / 0.4);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --ink-2: #dcd6ca;
+    --ink-3: #c2bcb0;
+    --rule: #5a5d63;
+    --rule-strong: #8a8d93;
+  }
+  :root[data-theme="light"] {
+    --ink-2: #2d2a25;
+    --ink-3: #3d3933;
+    --rule: #8f8673;
+    --rule-strong: #5f574a;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--size-body);
+  line-height: 1.55;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  overflow-wrap: anywhere;
+}
+
+body[data-sheet-open] {
+  overflow: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ol,
+ul,
+dl,
+dd,
+figure,
+fieldset {
+  margin: 0;
+}
+
+fieldset {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+ol,
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--tint-4);
+  color: var(--ink);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: var(--space-2);
+  z-index: 50;
+  padding: var(--space-2) var(--space-4);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Small-caps section label: the workbench's one recurring typographic device. */
+.kicker {
+  font-size: var(--size-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  line-height: 1.3;
+}
+
+/* Buttons. Primary is solid ink; quiet is a ruled outline; link is text with a rule. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--size-small);
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--ink-3);
+}
+
+.btn:disabled {
+  color: var(--ink-3);
+  border-color: var(--rule);
+}
+
+.btn[data-variant="primary"] {
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--button-ink);
+  font-weight: 600;
+}
+
+.btn[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--ink-2);
+  border-color: var(--ink-2);
+}
+
+.btn[data-variant="primary"]:disabled {
+  background: transparent;
+  color: var(--ink-3);
+  border-color: var(--rule-strong);
+}
+
+.btn[data-variant="danger"] {
+  border-color: var(--state-high);
+  color: var(--state-high);
+}
+
+.btn[data-size="small"] {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  font-size: var(--size-label);
+}
+
+.link-button {
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: var(--size-small);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 0.25em;
+}
+
+.link-button:hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+  .btn {
+    border-color: ButtonText;
+  }
+  .btn[data-variant="primary"] {
+    forced-color-adjust: none;
+    background: ButtonText;
+    color: ButtonFace;
+  }
+  .btn[data-variant="primary"]:disabled {
+    background: ButtonFace;
+    color: GrayText;
+    border-color: GrayText;
+  }
+}
+
+/* Touch screens: every compact control grows to the full 44px target. */
+@media (pointer: coarse) {
+  .btn[data-size="small"],
+  .link-button {
+    min-height: var(--target);
+  }
+}

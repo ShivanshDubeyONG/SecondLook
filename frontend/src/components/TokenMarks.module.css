@@ -1,0 +1,186 @@
+/* Marks: measurement blue in the text itself, carried by rule thickness, a restrained tint and a
+   spoken level. The selected token carries its position number, matching the inspector. */
+.inline {
+  display: inline;
+}
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  font-family: var(--font-reading);
+  font-size: 1.375rem;
+  line-height: 1.6;
+}
+
+.segment,
+.special {
+  --bar: 0px;
+  --tint: transparent;
+  position: relative;
+  cursor: pointer;
+  border-radius: 1px;
+  background-color: var(--tint);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  border-bottom: var(--bar) solid var(--measure);
+  transition: background-color var(--quick) var(--ease);
+  outline-offset: 1px;
+}
+
+.strip .segment {
+  padding: 0 var(--space-1);
+  border-bottom: max(var(--bar), 1px) solid var(--measure);
+}
+
+.segment[data-level="0"] {
+  --bar: 0.025em;
+  --tint: transparent;
+}
+
+.segment[data-level="1"] {
+  --bar: 0.04em;
+  --tint: var(--tint-1);
+}
+
+.segment[data-level="2"] {
+  --bar: 0.06em;
+  --tint: var(--tint-2);
+}
+
+.segment[data-level="3"] {
+  --bar: 0.08em;
+  --tint: var(--tint-3);
+}
+
+.segment[data-level="4"] {
+  --bar: 0.1em;
+  --tint: var(--tint-4);
+}
+
+/* In running text the level is carried by the rule alone (thickness and tone), so the answer
+   reads as text, not as a row of blocks. Tint appears only on hover and selection. */
+.inline .segment {
+  background-color: transparent;
+}
+
+.inline .segment[data-level="0"],
+.inline .segment[data-level="1"] {
+  border-bottom-color: var(--measure-dim);
+}
+
+.inline .segment:hover,
+.inline .segment[aria-selected="true"] {
+  background-color: var(--tint-2);
+}
+
+/* Minimum visible rule widths on small text. */
+.strip .segment[data-level="1"] {
+  --bar: 1px;
+}
+.strip .segment[data-level="2"] {
+  --bar: 2px;
+}
+.strip .segment[data-level="3"] {
+  --bar: 3px;
+}
+.strip .segment[data-level="4"] {
+  --bar: 4px;
+}
+
+[data-mode="off"] .segment,
+[data-mode="off"] .inline .segment {
+  --bar: 0px;
+  --tint: transparent;
+}
+
+.segment:hover,
+.special:hover {
+  background-color: color-mix(in srgb, var(--tint), var(--ink) 12%);
+}
+
+.segment[aria-selected="true"],
+.special[aria-selected="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 0.08em;
+}
+
+/* Position tag under the selected token: the same number the inspector shows. */
+.segment[data-position]::after,
+.special[data-position]::after {
+  content: attr(data-position);
+  position: absolute;
+  top: calc(100% + 0.2em);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 1.5rem;
+  padding: 0 0.3rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-ui);
+  font-size: var(--size-label);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
+
+.segment:focus-visible,
+.special:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0.08em;
+}
+
+.segment[aria-selected="true"]:focus-visible,
+.special[aria-selected="true"]:focus-visible {
+  outline: 3px double var(--focus);
+}
+
+.specials {
+  display: inline-flex;
+  gap: var(--space-2);
+  margin-inline-start: var(--space-3);
+  vertical-align: middle;
+}
+
+.special {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 var(--space-2);
+  border: 1px dashed var(--rule-strong);
+  font-family: var(--font-ui);
+  font-size: var(--size-label);
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--ink-3);
+  vertical-align: middle;
+}
+
+.specialLabel {
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .segment {
+    border-bottom-color: CanvasText;
+    forced-color-adjust: none;
+    background-color: Canvas;
+    color: CanvasText;
+  }
+
+  .segment[aria-selected="true"],
+  .special[aria-selected="true"] {
+    outline: 3px solid Highlight;
+  }
+
+  .segment[data-position]::after,
+  .special[data-position]::after {
+    background: Highlight;
+    color: HighlightText;
+  }
+}

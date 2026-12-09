@@ -1,0 +1,85 @@
+/* Analyzing: a quiet panel under the disabled form. No stages, no percentage. */
+.analyzing {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+}
+
+.heading {
+  font-family: var(--font-reading);
+  font-size: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.elapsed {
+  color: var(--ink-2);
+  font-size: var(--size-body);
+}
+
+.activity {
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  background: var(--rule);
+}
+
+.runner {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 18%;
+  background: var(--measure);
+  animation: travel 1.8s var(--ease) infinite;
+}
+
+@keyframes travel {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(560%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runner {
+    width: 100%;
+    background: none;
+    border-top: 2px dashed var(--measure);
+  }
+}
+
+.line {
+  color: var(--ink-2);
+}
+
+.note {
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+@media (max-width: 40rem) {
+  .analyzing {
+    padding: var(--space-4);
+  }
+}
+
+@media (forced-colors: active) {
+  .runner {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

@@ -1,0 +1,176 @@
+/* Masthead: identity left, instrument status centre, tools right; one hairline below. */
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  grid-template-areas: "identity status tools";
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.identity {
+  grid-area: identity;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  min-width: 0;
+}
+
+.wordmark {
+  font-family: var(--font-reading);
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.tagline {
+  padding-inline-start: var(--space-4);
+  border-inline-start: 1px solid var(--rule-strong);
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+.status {
+  grid-area: status;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  min-width: 0;
+  font-size: var(--size-small);
+}
+
+.statusLabel {
+  margin-inline-end: var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--size-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.readiness {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.readinessValue {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Readiness marker: a filled square when ready, an outline otherwise; text always says which. */
+.dot {
+  align-self: center;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: var(--space-2);
+  border: 1.5px solid var(--ink-3);
+}
+
+.readiness[data-readiness="ready"] .dot {
+  background: var(--measure);
+  border-color: var(--measure);
+}
+
+.readiness[data-busy] .dot,
+.readiness[data-readiness="loading"] .dot {
+  background: transparent;
+  border-color: var(--state-uncertain);
+}
+
+.readiness[data-readiness="unavailable"] .dot,
+.readiness[data-readiness="unreachable"] .dot,
+.readiness[data-readiness="schema"] .dot {
+  border-color: var(--state-high);
+}
+
+.tools {
+  grid-area: tools;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.historyButton {
+  gap: var(--space-2);
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--rule-strong);
+  color: var(--ink-2);
+  font-size: var(--size-label);
+}
+
+@media (max-width: 56rem) {
+  .header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "identity tools"
+      "status status";
+  }
+
+  .status {
+    justify-content: flex-start;
+  }
+
+  .tools {
+    gap: var(--space-2);
+  }
+}
+
+@media (max-width: 34rem) {
+  .header {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "identity"
+      "tools"
+      "status";
+    padding-block: var(--space-3);
+  }
+
+  .identity {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .wordmark {
+    font-size: 1.5rem;
+  }
+
+  .tagline {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    font-size: var(--size-label);
+  }
+
+  .status {
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .tools {
+    flex-wrap: wrap;
+  }
+}
+
+@media (forced-colors: active) {
+  .dot {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+  }
+  .readiness[data-readiness="ready"] .dot {
+    background: CanvasText;
+  }
+}
