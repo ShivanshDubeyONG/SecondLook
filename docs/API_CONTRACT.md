@@ -26,6 +26,7 @@ SecondLook is a local uncertainty signal, not a truth detector. Nothing in this 
 | DELETE | `/v1/history/{record_id}` | no | 204 | Delete one saved result. |
 | DELETE | `/v1/history?confirm=delete-all` | no | 200 | Delete every saved result. |
 | GET | `/v1/openapi.json` | no | 200 | The generated OpenAPI document for these routes. |
+| GET, HEAD | `/` and built frontend files | no | 200 | The built frontend, same origin (§10, D47). Not an API route and not in the OpenAPI document. |
 
 Idempotency: every GET is safe. `POST /v1/analyze` is not idempotent: each call runs the full pipeline, and with `"save": true` each call creates a new record with a new `record_id`. Repeating the same question normally gives the same `analysis_id` (it is deterministic, D27) but the outputs may differ slightly because of GPU nondeterminism. A repeated `DELETE /v1/history/{record_id}` returns 404 after the first success.
 
@@ -63,6 +64,7 @@ Every error body has exactly this shape. It never contains a stack trace, an exc
 | 400 | `invalid_host` | The `Host` header is not `127.0.0.1` or `localhost`. |
 | 400 | `confirmation_required` | `DELETE /v1/history` without `confirm=delete-all`. |
 | 404 | `not_found` | Unknown route, or no saved record with this ID. |
+| 404 | `frontend_not_built` | `GET /` when no built frontend exists; the API still works (§10). |
 | 405 | `method_not_allowed` | Known route, wrong method (including CORS preflight `OPTIONS`). |
 | 409 | `analyzer_busy` | Another analysis is running. Nothing was queued; try again when it finishes. |
 | 411 | `length_required` | `POST` without `Content-Length`. |
@@ -344,3 +346,12 @@ Served by the backend from constants that a test ties to `docs/FINAL_TEST_RESULT
 ## 9. Security headers (every response)
 
 `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cache-Control: no-store`. The `Server` header is not sent.
+
+## 10. Built frontend, same origin (D47)
+
+- Outside `/v1`, the server answers `GET` and `HEAD` with the built frontend from `SECONDLOOK_FRONTEND_DIST` (default `frontend/dist`, generated and untracked). `/` is `index.html`; any other path must name an existing file under that directory with one of the types `.html`, `.js`, `.css`, `.svg`, `.png`, `.ico`, `.webp`, `.json`, `.txt` or `.woff2`, and is served with that type.
+- There is no fallback page: an unknown path outside `/v1` is the JSON error 404 `not_found`, never `index.html`. Paths with `..`, `.`-prefixed segments, backslashes, colons or NUL, and paths that resolve outside the directory, are 404. Other methods are 405 `method_not_allowed`.
+- Nothing under `/v1` is ever served from disk: every `/v1` path, including an unknown one, goes to the API exactly as in §2 to §5.
+- The trusted-`Host` check, the `POST` rules and the §9 security headers apply to these files as to the API. The built page loads only same-origin scripts and styles, with no inline script or style, so the §9 policy needs no change. No CORS header is ever sent.
+- **API-only mode:** when the directory has no `index.html`, the server starts anyway, logs a warning, serves `/v1` normally and answers `GET /` with 404 `frontend_not_built`. `scripts/start_secondlook.ps1` builds the frontend first when the build is missing.
+- Importing or creating the application still loads no model and reads no frontend file; files are read per request.

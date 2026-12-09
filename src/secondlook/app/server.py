@@ -3,6 +3,9 @@
 Route handlers validate input, call the runtime, the result builder and the history store, and
 map known failures to stable error codes. They contain no scientific calculation: risk comes
 from ``secondlook.live_risk`` through the runtime.
+
+Outside ``/v1`` the same origin serves the built frontend (``frontend/dist``) as plain files,
+behind the same trusted-host check and security headers. ``/v1`` is never served from disk.
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable, MutableMapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
 from typing import Any, Final
 
 from fastapi import FastAPI, Request
@@ -96,6 +100,24 @@ MESSAGES: Final = {
     "history_write_failed": "The analysis ran, but saving it to local history failed.",
     "not_ready": "The models are not ready. Check /v1/ready.",
     "history_unavailable": "Local history is unavailable. You can still analyze without saving.",
+    "frontend_not_built": (
+        "The SecondLook page has not been built, so only the API is available. Build it with "
+        "npm run build in the frontend folder, or start SecondLook with "
+        "scripts/start_secondlook.ps1."
+    ),
+}
+# Static frontend files are served only with these types (``nosniff`` is always set).
+FRONTEND_TYPES: Final = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+    ".webp": "image/webp",
+    ".json": "application/json",
+    ".txt": "text/plain; charset=utf-8",
+    ".woff2": "font/woff2",
 }
 
 
@@ -186,6 +208,72 @@ class LocalOnlyMiddleware:
             await error_response(500, "internal_error")(scope, receive, send_secured)
 
 
+def is_api_path(path: str) -> bool:
+    return path == "/v1" or path.startswith("/v1/")
+
+
+def frontend_index(dist: Path | None) -> Path | None:
+    """The built page, or None when there is no build (API-only mode)."""
+    if dist is None:
+        return None
+    index = dist / "index.html"
+    return index if index.is_file() else None
+
+
+class FrontendFiles:
+    """Serves the built frontend for GET and HEAD outside ``/v1``: ``/`` is ``index.html`` and
+    every other path is an exact file under the build directory with a known type. There is no
+    fallback page, so an unknown path is a JSON 404 and nothing under ``/v1`` ever reaches here.
+    With no build directory configured, every request passes straight to the API."""
+
+    def __init__(self, app: ASGIApp, dist: Path | None) -> None:
+        self.app = app
+        self.dist = dist
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or self.dist is None or is_api_path(scope["path"]):
+            await self.app(scope, receive, send)
+            return
+        method = scope["method"]
+        if method not in ("GET", "HEAD"):
+            await error_response(405, "method_not_allowed")(scope, receive, send)
+            return
+        path = "/index.html" if scope["path"] == "/" else scope["path"]
+        target = await run_in_threadpool(self.resolve, path)
+        if target is None:
+            missing = path == "/index.html" and frontend_index(self.dist) is None
+            await error_response(404, "frontend_not_built" if missing else "not_found")(
+                scope, receive, send
+            )
+            return
+        body = await run_in_threadpool(target.read_bytes)
+        headers = {
+            "content-type": FRONTEND_TYPES[target.suffix.lower()],
+            "content-length": str(len(body)),
+        }
+        await Response(content=b"" if method == "HEAD" else body, headers=headers)(
+            scope, receive, send
+        )
+
+    def resolve(self, path: str) -> Path | None:
+        if self.dist is None:
+            return None
+        relative = path.lstrip("/")
+        parts = relative.split("/")
+        if not relative or any(
+            part in ("", ".", "..") or part.startswith(".") or any(c in part for c in "\\:\x00")
+            for part in parts
+        ):
+            return None
+        if PurePosixPath(relative).suffix.lower() not in FRONTEND_TYPES:
+            return None
+        root = self.dist.resolve()
+        candidate = (root / relative).resolve()
+        if not candidate.is_relative_to(root) or not candidate.is_file():
+            return None
+        return candidate
+
+
 @dataclass
 class _History:
     store: AppHistoryStore | None = None
@@ -225,6 +313,11 @@ def create_app(
         except (AppStoreError, OSError) as exc:
             LOGGER.error("local history is unavailable: %s", exc)
             history.store = None
+        if settings.frontend_dist is not None and frontend_index(settings.frontend_dist) is None:
+            LOGGER.warning(
+                "no built frontend found; serving the API only. Build it with npm run build "
+                "in the frontend folder, or use scripts/start_secondlook.ps1"
+            )
         runtime.start()
         try:
             yield
@@ -246,6 +339,9 @@ def create_app(
         lifespan=lifespan,
         telemetry=TELEMETRY_OFF,
     )
+    # Added first, so it runs inside LocalOnlyMiddleware: the host check and security headers
+    # cover the static files too.
+    app.add_middleware(FrontendFiles, dist=settings.frontend_dist)
     app.add_middleware(LocalOnlyMiddleware)
 
     @app.exception_handler(ApiError)

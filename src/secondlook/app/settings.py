@@ -6,6 +6,9 @@ Environment variables (all optional):
 - ``SECONDLOOK_MODEL_CACHE``: local Hugging Face cache holding the pinned models (default
   ``hf_cache``). Nothing is ever downloaded.
 - ``SECONDLOOK_HISTORY_LIMIT``: saved results kept (default 200).
+- ``SECONDLOOK_FRONTEND_DIST``: the built frontend served at ``/`` (default ``frontend/dist``).
+  When it holds no ``index.html`` the server runs API-only: ``/v1`` works and ``/`` answers
+  404 ``frontend_not_built``.
 
 Relative paths resolve against the repository root. No path is ever sent to a client. The host
 and port come from the command line; only loopback hosts are accepted.
@@ -25,6 +28,7 @@ from secondlook.app.store import MAX_RETENTION_LIMIT
 PROJECT_ROOT: Final = Path(__file__).resolve().parents[3]
 DEFAULT_DATABASE: Final = Path("artifacts") / "app" / "secondlook_app.duckdb"
 DEFAULT_MODEL_CACHE: Final = Path("hf_cache")
+DEFAULT_FRONTEND_DIST: Final = Path("frontend") / "dist"
 DEFAULT_HOST: Final = "127.0.0.1"
 DEFAULT_PORT: Final = 8765
 BIND_HOSTS: Final = frozenset({"127.0.0.1", "localhost"})
@@ -51,6 +55,8 @@ class AppSettings:
     database_path: Path
     model_cache: Path
     history_limit: int = DEFAULT_HISTORY_LIMIT
+    # The built frontend served outside /v1; None serves the API only (tests, API-only use).
+    frontend_dist: Path | None = None
 
     def __post_init__(self) -> None:
         if type(self.history_limit) is not int or not 1 <= self.history_limit <= (
@@ -79,4 +85,5 @@ class AppSettings:
             database_path=path("SECONDLOOK_APP_DB", DEFAULT_DATABASE),
             model_cache=path("SECONDLOOK_MODEL_CACHE", DEFAULT_MODEL_CACHE),
             history_limit=limit,
+            frontend_dist=path("SECONDLOOK_FRONTEND_DIST", DEFAULT_FRONTEND_DIST),
         )
