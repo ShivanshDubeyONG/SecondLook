@@ -1,6 +1,6 @@
 # Product Specification
 
-Status: partly implemented. The core engine produces the primary answer with token statistics, the five samples, directed NLI scores, provisional clusters and semantic features, and stores results (`DECISIONS.md` D18–D28). Seven of the eight planned initial features exist; `entity_surprisal` is deferred from the v1 experiment contract (D36). The training-partition combiners are frozen (D39). The calibration protocol, the answer-state policy and the final-test plan are frozen (D40, `CALIBRATION_PROTOCOL.md`, `FINAL_TEST_PLAN.md`). The calibrators and state thresholds have been fitted on the calibration partition (D41, `CALIBRATION_RESULTS.md`). The frozen pipeline has been evaluated once on the untouched TriviaQA final test (D43, `FINAL_TEST_RESULTS.md`); no out-of-distribution result exists yet. A local backend API applies the frozen token-only risk and states to new questions (D44–D45, `API_CONTRACT.md`); the wording and views a frontend must follow are in `UI_BEHAVIOUR.md`. The frontend is not implemented.
+Status: partly implemented. The core engine produces the primary answer with token statistics, the five samples, directed NLI scores, provisional clusters and semantic features, and stores results (`DECISIONS.md` D18–D28). Seven of the eight planned initial features exist; `entity_surprisal` is deferred from the v1 experiment contract (D36). The training-partition combiners are frozen (D39). The calibration protocol, the answer-state policy and the final-test plan are frozen (D40, `CALIBRATION_PROTOCOL.md`, `FINAL_TEST_PLAN.md`). The calibrators and state thresholds have been fitted on the calibration partition (D41, `CALIBRATION_RESULTS.md`). The frozen pipeline has been evaluated once on the untouched TriviaQA final test (D43, `FINAL_TEST_RESULTS.md`); no out-of-distribution result exists yet. A local backend API applies the frozen token-only risk and states to new questions (D44–D45, `API_CONTRACT.md`); the wording and views a frontend must follow are in `UI_BEHAVIOUR.md`. A local frontend is implemented and served from the same origin as the API (D46–D48): Analyze, Results, How it works and Failure lab.
 
 ## 1. Claim
 
@@ -91,7 +91,7 @@ The full clustering contract, including stored NLI pairs, threshold sensitivity,
 5. **Failure view** — documented real failure cases (for example confident mistakes, NLI clustering errors, tokenization artifacts), loaded from real runs.
 6. **History** — results the user chose to save, replayed from local storage and labelled as saved results; no model is run on replay (`UI_BEHAVIOUR.md`).
 
-The Phase 7A backend serves the data for views 1–3 and 6. Views 4 and 5 have no API yet.
+The Phase 7A backend serves the data for views 1–3 and 6. Current status (D48): view 4 is the Results area, generated at build time from the tracked final-test, combiner-selection and calibration reports and their figures, with no API. View 5 is the Failure lab: it uses labelled illustrative examples and the documented development smoke example (D26), with aggregate final-test counts; no illustration is presented as a result and no final-test record is shown. How it works explains the pipeline in plain language.
 
 ## 9. Public demo strategy
 

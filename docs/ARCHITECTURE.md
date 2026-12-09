@@ -46,7 +46,7 @@ optional, called explicitly by the caller:
   result -> AnalysisStore.save -> DuckDB row (canonical JSON + query columns)   (D28)
 ```
 
-`complete` means the pipeline ran and its outputs are consistent; it does not mean the answer is correct. `cant_tell` here is an operational state, not a risk category. Persisted results are not calibrated, and agreement between stored samples is not factual correctness. The canonical JSON in each row is authoritative; the other columns are query aids. The analyzer never looks up stored results: automatic cache reuse is not implemented. The combiners are frozen (D39). Platt scaling, the state policy and the final-test plan are implemented and frozen (D40). The calibrators and thresholds were fitted on the calibration partition (D41). Live risk and states are computed by the local application (below); the frontend is not implemented.
+`complete` means the pipeline ran and its outputs are consistent; it does not mean the answer is correct. `cant_tell` here is an operational state, not a risk category. Persisted results are not calibrated, and agreement between stored samples is not factual correctness. The canonical JSON in each row is authoritative; the other columns are query aids. The analyzer never looks up stored results: automatic cache reuse is not implemented. The combiners are frozen (D39). Platt scaling, the state policy and the final-test plan are implemented and frozen (D40). The calibrators and thresholds were fitted on the calibration partition (D41). Live risk and states are computed by the local application (below), which also serves the frontend (D47–D48).
 
 **Implemented local application** (`secondlook.app`, `secondlook.live_risk`, `DECISIONS.md` D44–D45, `API_CONTRACT.md`):
 
@@ -69,6 +69,23 @@ POST /v1/analyze (one at a time: a second request gets 409 analyzer_busy)
   -> optional save to the separate application history DuckDB (artifacts/app/)
   -> JSON response
 ```
+
+**Implemented frontend and same-origin serving** (`frontend/`, `DECISIONS.md` D46–D48, `API_CONTRACT.md` §10):
+
+```
+browser -> http://127.0.0.1:8765/
+  /v1/*        -> the API above (never served from disk; unknown routes are JSON 404s)
+  / and files  -> FrontendFiles (ASGI layer outside /v1): frontend/dist, GET/HEAD only,
+                  listed file types, no fallback, same security headers and CSP
+                  no build -> API-only mode, / answers 404 frontend_not_built
+
+frontend build (npm run build)
+  React + TypeScript; areas Analyze, Results, How it works, Failure lab
+  Results data <- scripts/sync-results.mjs <- tracked docs/*RESULTS.md and final-test SVGs
+               (checked by npm run results:check and tests; nothing recomputed)
+```
+
+`scripts/start_secondlook.ps1` builds the frontend when needed and starts the server. The frontend computes no metric; it shows served values and the generated report data.
 
 The engine never imports `secondlook.app`, FastAPI or Pydantic. `secondlook.live_risk` imports neither torch nor a web framework. The application never opens experiment databases, partition files or labels.
 

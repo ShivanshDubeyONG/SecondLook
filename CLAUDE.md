@@ -79,6 +79,9 @@ Only commands that work today are listed here. Add test, lint, type-check and ru
 | Lint | `.venv\Scripts\python.exe -m ruff check .` |
 | Format check | `.venv\Scripts\python.exe -m ruff format --check .` |
 | Type check | `.venv\Scripts\python.exe -m mypy` |
-| Run the local API (loopback only, loads models) | `.venv\Scripts\python.exe -m secondlook.app` |
+| Start the local application (builds the page if missing, serves it and the API at http://127.0.0.1:8765/, loads models) | `powershell -ExecutionPolicy Bypass -File .\scripts\start_secondlook.ps1` |
+| Run the local API directly (loopback only, loads models; needs `src` on `PYTHONPATH`) | `$env:PYTHONPATH = "src"; .venv\Scripts\python.exe -m secondlook.app` |
+| Frontend checks (in `frontend/`) | `npm run check` |
+| Regenerate / check the Results page data from the tracked reports (in `frontend/`) | `npm run results:sync` / `npm run results:check` |
 | Live-risk parity with the calibration run | `.venv\Scripts\python.exe experiments\check_live_risk_parity.py` |
 | Real-model application smoke test (loads models) | `.venv\Scripts\python.exe experiments\smoke_live_app.py` |

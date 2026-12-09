@@ -2,6 +2,8 @@
 
 Throwaway measurement scripts used to check that the planned pipeline fits the target laptop. They are not production code. The engine will be written separately and must not import from this folder.
 
+Current status: this folder also holds the frozen dataset, training, calibration and final-test runners, each marked "Not a spike" below; their aggregate outputs are the tracked reports in `docs/`, and the frontend's Results area is generated from those reports (`docs/DECISIONS.md` D48).
+
 **These are feasibility measurements, not final benchmarks.** Each number below comes from a small number of runs on one machine in one system state. Timings varied by 10–20% between runs of the same configuration.
 
 ## Scripts
@@ -82,3 +84,19 @@ $env:HF_HOME = "$PWD\hf_cache"; $env:HF_HUB_DISABLE_XET = "1"
 ```
 
 Each script accepts `--help`, which prints its description without loading any model.
+
+## Verifying the tracked results
+
+Each runner's `verify` subcommand recomputes its outputs in a fresh process from the local, git-ignored stores and requires the tracked report, artifacts and figures to be byte-identical. None loads a model, runs inference, fits or selects anything. They need the local stores from the original runs, so they work only on the machine that holds them.
+
+```powershell
+$env:PYTHONPATH = "src"
+.venv\Scripts\python.exe experiments\run_triviaqa_training.py verify
+.venv\Scripts\python.exe experiments\select_triviaqa_combiner.py verify
+.venv\Scripts\python.exe experiments\run_triviaqa_calibration.py verify
+.venv\Scripts\python.exe experiments\calibrate_triviaqa_combiners.py verify
+.venv\Scripts\python.exe experiments\run_triviaqa_final_test.py verify
+.venv\Scripts\python.exe experiments\check_live_risk_parity.py
+```
+
+From `frontend/`, `npm run results:check` confirms that the Results page still matches `docs/FINAL_TEST_RESULTS.md`, `docs/COMBINER_SELECTION_RESULTS.md`, `docs/CALIBRATION_RESULTS.md` and the three final-test figures.
