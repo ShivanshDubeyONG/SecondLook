@@ -16,6 +16,11 @@ export function formatProbability(probability: number): string {
   return `${percent.toExponential(2)}%`;
 }
 
+/** A group-level rate as a percentage to one decimal: 0.1831 → "18.3%". Display only. */
+export function formatRate(rate: number): string {
+  return `${(rate * 100).toFixed(1)}%`;
+}
+
 export function formatNats(value: number): string {
   return `${value.toFixed(2)} nats`;
 }

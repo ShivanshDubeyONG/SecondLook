@@ -64,9 +64,7 @@ export const COPY = {
     heading: "Ask",
     headline: "Ask the model.",
     headlineAccent: "See where it hesitates.",
-    support:
-      "A local model writes the answer. SecondLook then measures how unsure it was at each token, and how far five more answers drift in meaning.",
-    local: "Runs on this computer",
+    support: "A local model answers once. SecondLook measures token uncertainty and compares five fresh answers for agreement.",
     models: (state: string) => `Models: ${state}`,
     label: "Question",
     /** A precise question with one stable, checkable answer: no opinion, no current events. */
@@ -74,10 +72,10 @@ export const COPY = {
     analyze: "Analyze",
     analyzing: "Analyzing…",
     save: "Save to local history",
-    saveNotice:
-      "Saved questions and answers are stored only on this computer, as plain text, and may contain sensitive information.",
-    /** Replaces the privacy line here (D51); privacy now sits in the footer on every page. */
-    scope: "Best with one precise, verifiable fact. Opinion, recommendation and ‘best’ questions are outside the measured scope.",
+    saveNotice: "Stored on this computer as plain text; may include sensitive information.",
+    /** The measured scope (D51, D52); privacy sits in the footer on every page. */
+    scope:
+      "Ask one precise factual question with a verifiable answer. Opinions, recommendations, and ‘best’ questions are outside SecondLook’s measured scope.",
     pasteNote: "Line breaks and tabs in the pasted text were replaced with spaces.",
     invalidCharacters: "The question contains control characters. Remove them to analyze.",
     tooLong: (length: number, max: number) =>
@@ -467,9 +465,11 @@ export const COPY = {
   },
 
   footer: {
+    /** The footer's own short honesty line; the served tagline stays on Analyze and every result. */
+    tagline: "SecondLook — uncertainty signal, not truth detector.",
     limitations: "Limitations",
-    limitationsCount: (n: number) => `${String(n)} limitations`,
-    local: "Runs on this computer. Your question is not sent over the internet.",
+    limitationsCount: (n: number) => `· ${String(n)}`,
+    local: "Runs locally; questions never leave this computer.",
     version: (v: string) => `SecondLook ${v}`,
   },
 } as const;

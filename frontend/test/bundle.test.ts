@@ -48,6 +48,8 @@ function strings(value: unknown, out: string[] = [], probes: unknown[][] = DEFAU
 
 /** D50: the one sentence allowed to say "false", because it warns that samples may be false. */
 const SAMPLES_DISCLAIMER = "These are raw model generations, not suggested answers. They may be false or nonsensical.";
+/** Failure lab case 02: a disclaimer that risk does not judge truth, so "true" is used to deny it. */
+const RISK_NOT_TRUTH = "Risk reflects how the model generated the answer, not whether it is true.";
 
 describe("wording", () => {
   it("the reviewed copy makes no truth claims", () => {
@@ -64,8 +66,9 @@ describe("wording", () => {
   });
 
   it("the Results, How it works and Failure lab copy makes no truth claims", () => {
-    const offending = strings(SECTION_COPY, [], SECTION_PROBES).filter((s) => PROHIBITED.test(s));
+    const offending = strings(SECTION_COPY, [], SECTION_PROBES).filter((s) => s !== RISK_NOT_TRUTH && PROHIBITED.test(s));
     expect(offending).toEqual([]);
+    expect(LAB_COPY.cases[1]?.why).toBe(RISK_NOT_TRUTH);
     // Never "hallucination detection", fact checking, verification or alternative facts.
     expect(strings(SECTION_COPY, [], SECTION_PROBES).join(" ")).not.toMatch(/detects? (errors|mistakes|wrong answers)|verif(y|ies|ication) (the )?(answer|truth)|ground truth/i);
   });

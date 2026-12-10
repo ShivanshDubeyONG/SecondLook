@@ -24,14 +24,9 @@ function Terms({ items }: { items: readonly { term: string; text: string }[] }) 
   );
 }
 
-function ConceptArt({ id }: { id: string }) {
+function ConceptArt({ id, label }: { id: string; label?: string }) {
   if (id === "risk") return <RiskStrip />;
-  return (
-    <figure className={styles.art}>
-      {id === "tokens" ? <TokenSketch /> : <SamplesSketch />}
-      <figcaption className={styles.artCaption}>{C.concepts.illustration}</figcaption>
-    </figure>
-  );
+  return <div className={styles.art}>{id === "tokens" ? <TokenSketch label={label} /> : <SamplesSketch label={label} />}</div>;
 }
 
 export function HowItWorks({ headingRef }: { headingRef?: Ref<HTMLHeadingElement> }) {
@@ -48,6 +43,7 @@ export function HowItWorks({ headingRef }: { headingRef?: Ref<HTMLHeadingElement
         <h3 id="concepts-heading" className={styles.kicker}>
           {C.concepts.heading}
         </h3>
+        <p className={styles.sectionNote}>{C.concepts.illustration}</p>
         <ol className={styles.conceptList} data-testid="concepts">
           {C.concepts.items.map((item, i) => (
             <li key={item.id} className={styles.concept} data-concept={item.id}>
@@ -57,15 +53,9 @@ export function HowItWorks({ headingRef }: { headingRef?: Ref<HTMLHeadingElement
               <div className={styles.conceptText}>
                 <h4 className={styles.conceptName}>{item.name}</h4>
                 <p className={styles.conceptLine}>{item.text}</p>
-                {"facts" in item && (
-                  <ul className={styles.facts}>
-                    {item.facts.map((fact) => (
-                      <li key={fact}>{fact}</li>
-                    ))}
-                  </ul>
-                )}
+                {"note" in item && <p className={styles.conceptNote}>{item.note}</p>}
               </div>
-              <ConceptArt id={item.id} />
+              <ConceptArt id={item.id} label={"art" in item ? item.art : undefined} />
             </li>
           ))}
         </ol>
@@ -109,7 +99,7 @@ export function HowItWorks({ headingRef }: { headingRef?: Ref<HTMLHeadingElement
                 <p>{item.text}</p>
                 {"more" in item && (
                   <details className={styles.inlineMore}>
-                    <summary className={styles.moreSummary}>{C.choices.more}</summary>
+                    <summary className={styles.moreSummary}>{item.moreLabel}</summary>
                     <p>{item.more}</p>
                   </details>
                 )}

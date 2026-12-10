@@ -62,7 +62,9 @@ if (-not $ApiOnly -and ($Rebuild -or -not (Test-Path $Index))) {
     Write-Host "Building the frontend..."
     Push-Location $Frontend
     try {
-        & npm run build
+        # npm.cmd, not npm: npm 10's npm.ps1 rebuilds its arguments from the calling statement and,
+        # inside this try block, turns "npm run build" into "npm pm run build".
+        & npm.cmd run build
         $built = $LASTEXITCODE
     }
     finally {

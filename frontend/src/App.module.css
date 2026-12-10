@@ -81,27 +81,19 @@
   font-size: var(--size-body);
 }
 
-.indicators {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
+/* Readiness under the form, on phones only: the masthead shows it everywhere else. */
+.phoneReadiness {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--ink-3);
   font-size: var(--size-label);
 }
 
-.indicators li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.indicators svg {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-  stroke-linecap: round;
+@media (max-width: 34rem) {
+  .phoneReadiness {
+    display: inline-flex;
+  }
 }
 
 .readyDot {

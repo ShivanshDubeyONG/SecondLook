@@ -1,6 +1,7 @@
-// The Failure lab: known ways the signal can mislead, as a ledger of four case studies and a short
-// list of three more. Each case shows its number, title, one "what happens" and one "why" sentence
-// and a conceptual drawing; the longer explanation and its example sit behind a disclosure. Every
+// The Failure lab: known ways the signal can mislead, as a ledger of four case studies and, behind one
+// closed disclosure, three more. Each case shows its number, title, one "what happens" and one "why"
+// sentence and a conceptual drawing (named for assistive technology; one section note says the
+// drawings are conceptual); the longer explanation and its example sit behind a disclosure. Every
 // example is labelled as a hand-written illustration or as the documented development smoke example
 // (docs/DECISIONS.md D26); none is a final-test record. The only numbers are aggregate final-test
 // counts from results.gen.ts.
@@ -37,6 +38,7 @@ export function FailureLab({ headingRef }: { headingRef?: Ref<HTMLHeadingElement
         </h2>
         <p className={sections.lead}>{C.lead}</p>
         <p className={sections.note}>{C.rules}</p>
+        <p className={styles.sectionNote}>{C.conceptual}</p>
       </header>
 
       <ol className={styles.ledger} data-testid="cases">
@@ -68,33 +70,27 @@ export function FailureLab({ headingRef }: { headingRef?: Ref<HTMLHeadingElement
                 </div>
               </details>
             </div>
-            <figure className={styles.entryArt}>
-              <LabSketch visual={item.visual} />
-              <figcaption className={styles.artCaption}>{C.conceptual}</figcaption>
-            </figure>
+            <div className={styles.entryArt}>
+              <LabSketch visual={item.visual} label={item.art} />
+            </div>
           </li>
         ))}
       </ol>
 
-      <section className={styles.moreCases} aria-labelledby="lab-more-heading">
-        <h3 id="lab-more-heading" className={styles.kicker}>
-          {C.more.heading}
-        </h3>
+      {/* One closed disclosure for the three further modes; their examples sit inline inside it,
+          so there are no nested disclosures. */}
+      <details className={`${styles.more ?? ""} ${styles.moreCases ?? ""}`} data-testid="more-cases">
+        <summary className={styles.moreSummary}>{C.more.heading}</summary>
         <ul className={styles.moreList}>
           {C.more.items.map((item) => (
             <li key={item.id} data-case={item.id}>
-              <h4 className={styles.moreTitle}>{item.title}</h4>
+              <h3 className={styles.moreTitle}>{item.title}</h3>
               <p>{item.text}</p>
-              {item.example !== undefined && (
-                <details className={styles.inlineMore}>
-                  <summary className={styles.moreSummary}>{C.disclosure}</summary>
-                  <Example example={item.example} />
-                </details>
-              )}
+              {item.example !== undefined && <Example example={item.example} />}
             </li>
           ))}
         </ul>
-      </section>
+      </details>
     </article>
   );
 }

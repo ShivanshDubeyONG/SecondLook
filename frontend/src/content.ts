@@ -123,17 +123,17 @@ export const RESULTS_COPY = {
   },
   selection: {
     heading: "Why the deployed model is token-only",
-    lead: "A rule fixed before testing: use the combined model only if it beats token-only by a clear margin on training.",
+    lead: (minDelta: string) => `Before testing, the combined model had to improve AUROC by at least +${minDelta} over token-only.`,
     axis: "AUROC gain of combined over token-only",
     axisNote: "Linear scale from 0 to +0.006. On AUROC's 0–1 scale every gain shown here is under one hundredth.",
     required: "Required gain",
     training: "Training gain",
-    test: "Final-test gain",
-    testNote: "reported, not used to change the model",
+    test: "Final test — reported only",
+    testNote: "not used to change the selected model",
     intervalNote: "Lines show 95% intervals.",
     decisionLabel: "Decision",
     decision: "Token-only",
-    decisionWhy: (delta: string, minDelta: string) => `${delta} on training is below the required +${minDelta}.`,
+    decisionWhy: (delta: string, minDelta: string) => `Training gain (${delta}) did not reach the required +${minDelta}.`,
     protocol: "Protocol detail",
     logLoss: (delta: string) => `Log loss, combined minus token-only on training: ${delta}, so log loss was not worse.`,
     selectedOnTraining: (rule: string, minDelta: string) =>
@@ -183,22 +183,25 @@ export const RESULTS_COPY = {
 
 export const HOW_COPY = {
   heading: "How it works",
-  lead: "A small local model answers your question. SecondLook then measures how unsure the model was. It looks nothing up.",
+  lead: "SecondLook measures how a local model produced an answer. It does not look up facts.",
   concepts: {
     heading: "Three readings of every answer",
-    illustration: "Illustration — not model output",
+    /** One note for the section; each drawing also carries its own accessible description. */
+    illustration: "Diagrams are illustrative, not model output.",
     items: [
       {
         id: "tokens",
         name: "Token confidence",
-        text: "How expected each part of the generated answer was.",
+        text: "How expected each generated token was.",
+        art: "Illustration: four tokens of one answer, each with its own mark; one token is far less expected than the rest.",
       },
       {
         id: "samples",
         name: "Repeated answers",
         text: "Whether five fresh attempts agree in meaning.",
-        /** Short facts about the role of sample agreement, shown as a ruled list, not a paragraph. */
-        facts: ["Shown as evidence", "Required for Consistent", "Not proof of truth", "Not an input to the risk model"],
+        /** Exact role of sample agreement: shown, guards Consistent, not truth, not a fitted input. */
+        note: "Displayed as evidence and required for Consistent. Agreement neither proves truth nor enters the fitted risk model.",
+        art: "Illustration: five sampled answers; four join meaning group A and one forms group B.",
       },
       {
         id: "risk",
@@ -206,13 +209,13 @@ export const HOW_COPY = {
         text: "How often answers with similar token patterns were wrong in calibration data.",
       },
     ],
-    stripCaption: "Share labelled incorrect in each state on the untouched final test",
-    stripAxis: ["0", "0.5", "1"],
+    stripCaption: "Observed error on the untouched final test",
+    stripAxis: ["0%", "50%", "100%"],
   },
   pipeline: {
     heading: "From question to state",
     /** In the order of the step drawings (graphics/StageIcon.tsx), one name per drawing. */
-    names: ["Question", "Answer", "Token readings and five samples", "Meaning groups", "Risk model", "Thresholds and guard", "State"],
+    names: ["Question", "Model answer", "Token signals + five samples", "Meaning groups", "Risk model", "Thresholds + guard", "State"],
     detail: "Each step in detail",
     steps: [
       { name: "Question", text: "You type a short factual question. It never leaves this computer." },
@@ -244,21 +247,22 @@ export const HOW_COPY = {
   },
   choices: {
     heading: "Design choices and their limits",
-    more: "Why",
     items: [
       {
         term: "Agreement is not truth.",
-        text: "A model can repeat the same wrong answer five times. Agreement lowers measured uncertainty; it does not make an answer right.",
+        text: "A model can repeat the same wrong answer five times. Agreement lowers measured uncertainty; it does not make the answer right.",
       },
       {
-        term: "Answers are deliberately short.",
-        text: "Paragraph answers are not supported by the current calibration.",
+        term: "Answers stay short.",
+        text: "The current calibration covers concise factual answers—not paragraphs.",
+        moreLabel: "Why answers stay short",
         more: "The evaluation and calibration cover concise factual answers, so the app asks the model for one. A long answer can hide one wrong detail inside otherwise stable text.",
       },
       {
-        term: "Token-only was selected by a frozen rule.",
-        text: "Adding sample-disagreement features did not clear the improvement fixed before testing.",
-        more: "So the risk model uses four token features only. Sample agreement still guards the Consistent state. The comparison, with its intervals, is on the Results page.",
+        term: "The risk model is token-only.",
+        text: "Sample-disagreement features did not improve enough under the rule fixed before testing.",
+        moreLabel: "Why token-only",
+        more: "A frozen selection rule, fixed on the training partition before calibration and testing, required the combined model to beat token-only by a set AUROC margin. It did not, so the risk model uses four token features only. Sample agreement still guards the Consistent state. The exact comparison, with its intervals, is on the Results page.",
       },
     ],
   },
@@ -312,6 +316,8 @@ export interface LabCase {
   what: string;
   why: string;
   visual: LabVisual;
+  /** Accessible description of the conceptual drawing. */
+  art: string;
   /** The longer explanation, behind the case's disclosure. */
   detail: string;
   example?: LabExample;
@@ -326,26 +332,28 @@ export interface LabMore {
 
 export const LAB_COPY = {
   heading: "Failure lab",
-  lead: "Ways SecondLook's signal can mislead. Knowing them is part of using it.",
+  lead: "Where SecondLook can mislead—and how to read it safely.",
   rules:
-    "Examples here are hand-written illustrations or a documented development smoke example, each labelled. None is a final-test record and none is evaluation evidence; aggregate evidence is on the Results page.",
+    "Examples are labelled illustrations or development smoke checks—not final-test evidence. See Results for aggregate measurements.",
   whatLabel: "What happens",
   whyLabel: "Why",
   disclosure: "Example and detail",
-  conceptual: "Conceptual drawing",
+  /** One note for the ledger; each drawing also carries its own accessible description. */
+  conceptual: "Diagrams are conceptual.",
   illustrative: "Illustrative example — not model output",
   development: "Development smoke example — not part of the final-test measurement",
   consistentEvidence: (incorrect: number, determinate: number) =>
-    `Aggregate final-test result: ${incorrect.toLocaleString("en")} of ${determinate.toLocaleString("en")} determinate Consistent answers were labelled incorrect.`,
+    `Final test: ${incorrect.toLocaleString("en")} of ${determinate.toLocaleString("en")} determinate Consistent answers were labelled incorrect (${((incorrect / determinate) * 100).toFixed(1)}%).`,
   highRiskEvidence: (correct: number, determinate: number) =>
-    `Aggregate final-test result: ${correct.toLocaleString("en")} of ${determinate.toLocaleString("en")} determinate High risk answers were labelled correct.`,
+    `Final test: ${correct.toLocaleString("en")} of ${determinate.toLocaleString("en")} determinate High-risk answers were labelled correct (${((correct / determinate) * 100).toFixed(1)}%).`,
   cases: [
     {
       id: "consistent-wrong",
       title: "Same answer. Still wrong.",
-      what: "All five samples can repeat one wrong answer with confident tokens, so it can look low-risk.",
-      why: "Agreement measures how stable the answer is, not whether it is right.",
+      what: "Five samples can repeat the same wrong answer with confident tokens, making it look low-risk.",
+      why: "Agreement measures stability, not truth.",
       visual: "agree-wrong",
+      art: "Five sampled answers converge on one meaning group that never meets the reference answer.",
       detail:
         "The model can give the same wrong answer every time, with high token probabilities. All five samples then agree, and the answer can land in Consistent. Consistency is not truth.",
       example: {
@@ -356,9 +364,10 @@ export const LAB_COPY = {
     {
       id: "right-but-uncertain",
       title: "Right answer. High risk.",
-      what: "A correct answer can still get a high risk when its pieces are rare or unusual.",
-      why: "The risk reflects how the model generated the answer, not whether it is right.",
+      what: "A correct answer can receive high risk when its tokens are rare or unusual.",
+      why: "Risk reflects how the model generated the answer, not whether it is true.",
       visual: "rare-tokens",
+      art: "Token marks: a tall mark on a rare first token, then low marks, ending at the High risk triangle.",
       detail:
         "Uncommon names, unusual spellings, alternative wordings and answers split into many tokens raise token uncertainty. Rare strings are less expected even when they are right.",
       example: {
@@ -369,9 +378,10 @@ export const LAB_COPY = {
     {
       id: "tokenization",
       title: "One word. Several tokens.",
-      what: "One visible word or number can be split into several model tokens.",
-      why: "Each piece has its own uncertainty, and answer length in tokens is one of the risk model's inputs.",
+      what: "One visible word or number can split into several model tokens.",
+      why: "Each token has its own uncertainty; answer length in tokens also affects risk.",
       visual: "split-word",
+      art: "One word cut into three tokens, each with its own mark; the first mark is tall, the others low.",
       detail:
         "Token pieces are model internals, not ordinary words, and their boundaries rarely match words. A long number or name has more pieces than a short one.",
       example: {
@@ -382,9 +392,10 @@ export const LAB_COPY = {
     {
       id: "no-single-answer",
       title: "No single factual answer.",
-      what: "A question such as “Who is the best?” has no single objectively correct label, so the calibrated risk should not be read as a meaningful verdict.",
-      why: "SecondLook was evaluated on concise factual questions with reference answers, not opinions or recommendations.",
+      what: "Opinions such as ‘Who is the best?’ have no single correct label, so the risk estimate is outside its measured scope.",
+      why: "SecondLook was evaluated on concise factual questions with reference answers—not opinions or recommendations.",
       visual: "no-reference",
+      art: "One question fanning out into five separate answers that never converge.",
       detail:
         "Opinion, recommendation, preference and “best” questions still receive a state and a risk, because SecondLook does not classify questions. Those numbers describe how the model generated its text, not how often such answers are right. A question with more than one reasonable reading, such as an unstated competition or time span, raises a similar problem.",
       example: {
@@ -399,7 +410,7 @@ export const LAB_COPY = {
       {
         id: "meaning-groups",
         title: "Meaning-group mistakes",
-        text: "The language-inference model can separate answers that mean the same thing, or join answers that differ; its grouping rule has not been validated.",
+        text: "The inference model can split equivalent answers or merge different ones; this grouping rule has not been independently validated.",
         example: {
           kind: "illustrative",
           text: "A full name and its initials may land in different groups, making agreement look lower than it is; two different years may be joined, making it look higher.",
@@ -408,12 +419,12 @@ export const LAB_COPY = {
       {
         id: "domain-shift",
         title: "Domain shift",
-        text: "The risk was calibrated on TriviaQA trivia questions; on medical, legal, niche, recent, multi-step or non-English questions it can degrade, and no out-of-distribution evaluation exists yet.",
+        text: "Performance can degrade on medical, legal, niche, recent, multi-step or non-English questions; no out-of-distribution evaluation exists yet.",
       },
       {
         id: "hidden-detail",
         title: "One wrong detail",
-        text: "The signals describe the whole answer, so one wrong detail inside an otherwise stable answer, such as the right person with the wrong year, can go unnoticed.",
+        text: "Whole-answer signals can miss one incorrect detail inside an otherwise stable answer.",
         example: {
           kind: "illustrative",
           text: "Five samples all name the same person and the same wrong year. They agree in meaning, so the year's mistake does not show up as disagreement.",

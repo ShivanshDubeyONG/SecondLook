@@ -308,8 +308,8 @@ export function App({ dev }: { dev?: DevHooks }) {
   else if (aboutFailure) pageProblem = failureMessage(aboutFailure);
 
   const saveUnavailable = historyDown || readyHistory === "unavailable" ? COPY.history.unavailable : null;
-  // Every page carries all six permanent limitations in the footer; they open by default while a
-  // result is on screen, so every result shows them (docs/UI_BEHAVIOUR.md §1, §6; D51).
+  // Every page carries all six permanent limitations in a footer disclosure, closed by default;
+  // every result shows its own honesty line (docs/UI_BEHAVIOUR.md §1, §6; D52).
   const limitations = about?.honesty.limitations ?? [];
 
   function askAnother() {
@@ -424,19 +424,12 @@ export function App({ dev }: { dev?: DevHooks }) {
                     {notice.text}
                   </p>
                 )}
-                <ul className={styles.indicators}>
-                  <li>
-                    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                      <rect x="2.5" y="3" width="11" height="7.5" rx="1.2" />
-                      <path d="M5.5 13h5" />
-                    </svg>
-                    {COPY.ask.local}
-                  </li>
-                  <li data-readiness={readiness.kind}>
-                    <span className={styles.readyDot} aria-hidden="true" />
-                    {COPY.ask.models(readinessText(readiness))}
-                  </li>
-                </ul>
+                {/* Phones only: the masthead hides its readiness there (Header.module.css), so this
+                    line carries it. Wider screens read readiness in the masthead alone (D52). */}
+                <p className={styles.phoneReadiness} data-readiness={readiness.kind}>
+                  <span className={styles.readyDot} aria-hidden="true" />
+                  {COPY.ask.models(readinessText(readiness))}
+                </p>
                 {live.kind !== "analyzing" && <Help about={about} />}
               </div>
               <figure className={styles.illustration}>
@@ -446,12 +439,7 @@ export function App({ dev }: { dev?: DevHooks }) {
             </motion.section>
           )}
         </main>
-        <Footer
-          tagline={tagline}
-          limitations={limitations}
-          version={about?.app_version ?? null}
-          limitationsOpen={view === "analyze" && Boolean(shown && about)}
-        />
+        <Footer limitations={limitations} version={about?.app_version ?? null} />
       </div>
       {historyOpen && (
         <HistoryDrawer

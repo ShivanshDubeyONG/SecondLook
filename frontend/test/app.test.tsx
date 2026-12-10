@@ -251,7 +251,7 @@ describe("question scope and limitations (D51)", () => {
     await screen.findByText(COPY.readiness.ready);
     const field = screen.getByRole("textbox", { name: COPY.ask.label });
     expect(field).toHaveAccessibleDescription(
-      /Best with one precise, verifiable fact\. Opinion, recommendation and ‘best’ questions are outside the measured scope\./,
+      /Ask one precise factual question with a verifiable answer\. Opinions, recommendations, and ‘best’ questions are outside SecondLook’s measured scope\./,
     );
     expect(field).toHaveAttribute("placeholder", "e.g. In which year did the Berlin Wall fall?");
     // No classifier: an opinion question can still be submitted.
@@ -259,18 +259,31 @@ describe("question scope and limitations (D51)", () => {
     expect(screen.getByRole("button", { name: COPY.ask.analyze })).toBeEnabled();
   });
 
-  it.each(["consistent", "high-risk", "risk-failure"])("opens all six limitations with a %s result", async (id) => {
-    await showResult(id);
-    const footer = screen.getByRole("contentinfo");
-    expect(within(footer).getByText(COPY.footer.limitations).closest("details")).toHaveAttribute("open");
-    for (const item of ABOUT.honesty.limitations) expect(within(footer).getByText(item)).toBeVisible();
-  });
+  // D52: the limitations stay closed with every result, because every result state already shows
+  // the honesty line beside the answer.
+  it.each(["consistent", "uncertain", "high-risk", "risk-failure", "pipeline-failure"])(
+    "keeps the limitations closed and shows the honesty line with a %s result",
+    async (id) => {
+      await showResult(id);
+      expect(within(screen.getByRole("article")).getByText(ABOUT.honesty.tagline)).toBeVisible();
+      const footer = screen.getByRole("contentinfo");
+      const details = within(footer).getByText(COPY.footer.limitations).closest("details");
+      expect(details).not.toHaveAttribute("open");
+      // All six remain one click away.
+      for (const item of ABOUT.honesty.limitations) expect(within(footer).getByText(item)).toBeInTheDocument();
+    },
+  );
 
-  it("closes the limitations again after Ask another question", async () => {
-    await showResult("consistent");
-    await userEvent.click(screen.getByRole("button", { name: COPY.result.askAnother }));
-    const footer = screen.getByRole("contentinfo");
-    expect(within(footer).getByText(COPY.footer.limitations).closest("details")).not.toHaveAttribute("open");
+  it("shows the plain-text history notice and no repeated local-run line in Analyze", async () => {
+    installFakeFetch("idle");
+    render(<App />);
+    await screen.findByText(COPY.readiness.ready);
+    expect(COPY.ask.saveNotice).toBe("Stored on this computer as plain text; may include sensitive information.");
+    expect(
+      screen.getByText("A local model answers once. SecondLook measures token uncertainty and compares five fresh answers for agreement."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("main").textContent).not.toMatch(/Runs on this computer/);
+    expect(screen.getByRole("main").textContent).toMatch(/How SecondLook works/);
   });
 });
 

@@ -196,3 +196,13 @@ def test_the_default_build_directory_is_frontend_dist(tmp_path: Path) -> None:
         {"SECONDLOOK_FRONTEND_DIST": "elsewhere/build"}, project_root=tmp_path
     )
     assert custom.frontend_dist == tmp_path.resolve() / "elsewhere" / "build"
+
+
+def test_the_launcher_builds_with_npm_cmd_not_the_powershell_shim() -> None:
+    # npm 10's npm.ps1 rebuilds its arguments from the calling statement; inside the launcher's
+    # try block that turned "npm run build" into "npm pm run build" (D52). The launcher must call
+    # npm.cmd directly.
+    launcher = (af.ROOT / "scripts" / "start_secondlook.ps1").read_text(encoding="utf-8")
+    code = "\n".join(line for line in launcher.splitlines() if not line.lstrip().startswith("#"))
+    assert "& npm.cmd run build" in code
+    assert "& npm run build" not in code

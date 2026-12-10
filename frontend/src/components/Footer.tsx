@@ -1,51 +1,24 @@
-// The footer of every area: one compact line of identity (the honesty line, where it runs, the
-// version) and the six permanent limitations behind a native disclosure. The disclosure opens by
-// default while an analysis result is on screen, so every result still shows the limitations
-// (docs/UI_BEHAVIOUR.md §1, D51); elsewhere it starts closed and is one click away.
-import { useState } from "react";
+// The footer of every area: one compact line of identity (a short honesty line, where it runs, the
+// version) and the six permanent limitations behind a native disclosure, closed by default on every
+// page (D52). Every result keeps its own visible honesty line (Summary), so no result depends on the
+// footer being open.
 import { COPY } from "../copy.ts";
 import { BrandMark } from "../graphics/BrandMark.tsx";
 import styles from "./Footer.module.css";
 
-export function Footer({
-  tagline,
-  limitations,
-  version,
-  limitationsOpen,
-}: {
-  tagline: string;
-  limitations: readonly string[];
-  version: string | null;
-  /** Open the limitations by default (while a result is shown). The reader can still close them. */
-  limitationsOpen: boolean;
-}) {
-  const [open, setOpen] = useState(limitationsOpen);
-  // Re-apply the default whenever it changes (a result appears or goes away); the reader's own
-  // toggling holds until then.
-  const [appliedDefault, setAppliedDefault] = useState(limitationsOpen);
-  if (appliedDefault !== limitationsOpen) {
-    setAppliedDefault(limitationsOpen);
-    setOpen(limitationsOpen);
-  }
-
+export function Footer({ limitations, version }: { limitations: readonly string[]; version: string | null }) {
   return (
     <footer className={styles.footer}>
       <div className={styles.bar}>
         <p className={styles.sign}>
           <BrandMark size={18} />
-          <span className={styles.tagline}>{`${COPY.product} — ${tagline}`}</span>
+          <span className={styles.tagline}>{COPY.footer.tagline}</span>
         </p>
         <p className={styles.local}>{COPY.footer.local}</p>
         {version && <p className={`${styles.version ?? ""} mono`}>{COPY.footer.version(version)}</p>}
       </div>
       {limitations.length > 0 && (
-        <details
-          className={styles.limitations}
-          open={open}
-          onToggle={(event) => {
-            setOpen(event.currentTarget.open);
-          }}
-        >
+        <details className={styles.limitations}>
           <summary className={styles.summary}>
             <span id="limitations-heading">{COPY.footer.limitations}</span>
             <span className={`${styles.count ?? ""} mono`}>{COPY.footer.limitationsCount(limitations.length)}</span>

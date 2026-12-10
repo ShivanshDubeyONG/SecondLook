@@ -1,7 +1,7 @@
 // Small explanatory drawings for How it works and the Failure lab. Each draws one real idea of the
-// pipeline; none shows a measured value, and each is captioned as an illustration or a conceptual
-// drawing where it is used. All are decorative (aria-hidden): the text beside them carries the
-// meaning. Motion only settles marks into place, plays once, and stops under reduced motion; the
+// pipeline; none shows a measured value. Each area states once that its diagrams are illustrative
+// or conceptual; each drawing given a label is exposed as an image with that description, otherwise
+// it is decorative. Motion only settles marks into place, plays once, and stops under reduced motion; the
 // resting state is the final drawing, so nothing depends on the animation.
 import type { CSSProperties } from "react";
 import type { LabVisual } from "../content.ts";
@@ -9,8 +9,12 @@ import styles from "./Sketches.module.css";
 
 const delay = (ms: number): CSSProperties => ({ animationDelay: `${String(ms)}ms` });
 
+/** An accessible image when described, decorative otherwise. */
+const a11y = (label: string | undefined) =>
+  label ? ({ role: "img", "aria-label": label } as const) : ({ "aria-hidden": true } as const);
+
 /** Token confidence: four token pieces of one answer, each with its own uneven mark. */
-export function TokenSketch() {
+export function TokenSketch({ label }: { label?: string }) {
   const pieces = [
     { x: 8, w: 52, h: 12 },
     { x: 66, w: 38, h: 18 },
@@ -18,7 +22,7 @@ export function TokenSketch() {
     { x: 178, w: 46, h: 28 },
   ];
   return (
-    <svg className={styles.sketch} viewBox="0 0 232 104" aria-hidden="true" focusable="false">
+    <svg className={styles.sketch} viewBox="0 0 232 104" focusable="false" {...a11y(label)}>
       {pieces.map((p, i) => (
         <g key={p.x}>
           <rect className={styles.piece} x={p.x} y="6" width={p.w} height="20" rx="5" />
@@ -42,13 +46,13 @@ export function TokenSketch() {
 const SAMPLE_Y = [14, 34, 54, 74, 94];
 
 /** Repeated answers: five sample paths converging into two meaning groups. */
-export function SamplesSketch() {
+export function SamplesSketch({ label }: { label?: string }) {
   const groups = [
     { letter: "A", y: 44, r: 13, members: [0, 1, 2, 3] },
     { letter: "B", y: 92, r: 8, members: [4] },
   ];
   return (
-    <svg className={styles.sketch} viewBox="0 0 232 108" aria-hidden="true" focusable="false">
+    <svg className={styles.sketch} viewBox="0 0 232 108" focusable="false" {...a11y(label)}>
       {groups.flatMap((g) =>
         g.members.map((m) => (
           <path
@@ -81,9 +85,9 @@ export function SamplesSketch() {
 }
 
 /** Failure-lab drawings, one per case. */
-export function LabSketch({ visual }: { visual: LabVisual }) {
+export function LabSketch({ visual, label }: { visual: LabVisual; label?: string }) {
   return (
-    <svg className={styles.lab} viewBox="0 0 200 112" aria-hidden="true" focusable="false">
+    <svg className={styles.lab} viewBox="0 0 200 112" focusable="false" {...a11y(label)}>
       {visual === "agree-wrong" && (
         <>
           {/* Five samples gather into one group that never touches the reference answer. */}

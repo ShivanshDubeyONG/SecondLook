@@ -1,7 +1,8 @@
 // Why the deployed model is token-only, as a measurement strip: the gain the frozen rule required,
 // the gain observed on training and the final-test gain, on one linear AUROC-difference scale that
-// starts at zero. Every value is read from the generated results module. The exact rule, its
-// identifier, the intervals and the log-loss condition stay complete behind "Protocol detail".
+// starts at zero. Every value is read from the generated results module. The scale note, the exact
+// rule and its identifier, the log-loss condition and the longer explanation are behind "Protocol
+// detail"; only the interval note stays under the chart.
 import type { CSSProperties } from "react";
 import { RESULTS_COPY } from "../content.ts";
 import { RESULTS } from "../results/results.gen.ts";
@@ -31,7 +32,7 @@ export function SelectionDecision() {
       <h3 id="selection-heading" className={styles.decisionHeading}>
         {C.heading}
       </h3>
-      <p className={styles.decisionLead}>{C.lead}</p>
+      <p className={styles.decisionLead}>{C.lead(required)}</p>
 
       <figure className={styles.decision} data-testid="selection-strip">
         <figcaption className={styles.decisionAxis}>{C.axis}</figcaption>
@@ -86,9 +87,7 @@ export function SelectionDecision() {
           </span>
           <span />
         </div>
-        <p className={styles.dCaption}>
-          {C.intervalNote} {C.axisNote}
-        </p>
+        <p className={styles.dCaption}>{C.intervalNote}</p>
       </figure>
 
       <p className={styles.verdict}>
@@ -100,6 +99,7 @@ export function SelectionDecision() {
       <details className={styles.more}>
         <summary className={styles.moreSummary}>{C.protocol}</summary>
         <ul className={styles.protocol}>
+          <li>{C.axisNote}</li>
           <li>{C.selectedOnTraining(selection.rule, required)}</li>
           <li>{C.trainingGap(gap.deltaAuroc, gap.low, gap.high, required)}</li>
           <li>{C.logLoss(gap.deltaLogLoss)}</li>

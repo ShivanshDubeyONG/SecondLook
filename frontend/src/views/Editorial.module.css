@@ -26,9 +26,10 @@
   min-width: 0;
 }
 
-.artCaption {
+/* One note per section saying its diagrams are illustrative or conceptual. */
+.sectionNote {
   color: var(--ink-3);
-  font-size: var(--size-label);
+  font-size: var(--size-small);
 }
 
 .more,
@@ -125,32 +126,21 @@
   line-height: 1;
 }
 
+.conceptNote {
+  max-width: 34rem;
+  margin-top: var(--space-3);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--rule-strong);
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
 .conceptLine {
   max-width: 32ch;
   margin-top: var(--space-3);
   color: var(--ink-2);
   font-size: var(--size-reading);
   line-height: 1.4;
-}
-
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  max-width: 34rem;
-  margin-top: var(--space-4);
-  color: var(--ink-2);
-  font-size: var(--size-small);
-}
-
-.facts li {
-  padding-inline-start: var(--space-2);
-  border-inline-start: 2px solid var(--rule-strong);
-}
-
-.facts li:nth-child(n + 3) {
-  border-inline-start-color: var(--ink);
-  color: var(--ink);
 }
 
 /* Calibrated risk: the final-test observed error of each state on one 0–1 strip. */

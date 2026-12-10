@@ -276,15 +276,21 @@ describe("How it works", () => {
       "Repeated answers",
       "Calibrated risk",
     ]);
-    expect(screen.getByText("How expected each part of the generated answer was.")).toBeVisible();
+    expect(screen.getByText(HOW_COPY.lead)).toBeVisible();
+    expect(HOW_COPY.lead).toBe("SecondLook measures how a local model produced an answer. It does not look up facts.");
+    expect(screen.getByText("How expected each generated token was.")).toBeVisible();
     expect(screen.getByText("Whether five fresh attempts agree in meaning.")).toBeVisible();
     expect(screen.getByText("How often answers with similar token patterns were wrong in calibration data.")).toBeVisible();
-    // Repeated answers: evidence and the Consistent guard, but not proof and not a risk-model input.
+    // Repeated answers: one note states its exact role: evidence and the Consistent guard, not
+    // proof and not a fitted risk-model input. The old four-item fact list is gone.
     const samples = concepts[1];
     if (!samples) throw new Error("no repeated-answers concept");
-    for (const fact of ["Shown as evidence", "Required for Consistent", "Not proof of truth", "Not an input to the risk model"]) {
-      expect(within(samples).getByText(fact)).toBeVisible();
-    }
+    expect(
+      within(samples).getByText(
+        "Displayed as evidence and required for Consistent. Agreement neither proves truth nor enters the fitted risk model.",
+      ),
+    ).toBeVisible();
+    expect(within(samples).queryByRole("list")).toBeNull();
   });
 
   it("draws the risk strip from the final-test observed errors, with every value as text", () => {
@@ -293,17 +299,23 @@ describe("How it works", () => {
     if (!(risk instanceof HTMLElement)) throw new Error("no risk concept");
     const legend = within(risk).getByRole("list");
     expect(within(legend).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      "Consistent — lower risk0.1831",
-      "Uncertain0.5556",
-      "High risk — verify0.9081",
+      "Consistent — lower risk18.3%",
+      "Uncertain55.6%",
+      "High risk — verify90.8%",
     ]);
-    expect(within(risk).getByText(/untouched final test/)).toBeInTheDocument();
+    expect(within(risk).getByText("Observed error on the untouched final test")).toBeInTheDocument();
   });
 
-  it("labels the token and sample drawings as illustrations", () => {
+  it("says once that the drawings are illustrative, and names each concept drawing", () => {
     render(<HowItWorks />);
-    expect(screen.getAllByText(HOW_COPY.concepts.illustration)).toHaveLength(2);
-    for (const svg of document.querySelectorAll("svg")) expect(svg).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getAllByText("Diagrams are illustrative, not model output.")).toHaveLength(1);
+    expect(screen.queryByText(/Illustration — not model output/)).toBeNull();
+    const concepts = screen.getByTestId("concepts");
+    for (const id of ["tokens", "samples"]) {
+      const svg = concepts.querySelector(`[data-concept="${id}"] svg`);
+      expect(svg).toHaveAttribute("role", "img");
+      expect(svg).toHaveAccessibleName(/^Illustration: /);
+    }
   });
 
   it("shows the pipeline as step names, with each step's description folded", () => {
@@ -311,11 +323,11 @@ describe("How it works", () => {
     const steps = within(screen.getByTestId("pipeline")).getAllByRole("listitem");
     expect(steps.map((s) => s.textContent.replace(/^\d+/, ""))).toEqual([
       "Question",
-      "Answer",
-      "Token readings and five samples",
+      "Model answer",
+      "Token signals + five samples",
       "Meaning groups",
       "Risk model",
-      "Thresholds and guard",
+      "Thresholds + guard",
       "State",
     ]);
     const detail = screen.getByText(HOW_COPY.pipeline.detail).closest("details");
@@ -326,9 +338,13 @@ describe("How it works", () => {
   it("keeps three design choices, each at most two visible sentences", () => {
     render(<HowItWorks />);
     const terms = screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent);
-    expect(terms).toEqual(expect.arrayContaining(["Agreement is not truth.", "Answers are deliberately short.", "Token-only was selected by a frozen rule."]));
+    expect(terms).toEqual(expect.arrayContaining(["Agreement is not truth.", "Answers stay short.", "The risk model is token-only."]));
     for (const item of HOW_COPY.choices.items) expect(item.text.split(/(?<=\.)\s+/).length).toBeLessThanOrEqual(2);
-    expect(screen.getByText(/Paragraph answers are not supported by the current calibration/)).toBeVisible();
+    expect(screen.getByText("The current calibration covers concise factual answers—not paragraphs.")).toBeVisible();
+    expect(screen.getByText("Sample-disagreement features did not improve enough under the rule fixed before testing.")).toBeVisible();
+    for (const label of ["Why answers stay short", "Why token-only"]) {
+      expect(screen.getByText(label).closest("details")).not.toHaveAttribute("open");
+    }
   });
 
   it("keeps every exact definition inside the closed Technical definitions", () => {
@@ -351,9 +367,10 @@ describe("How it works", () => {
     render(<HowItWorks />);
     const article = screen.getByRole("article");
     const words = (t: string) => t.trim().split(/\s+/).length;
-    // The D49 version showed 380 words before any disclosure was opened (measured on the production
-    // build for D51); this one must show at most 60% of that. The rest is one click away.
-    expect(words(visibleText(article))).toBeLessThanOrEqual(228);
+    // Measured on the production build (default-visible words, closed disclosures excluded): 380 for
+    // D49, 199 for D51 and 186 for D52. This guard keeps the page from growing back past the D51
+    // count. The jsdom count here does not strip drawing text, so it is not the reported number.
+    expect(words(visibleText(article))).toBeLessThanOrEqual(199);
     expect(words(article.textContent)).toBeGreaterThan(600);
   });
 });
@@ -370,10 +387,20 @@ describe("Token-only decision", () => {
     expect(rows).toEqual([
       ["required", "Required gain", "+0.005"],
       ["training", "Training gain", "+0.00241 [+0.00110, +0.00383]"],
-      ["test", "Final-test gainreported, not used to change the model", "+0.0030 [+0.0018, +0.0042]"],
+      ["test", "Final test — reported onlynot used to change the selected model", "+0.0030 [+0.0018, +0.0042]"],
     ]);
+    const section = screen.getByTestId("selection");
+    expect(
+      within(section).getByText("Before testing, the combined model had to improve AUROC by at least +0.005 over token-only."),
+    ).toBeVisible();
     expect(screen.getByText("Token-only", { selector: "strong" })).toBeVisible();
-    expect(screen.getByText("+0.00241 on training is below the required +0.005.")).toBeVisible();
+    expect(screen.getByText("Training gain (+0.00241) did not reach the required +0.005.")).toBeVisible();
+    // The only note shown by default is the interval one; the scale note sits in Protocol detail.
+    const visible = visibleText(section);
+    expect(visible).toContain("Lines show 95% intervals.");
+    expect(visible).not.toContain(RESULTS_COPY.selection.axisNote);
+    const details = within(section).getByText(RESULTS_COPY.selection.protocol).closest("details");
+    expect(details?.textContent).toContain(RESULTS_COPY.selection.axisNote);
   });
 
   it("positions each mark on one linear scale that starts at zero", () => {
@@ -412,11 +439,46 @@ describe("Failure lab", () => {
     for (const item of cases) {
       expect(within(item).getByText(LAB_COPY.whatLabel)).toBeVisible();
       expect(within(item).getByText(LAB_COPY.whyLabel)).toBeVisible();
-      expect(within(item).getByText(LAB_COPY.conceptual)).toBeVisible();
-      expect(item.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+      // No per-drawing caption; each drawing has its own accessible name instead.
+      expect(within(item).queryByText(LAB_COPY.conceptual)).toBeNull();
+      const svg = item.querySelector("svg");
+      expect(svg).toHaveAttribute("role", "img");
+      expect(svg).toHaveAccessibleName();
       const details = within(item).getByText(LAB_COPY.disclosure).closest("details");
       expect(details).not.toHaveAttribute("open");
       expect(details?.querySelector("aside[data-kind]")).not.toBeNull();
+    }
+  });
+
+  it("leads with the reading rule and says once that the drawings are conceptual", () => {
+    render(<FailureLab />);
+    expect(screen.getByText("Where SecondLook can mislead—and how to read it safely.")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Examples are labelled illustrations or development smoke checks—not final-test evidence. See Results for aggregate measurements.",
+      ),
+    ).toBeVisible();
+    expect(screen.getAllByText("Diagrams are conceptual.")).toHaveLength(1);
+    for (const [id, what, why] of [
+      [
+        "consistent-wrong",
+        "Five samples can repeat the same wrong answer with confident tokens, making it look low-risk.",
+        "Agreement measures stability, not truth.",
+      ],
+      [
+        "right-but-uncertain",
+        "A correct answer can receive high risk when its tokens are rare or unusual.",
+        "Risk reflects how the model generated the answer, not whether it is true.",
+      ],
+      [
+        "tokenization",
+        "One visible word or number can split into several model tokens.",
+        "Each token has its own uncertainty; answer length in tokens also affects risk.",
+      ],
+    ] as const) {
+      const entry = document.querySelector(`[data-case="${id}"]`);
+      expect(entry?.textContent).toContain(what);
+      expect(entry?.textContent).toContain(why);
     }
   });
 
@@ -424,23 +486,29 @@ describe("Failure lab", () => {
     render(<FailureLab />);
     const scope = document.querySelector('[data-case="no-single-answer"]');
     expect(scope?.textContent).toContain(
-      "A question such as “Who is the best?” has no single objectively correct label, so the calibrated risk should not be read as a meaningful verdict.",
+      "Opinions such as ‘Who is the best?’ have no single correct label, so the risk estimate is outside its measured scope.",
     );
     expect(scope?.textContent).toContain(
-      "SecondLook was evaluated on concise factual questions with reference answers, not opinions or recommendations.",
+      "SecondLook was evaluated on concise factual questions with reference answers—not opinions or recommendations.",
     );
     expect(scope?.textContent).toContain("because SecondLook does not classify questions");
     expect(screen.getByRole("article").textContent).not.toMatch(/detects? (subjective|opinion)|out-of-scope state/i);
   });
 
-  it("keeps the three further failure modes", () => {
+  it("keeps the three further failure modes behind one closed disclosure, with no nested ones", () => {
     render(<FailureLab />);
-    const more = screen.getByRole("region", { name: LAB_COPY.more.heading });
-    expect(within(more).getAllByRole("heading", { level: 4 }).map((h) => h.textContent)).toEqual([
+    const more = screen.getByTestId("more-cases");
+    expect(more.tagName).toBe("DETAILS");
+    expect(more).not.toHaveAttribute("open");
+    expect(more.querySelector("summary")?.textContent).toBe("Three more ways it can mislead");
+    expect(more.querySelectorAll("details")).toHaveLength(0);
+    expect(Array.from(more.querySelectorAll("h3")).map((h) => h.textContent)).toEqual([
       "Meaning-group mistakes",
       "Domain shift",
       "One wrong detail",
     ]);
+    expect(more.querySelectorAll("aside[data-kind]")).toHaveLength(2);
+    expect(visibleText(screen.getByRole("article"))).not.toContain("Meaning-group mistakes");
   });
 
   it("labels every example, and the Denmark example as a development smoke example", () => {
@@ -454,21 +522,22 @@ describe("Failure lab", () => {
     expect(dev).toHaveLength(1);
     expect(dev[0]?.textContent).toContain("Development smoke example — not part of the final-test measurement");
     expect(dev[0]?.textContent).toContain("Denmark");
-    expect(screen.getByText(/None is a final-test record and none is evaluation evidence/)).toBeInTheDocument();
-    expect(screen.getByText(/227 of 1,240 determinate Consistent answers were labelled incorrect/)).toBeInTheDocument();
-    expect(screen.getByText(/592 of 6,440 determinate High risk answers were labelled correct/)).toBeInTheDocument();
+    expect(screen.getByText("Final test: 227 of 1,240 determinate Consistent answers were labelled incorrect (18.3%).")).toBeVisible();
+    expect(screen.getByText("Final test: 592 of 6,440 determinate High-risk answers were labelled correct (9.2%).")).toBeVisible();
   });
 });
 
 describe("Footer", () => {
-  it("is one compact line with the limitations closed when no result is shown", async () => {
+  it("is one compact line with the limitations closed", async () => {
     installFakeFetch("idle");
     render(<App />);
     await screen.findByText(COPY.readiness.ready);
     const footer = screen.getByRole("contentinfo");
-    expect(within(footer).getByText(/^SecondLook — Local uncertainty signal, not a truth detector\.$/)).toBeInTheDocument();
-    expect(within(footer).getByText(COPY.footer.local)).toBeInTheDocument();
-    const details = (await within(footer).findByText(COPY.footer.limitations)).closest("details");
+    expect(within(footer).getByText(/^SecondLook — uncertainty signal, not truth detector\.$/)).toBeInTheDocument();
+    expect(within(footer).getByText("Runs locally; questions never leave this computer.")).toBeInTheDocument();
+    const summary = (await within(footer).findByText(COPY.footer.limitations)).closest("summary");
+    expect(summary?.textContent).toBe("Limitations· 6");
+    const details = summary?.closest("details");
     expect(details).not.toHaveAttribute("open");
     // All six stay in the document and open with one click, as a labelled list.
     await userEvent.click(within(footer).getByText(COPY.footer.limitations));

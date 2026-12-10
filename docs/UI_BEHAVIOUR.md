@@ -8,7 +8,7 @@ Strings in quotation marks below are exact. The backend serves the ones marked *
 
 - SecondLook is a local uncertainty signal, not a truth detector. No screen states or implies that an answer is right, wrong, checked or trustworthy.
 - The answer **state** is the primary output. The numeric estimated risk is secondary and is shown with the state, never instead of it.
-- Every result shows the permanent limitations (§6). They sit in a footer disclosure on every page, open by default while a result is on screen and closed by default elsewhere (D51).
+- The permanent limitations (§6) sit in a footer disclosure on every page, closed by default everywhere and one click away. Every result state shows the product tagline beside the answer, so no result appears without its honesty line (D52, amending D51, which opened the limitations while a result was on screen).
 - Colour is never the only way information is conveyed: every state, highlight and warning also has text.
 
 ## 2. Fixed wording
@@ -22,9 +22,9 @@ Strings in quotation marks below are exact. The backend serves the ones marked *
 | Note beside sample agreement *(served: `honesty.agreement_note`)* | "Agreement among samples is not proof of truth." |
 | Label on a replayed history result | "Saved result — no model was run." |
 | Save control | "Save to local history" |
-| Question scope, under the question field (D51) | "Best with one precise, verifiable fact. Opinion, recommendation and ‘best’ questions are outside the measured scope." No question is blocked or classified. |
-| Footer, on every page (D51) | "Runs on this computer. Your question is not sent over the internet." |
-| Notice beside the save control | "Saved questions and answers are stored only on this computer, as plain text, and may contain sensitive information." |
+| Question scope, under the question field (D51, D52) | "Ask one precise factual question with a verifiable answer. Opinions, recommendations, and ‘best’ questions are outside SecondLook’s measured scope." No question is blocked or classified. |
+| Footer, on every page (D51, D52) | "SecondLook — uncertainty signal, not truth detector." · "Runs locally; questions never leave this computer." · the version · "Limitations · 6" (closed disclosure) |
+| Notice beside the save control and in History (D52) | "Stored on this computer as plain text; may include sensitive information." |
 | Delete-all confirmation | "Delete all saved results? This removes them from the local database but does not securely erase the disk." |
 
 The risk is never described as "confidence that this is false", "probability of truth" or a "correctness score". Alternatives are never called "alternative facts" or "alternative answers".
@@ -124,5 +124,5 @@ The frontend has four areas, reached by URL fragment (`#analyze`, `#results`, `#
 |---|---|
 | Analyze | The analyzer of §2–§7 (D46). Opens idle; a result appears only after Analyze. Token uncertainty, Five sampled answers and Technical details are folded by default. |
 | Results | Frozen aggregate final-test results only: population, deployed token-only metrics with intervals, the state table with exact counts and promise outcomes, the method comparison, why token-only was selected, the three tracked figures and their sources. States that the results are aggregate, say nothing certain about an individual answer, treat incorrect as the positive class and exclude ambiguous answers from binary metrics. |
-| How it works | Three readings (token confidence, repeated answers, calibrated risk), the pipeline as step names and three design choices; step descriptions, longer reasons and exact definitions behind closed disclosures. Its only numbers are the final-test observed error of each state, read from the generated results module (D51). |
-| Failure lab | Four case studies (consistent but wrong; correct but high risk; tokenization; questions with no single factual answer) and three further failure modes, with each example behind a closed disclosure (D51). Each example is labelled "Illustrative example — not model output" or "Development smoke example — not part of the final-test measurement". Only aggregate final-test counts appear; no final-test record. |
+| How it works | Three readings (token confidence, repeated answers, calibrated risk), the pipeline as step names and three design choices; step descriptions, longer reasons and exact definitions behind closed disclosures. One section note says the diagrams are illustrative, not model output; each drawing carries its own accessible description. Its only numbers are the final-test observed error of each state, shown as percentages and read from the generated results module (D51, D52). |
+| Failure lab | Four case studies (consistent but wrong; correct but high risk; tokenization; questions with no single factual answer), each with its example behind a closed disclosure, and three further failure modes together behind one closed disclosure with their examples inline (D51, D52). One section note says the diagrams are conceptual. Each example is labelled "Illustrative example — not model output" or "Development smoke example — not part of the final-test measurement". Only aggregate final-test counts appear; no final-test record. |
