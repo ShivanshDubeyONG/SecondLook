@@ -79,7 +79,7 @@ export function EvaluationResults({ headingRef }: { headingRef?: Ref<HTMLHeading
 
       <ResultsHero />
 
-      {/* The page's one editorial (lavender) surface: how to read what follows. */}
+      {/* The page's one editorial surface: how to read what follows. */}
       <section className={`tone-accent ${styles.block ?? ""} ${styles.aside ?? ""}`} aria-labelledby="reading-heading">
         <h3 id="reading-heading" className={styles.subheading}>
           {C.reading.heading}

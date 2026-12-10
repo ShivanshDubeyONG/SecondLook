@@ -78,19 +78,30 @@ Light and dark are designed separately; neither is an inversion of the other.
 | `--rule` / `--rule-strong` | `#d3c8b2` / `#9f927a` | `#233047` / `#3d4d6a` | Dividers |
 | `--plate` / `--plate-ink` | `#13203a` / `#efe5cf` | `#ece2cc` / `#13203a` | Illustration plates |
 | `--gutter-ink` | `#13203a` | `#05080d` | Dark gutters of modular tiles |
-| `--accent` (lavender) | `#d9d2f4` | `#cfc7f6` | Editorial surface only |
+| `--accent` (editorial surface) | `#d9d2f4` lavender | `#172235` quiet navy | Editorial surface only (D58) |
 | `--focus` | `#5b3fd0` | `#c3b8ff` | Keyboard focus |
 
-**Semantic colours are reserved.** They keep one meaning each and never decorate.
+### Colour roles (D58)
 
-- **Blue** (`--measure`, `--state-consistent`): token signal and the lower-risk state.
-- **Amber** (`--state-uncertain`): uncertain.
-- **Orange** (`--state-high`): high risk, verify.
-- **Neutral** (`--state-none`): can't tell.
+Colour is assigned by role, not by section. Each role keeps one job in both themes, and text always names what the colour repeats.
 
-Each has a text-safe value with at least 4.5:1 contrast against the page in both themes, and a plate value for use on illustration plates.
+| Role | Tokens | Used for | Never used for |
+|---|---|---|---|
+| Foundation | `--paper`, `--surface*`, `--ink*`, `--rule*`, `--plate*` | The page, text, rules, illustration plates and the major evidence surface (the cream plate on Night print) | Signalling a state |
+| Quiet surface | `--accent` with `--accent-ink` | One editorial aside: lavender on Paper, a raised navy with cream ink on Night print | Lines, glyphs, values or anything that could read as a state |
+| Routine analytical accent: blue | `--measure`, `--measure-ink`, `--measure-dim`, `--tint-*`, `--state-consistent` | Token data, selections, active analytical marks, ordinary charts, the Consistent state | Warnings, decoration, headings |
+| Exceptional accent: coral-orange | `--state-high`, `--state-high-wash`, `--plate-high` | High risk, model-load failure, page errors | Decoration, emphasis of ordinary content, ordinary data |
+| Neutral states | `--state-uncertain`, `--state-none` (ink-2 and ink-3 values) | Uncertain (half-filled disc) and Can't tell (broken ring), and quiet notices such as "busy" | A third accent hue |
+| Focus | `--focus` | The keyboard focus ring only | Anything else |
 
-The single editorial accent, lavender, is used only as a surface behind ink text, never as a line, glyph or value colour. So it cannot be read as a fifth state. Green, red, gradients on text, glow, glass and rainbow palettes are prohibited.
+Rules:
+
+- Blue is common and quiet; coral-orange is rare and loud, so high risk visibly interrupts the page. They are never given equal weight in one composition.
+- Headings and explanatory text are ink. A section is never coloured to make it look important.
+- There is no yellow, amber, purple feature panel, green or red. The three tracked figures on the Evidence page are reproduced byte for byte from the reports and keep their own plotting colours.
+- States never rely on colour alone: ● Consistent (solid disc, blue), ◐ Uncertain (half-filled disc, neutral), ▲ High risk (triangle, coral-orange), ⊘ Can't tell (ring with a slash, neutral), always beside the state's name.
+- Every state colour has at least 4.5:1 contrast with the page in both themes, and its plate value at least 3:1 with the plate (`frontend/test/colour.test.tsx`).
+- Gradients on text, glow, glass and rainbow palettes are prohibited.
 
 ## 5. Space, grid and rules
 
@@ -106,7 +117,7 @@ The single editorial accent, lavender, is used only as a surface behind ink text
   - **Double rule** (2px + 1px, 3px apart) under the masthead, a printed-masthead echo of the double-vision motif.
 - **Colophon (D56):** the footer is a full-bleed printed block: navy with cream type on Paper, a separate deeper surface (`#060a11`) under a 3px ink rule on Night print. The wordmark and honesty line, the privacy line, and the authorship with the version in subordinate mono sit on a 6/3/3 grid; the six limitations open beneath as a two-column indexed note. It stacks at ≤60rem and ≤40rem, and is one column at 320px. No social or repository links.
 - **Corners:** sharp geometry. `--radius` 2px, `--radius-lg` 4px. Only short soft labels (the history count, small chips) stay fully rounded.
-- **Modular tiles:** used only where real values sit side by side (the three evidence tracks, the Results evidence poster). Tiles differ in size, sit on a dark gutter (`--gutter-ink`, 3px), and at most one tile per group takes the lavender surface.
+- **Modular tiles:** used only where real values sit side by side (the three evidence tracks, the Results evidence poster). Tiles differ in size, sit on a dark gutter (`--gutter-ink`, 3px), and at most one tile per group takes the editorial surface.
 
 ## 6. Illustration language
 
@@ -118,7 +129,7 @@ The single editorial accent, lavender, is used only as a surface behind ink text
   - next-token alternatives as branches whose width stands for share;
   - five sample traces;
   - meaning groups as filled nodes;
-  - a separate, unresolved trace in amber;
+  - a separate, unresolved trace in neutral ink;
   - threshold lines as dashed rules;
   - crop and registration marks at plate corners.
 - Every drawing is either decorative (`aria-hidden`, beside text that carries its meaning) or informative (`role="img"` with a concise accessible name). Illustrations are labelled once per area as illustrative or conceptual, never as model output.

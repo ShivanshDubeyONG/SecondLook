@@ -36,13 +36,13 @@
   stroke-width: 1.2;
 }
 
-.amber {
+.unresolved {
   fill: none;
   stroke: var(--state-uncertain);
   stroke-width: 1.6;
 }
 
-.fillAmber {
+.fillUnresolved {
   fill: var(--state-uncertain);
 }
 

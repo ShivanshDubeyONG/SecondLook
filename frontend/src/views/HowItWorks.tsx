@@ -26,7 +26,7 @@ function Terms({ items }: { items: readonly { term: string; text: string }[] }) 
 }
 
 // Each reading's drawing is printed on its own plate; the repeated-answers plate takes the one
-// editorial (lavender) surface of the page.
+// editorial surface of the page.
 function ConceptArt({ id, label }: { id: string; label?: string }) {
   const tone = id === "samples" ? "tone-accent" : "plate";
   return (

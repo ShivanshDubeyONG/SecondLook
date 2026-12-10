@@ -25,7 +25,7 @@ const DRAWINGS = [
   <>
     <path d="M6 10 C24 10 26 20 40 20 M6 18 C24 18 26 20 40 20 M6 26 C24 26 26 21 40 21 M6 34 C24 34 26 22 40 21 M6 42 C24 42 28 40 40 40" className={styles.guide} />
     <circle cx="44" cy="20" r="5" className={styles.ink} />
-    <circle cx="44" cy="40" r="3" className={styles.amber} />
+    <circle cx="44" cy="40" r="3" className={styles.unresolved} />
   </>,
   // Risk model: four inputs into one estimate.
   <>
@@ -37,13 +37,13 @@ const DRAWINGS = [
   <>
     <path d="M4 30 H52" className={styles.guide} />
     <path d="M20 22 V38 M38 22 V38" className={styles.ink} />
-    <path d="M29 18 L33 24 H25 Z" className={styles.fillAmber} />
+    <path d="M29 18 L33 24 H25 Z" className={styles.fillUnresolved} />
   </>,
   // State: the four state glyphs.
   <>
     <circle cx="14" cy="16" r="5" className={styles.fillInk} />
-    <circle cx="38" cy="16" r="5" className={styles.amber} />
-    <path d="M38 11 A5 5 0 0 0 38 21 Z" className={styles.fillAmber} />
+    <circle cx="38" cy="16" r="5" className={styles.unresolved} />
+    <path d="M38 11 A5 5 0 0 0 38 21 Z" className={styles.fillUnresolved} />
     <path d="M14 30 L20 41 H8 Z" className={styles.fillHigh} />
     <circle cx="38" cy="36" r="5" className={styles.guide} />
     <path d="M34.5 39.5 L41.5 32.5" className={styles.guide} />

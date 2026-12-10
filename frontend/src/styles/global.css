@@ -2,9 +2,12 @@
    A retro scientific field manual crossed with an editorial poster: warm paper and deep navy,
    condensed display type, hard rules, flat illustration plates. Light ("Paper") and dark ("Night
    print") are art-directed separately: light is navy ink on cream with navy plates; dark is cream
-   ink on a navy-black ground with cream plates. Semantic colours keep one meaning each: blue is
-   token signal and the lower-risk state, amber is uncertain, orange is high risk. Lavender is an
-   editorial surface only and never a line, glyph or value. No blur, glass, glow or texture. */
+   ink on a navy-black ground with cream plates. Colour is assigned by role (D58, docs/DESIGN.md
+   §4): ink and cream are the foundation; one blue family is the routine analytical accent (token
+   data, selections, charts, the lower-risk state); one coral-orange family is reserved for high
+   risk and failure. Uncertain and Can't tell are neutral and told apart by shape. Lavender is a
+   Paper-only editorial surface; on Night print that surface is a quiet navy. No blur, glass, glow
+   or texture. */
 
 :root {
   color-scheme: dark;
@@ -83,13 +86,13 @@
   --focus: #c3b8ff;
   --button: #f1e8d6;
   --button-ink: #0b1019;
-  --violet: #b4a9ff;
   --state-consistent: #6aa9ff;
-  --state-uncertain: #f0b33e;
+  /* Uncertain is neutral (D58): a half-filled mark in cream, not a third accent. */
+  --state-uncertain: #c8bfab;
   --state-high: #ff6f2e;
   --state-none: #a0988a;
   --state-consistent-wash: rgb(106 169 255 / 0.07);
-  --state-uncertain-wash: rgb(240 179 62 / 0.09);
+  --state-uncertain-wash: rgb(200 191 171 / 0.08);
   --state-high-wash: rgb(255 111 46 / 0.12);
   --state-none-wash: rgb(160 152 138 / 0.07);
   --dev: #c9a0e0;
@@ -109,13 +112,14 @@
   --plate-rule-strong: #8f846f;
   --plate-measure: #1f56c9;
   --plate-measure-dim: #9db3da;
-  --plate-uncertain: #9a6200;
+  --plate-uncertain: #3a4560;
   --plate-high: #c2410c;
-  /* Modular tiles sit on a dark gutter; the one editorial surface is lavender. */
+  /* Modular tiles sit on a dark gutter. The editorial surface on Night print is a quiet raised
+     navy with cream ink, not a lavender panel (D58). */
   --gutter-ink: #04070c;
-  --accent: #cfc7f6;
-  --accent-ink: #13203a;
-  --accent-ink-2: #39405a;
+  --accent: #172235;
+  --accent-ink: #f1e8d6;
+  --accent-ink-2: #c8bfab;
 }
 
 :root[data-theme="light"] {
@@ -146,13 +150,12 @@
   --focus: #5b3fd0;
   --button: #121c33;
   --button-ink: #f6f0e4;
-  --violet: #5a48c8;
   --state-consistent: #1f56c9;
-  --state-uncertain: #8a5600;
+  --state-uncertain: #394158;
   --state-high: #b5380a;
   --state-none: #565e6e;
   --state-consistent-wash: rgb(31 86 201 / 0.06);
-  --state-uncertain-wash: rgb(138 86 0 / 0.09);
+  --state-uncertain-wash: rgb(57 65 88 / 0.07);
   --state-high-wash: rgb(181 56 10 / 0.06);
   --state-none-wash: rgb(86 94 110 / 0.07);
   --dev: #7a3e99;
@@ -170,7 +173,7 @@
   --plate-rule-strong: #52627f;
   --plate-measure: #7fb4ff;
   --plate-measure-dim: #3a5a8c;
-  --plate-uncertain: #f2b544;
+  --plate-uncertain: #c9c0ad;
   --plate-high: #ff7a3d;
   --gutter-ink: #13203a;
   --accent: #d9d2f4;
@@ -385,16 +388,25 @@ code {
   color: var(--ink);
 }
 
-/* The editorial surface: lavender with navy ink in both themes. */
+/* The editorial surface. Night print: a quiet raised navy with cream ink and the page's own
+   measures (D58). Paper: lavender with navy ink (unchanged). */
 .tone-accent {
   --paper: var(--accent);
   --surface: var(--accent);
   --surface-2: var(--accent);
-  --surface-3: #c2b8ec;
+  --surface-3: #1f2c42;
   --sunk: var(--accent);
   --ink: var(--accent-ink);
   --ink-2: var(--accent-ink-2);
   --ink-3: var(--accent-ink-2);
+  --rule: rgb(241 232 214 / 0.14);
+  --rule-strong: rgb(241 232 214 / 0.32);
+  background: var(--accent);
+  color: var(--ink);
+}
+
+:root[data-theme="light"] .tone-accent {
+  --surface-3: #c2b8ec;
   --rule: rgb(19 32 58 / 0.22);
   --rule-strong: rgb(19 32 58 / 0.5);
   --measure: #1f56c9;
@@ -403,8 +415,6 @@ code {
   --sketch-dim: #6a7fbf;
   --sketch-line: #4b5470;
   --focus: #3d2a9e;
-  background: var(--accent);
-  color: var(--ink);
 }
 
 /* Buttons. Primary is a solid ink block; quiet is a hairline outline; link is text with a rule. */

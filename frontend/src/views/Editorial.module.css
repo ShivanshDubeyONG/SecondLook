@@ -21,7 +21,7 @@
   font-size: var(--size-tag);
 }
 
-/* A drawing printed on its own plate (or the lavender surface). */
+/* A drawing printed on its own plate (or the editorial surface). */
 .art {
   display: grid;
   gap: var(--space-2);

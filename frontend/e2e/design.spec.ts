@@ -2,7 +2,8 @@
 // - The outline echo behind the poster titles is drawn by CSS with empty alternative text, so every
 //   heading keeps its exact accessible name and is never read twice.
 // - Idle pages settle: once the one-time entrance has played, nothing keeps animating.
-// - The colour tokens keep the semantic split: lavender is a surface, never a state colour.
+// - The colour tokens keep their roles (D58): the editorial surface is never a state colour, and on
+//   Night print it is a quiet navy, not lavender; high risk is the only warm accent.
 // Every result shown is a synthetic fixture, never model output.
 import { expect, test } from "@playwright/test";
 import { open, selectScenario } from "./helpers.ts";
@@ -41,7 +42,7 @@ for (const hash of ["", "#evidence", "#how-it-works", "#failure-lab"]) {
   });
 }
 
-test("lavender is an editorial surface, distinct from every state colour", async ({ page }) => {
+test("colour roles: the editorial surface is never a state colour; high risk is the only warm accent (D58)", async ({ page }) => {
   await selectScenario(page, "idle");
   for (const theme of ["dark", "light"] as const) {
     await open(page, { theme });
@@ -57,5 +58,30 @@ test("lavender is an editorial surface, distinct from every state colour", async
     expect(colours.accent).not.toBe("");
     expect(colours.states).not.toContain(colours.accent);
     expect(colours.states).not.toContain(colours.focus);
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const spread = (hex: string) => Math.max(...rgb(hex)) - Math.min(...rgb(hex));
+    // Uncertain and Can't tell are neutral; shape, not hue, separates them.
+    expect(spread(colours.states[1] ?? "")).toBeLessThan(48);
+    expect(spread(colours.states[3] ?? "")).toBeLessThan(48);
+    if (theme === "dark") expect(spread(colours.accent)).toBeLessThan(40);
   }
+});
+
+test("Evidence on Night print shows no lavender panel and draws Uncertain without a hue", async ({ page }) => {
+  await selectScenario(page, "idle");
+  await open(page, { theme: "dark", hash: "#evidence" });
+  const backgrounds = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("main *"))
+      .map((el) => getComputedStyle(el).backgroundColor)
+      .filter((c) => c.startsWith("rgb(")),
+  );
+  const lavender = backgrounds.filter((c) => {
+    const [r = 0, g = 0, b = 0] = (c.match(/\d+/g) ?? []).map(Number);
+    return b > 200 && r > 180 && g < b - 15;
+  });
+  expect(lavender).toEqual([]);
+  const glyph = page.locator('main svg[data-state="uncertain"]').first();
+  const colour = await glyph.evaluate((el) => getComputedStyle(el).color);
+  const [r = 0, g = 0, b = 0] = (colour.match(/\d+/g) ?? []).map(Number);
+  expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(48);
 });

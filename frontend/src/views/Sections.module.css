@@ -138,7 +138,7 @@
   border-top: 2px solid var(--ink);
 }
 
-/* The lavender reading guide: an editorial aside, padded, with its own heavy rule inside. */
+/* The reading guide: an editorial aside, padded, with its own heavy rule inside. */
 .aside {
   padding: clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
   border-top: 0;
