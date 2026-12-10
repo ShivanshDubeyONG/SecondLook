@@ -664,3 +664,9 @@ Answer: <answer>`; for A→B the premise is A's text and the hypothesis is B's. 
 - **Technical definitions:** its top rule spans the section width like the other section rules; the summary stays the width of its text.
 - **Diagrams:** two drawing-only tokens, `--sketch-dim` (inactive bars) and `--sketch-line` (outlines, baselines), give at least 3:1 against the page in both themes; sample nodes use ink-2 so paths stay secondary. The three How it works drawings are about 8% larger.
 - **Unchanged:** models, prompts, generation, sampling, NLI, combiner, calibration, thresholds, states, fixtures and every reported number. Nothing was rerun, fitted or tuned.
+
+### D54 — Mobile History count as an icon badge; sticky header in stitched captures (2026-12-10)
+
+- **History count:** on narrow screens (≤34rem) the "History" label is visually hidden, which left the saved-history count as a contextless number beside the list icon. The count is now a badge attached to the History icon; the button keeps its icon-only width and 44px height. Zero entries show no badge; desktop still shows "History N". The accessible name is unchanged: "History, N saved result(s)".
+- **Repeated header in screenshots:** a full-page Playwright capture taken after scrolling showed the sticky header midway down a long result. The page has one `<header>`, pinned to the top of the viewport at every scroll position; the full-page capture stitches the sticky header at the scroll offset. It is a screenshot artefact, not a second DOM header or a production bug, so no layout workaround was added. Long pages are captured as segmented viewport screenshots for visual evidence.
+- **Unchanged:** models, prompts, generation, sampling, scoring, calibration, thresholds, states, fixtures and every reported number.
