@@ -2,7 +2,7 @@
 .sketch {
   display: block;
   width: 100%;
-  max-width: 15rem;
+  max-width: 16.25rem;
   height: auto;
   overflow: visible;
 }
@@ -17,18 +17,18 @@
 
 .piece {
   fill: var(--surface-3);
-  stroke: var(--rule-strong);
+  stroke: var(--sketch-line);
   stroke-width: 1.2;
 }
 
 .baseline {
   fill: none;
-  stroke: var(--rule-strong);
+  stroke: var(--sketch-line);
   stroke-width: 1;
 }
 
 .bar {
-  fill: var(--measure-dim);
+  fill: var(--sketch-dim);
   transform-box: fill-box;
   transform-origin: bottom;
   animation: rise 560ms var(--ease-out) both;
@@ -47,10 +47,11 @@
   animation: draw 900ms var(--ease-out) both;
 }
 
+/* Nodes a step above the sample paths (ink-3), so paths stay secondary. */
 .node,
 .dot {
   fill: var(--surface-2);
-  stroke: var(--ink-3);
+  stroke: var(--ink-2);
   stroke-width: 1.4;
 }
 

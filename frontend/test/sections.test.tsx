@@ -482,6 +482,23 @@ describe("Failure lab", () => {
     }
   });
 
+  it("orders each case as text, evidence, drawing, then the closed example (D53)", () => {
+    render(<FailureLab />);
+    for (const entry of document.querySelectorAll('[data-testid="cases"] > li')) {
+      const children = Array.from(entry.children);
+      const body = children.findIndex((c) => c.querySelector("h3"));
+      const art = children.findIndex((c) => c.querySelector("svg") && c.tagName !== "DETAILS");
+      const example = children.findIndex((c) => c.tagName === "DETAILS");
+      expect(body).toBeGreaterThan(-1);
+      expect(art).toBeGreaterThan(body);
+      expect(example).toBe(art + 1);
+      // The drawing is never inside the closed example.
+      expect(children[example]?.querySelector("svg")).toBeNull();
+      // What happens, Why and any evidence come before the drawing.
+      expect(children[body]?.textContent).toContain(LAB_COPY.whyLabel);
+    }
+  });
+
   it("states the subjective-question scope without claiming to detect it", () => {
     render(<FailureLab />);
     const scope = document.querySelector('[data-case="no-single-answer"]');
@@ -508,6 +525,10 @@ describe("Failure lab", () => {
       "One wrong detail",
     ]);
     expect(more.querySelectorAll("aside[data-kind]")).toHaveLength(2);
+    // D53: the calibration provenance sits beside the domain-shift limitation.
+    expect(more.querySelector('[data-case="domain-shift"] p')?.textContent).toBe(
+      "Calibrated on TriviaQA, performance can degrade on medical, legal, niche, recent, multi-step or non-English questions; no out-of-distribution evaluation exists yet.",
+    );
     expect(visibleText(screen.getByRole("article"))).not.toContain("Meaning-group mistakes");
   });
 
@@ -557,6 +578,11 @@ describe("responsive structure", () => {
     expect(editorial).toMatch(/\.moreList \{[^}]*minmax\(min\(100%, 18rem\), 1fr\)/);
     expect(editorial).toMatch(/@media \(max-width: 44rem\) \{[\s\S]*\.entry \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
     expect(css).toMatch(/\.chart img \{[^}]*width: 100%;[^}]*height: auto/);
+    // D53: once the pipeline wraps, no step keeps a tick that no rail connects.
+    expect(editorial).toMatch(/@media \(max-width: 60rem\) \{[\s\S]*?\.stepItem::before \{\s*content: none;/);
+    // D53: narrow screens put Limitations and the version on one row.
+    const footerCss = await readFile("src/components/Footer.module.css", "utf8");
+    expect(footerCss).toMatch(/@media \(max-width: 40rem\) \{[\s\S]*\.bar \{\s*display: contents;[\s\S]*\.version \{[^}]*grid-row: 3;/);
     const navCss = await readFile("src/components/Nav.module.css", "utf8");
     expect(navCss).toMatch(/\.nav \{[^}]*overflow-x: auto/);
     expect(navCss).toMatch(/min-height: var\(--target\)/);

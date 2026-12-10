@@ -148,7 +148,7 @@ export const COPY = {
       `The answer was cut off at the ${String(limit)}-token limit, so it may be incomplete.`,
     cutMark: "cut off",
     stateHeading: "State",
-    evaluationLabel: "On the final test",
+    evaluationLabel: "Untouched final test",
     fieldNote: "One mark per token of the answer, in order; a taller mark means the chosen token was more surprising to the model.",
     riskHelpToggle: "About this estimate",
     announceDone: (label: string) => `Analysis finished. State: ${label}.`,

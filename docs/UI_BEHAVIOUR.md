@@ -40,13 +40,13 @@ The four labels are frozen in `secondlook.state_policy.UI_LABELS` and are served
 | `high_risk` | "High risk — verify" | "Verification strongly recommended: the risk score is high. This is not proof that the answer is wrong." |
 | `not_assessed` | "Can't tell" | "The pipeline could not assess this answer, so no risk is estimated. This says nothing about whether the answer is right or wrong." |
 
-Evaluation observations *(served: `evaluation_context.states.<state>.observation`, generated from the D43 counts)*:
+Evaluation observations *(served: `evaluation_context.states.<state>.observation`, generated from the D43 counts)*. The interface shows each one after the label "Untouched final test"; the evaluation source is served once, in `evaluation_context.source`, so the sentence does not repeat it (D53):
 
 | `risk_state` | Observation |
 |---|---|
-| `consistent` | "On the untouched TriviaQA test, about 18% of labelled answers in this group (227 of 1,240) were labelled incorrect." |
-| `uncertain` | "On the untouched TriviaQA test, about 56% of labelled answers in this group (1,849 of 3,328) were labelled incorrect. This is an observation, not a promise." |
-| `high_risk` | "On the untouched TriviaQA test, about 9% of labelled answers in this group (592 of 6,440) were labelled correct." |
+| `consistent` | "About 18% of labelled answers in this group (227 of 1,240) were labelled incorrect." |
+| `uncertain` | "About 56% of labelled answers in this group (1,849 of 3,328) were labelled incorrect. This is an observation, not a promise." |
+| `high_risk` | "About 9% of labelled answers in this group (592 of 6,440) were labelled correct." |
 
 `not_assessed` has no observation: no final-test record was Can't tell.
 

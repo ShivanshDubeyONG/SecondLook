@@ -652,3 +652,15 @@ Answer: <answer>`; for A→B the premise is A's text and the hypothesis is B's. 
 - **Readiness:** the duplicated status row under the question field is removed; readiness stays in the header. The header hides readiness on narrow screens, so a single readiness line remains under the field on phones only.
 - **Launcher:** `scripts/start_secondlook.ps1 -Rebuild` failed with "Unknown command: pm". npm 10's `npm.ps1` rebuilds its arguments from the calling statement, and inside the script's `try` block `& npm run build` became `npm pm run build`. The script now calls `& npm.cmd run build`; a backend test checks it.
 - **Unchanged:** backend, API contract, served wording, models, prompts, generation, sampling, NLI, combiner, calibration, thresholds, states, fixtures and every reported number. Nothing was rerun, fitted or tuned.
+
+### D53 — Visual polish: one final-test label, tighter spacing, readable diagrams (2026-12-10)
+
+- **Observation wording:** the result summary read "On the final test On the untouched TriviaQA test, …". The served observation (`evaluation_context.states.<state>.observation`) no longer starts with "On the untouched TriviaQA test"; the interface labels it "Untouched final test", and the source stays served once in `evaluation_context.source`. Every count, percentage and qualification is unchanged; Can't tell still has no observation. `UI_BEHAVIOUR.md` §3 is updated.
+- **Domain shift:** the Failure lab sentence again states the calibration provenance: "Calibrated on TriviaQA, performance can degrade on …".
+- **Result summary spacing:** stacked (≤60rem), the verdict grid used its 2rem desktop column gap as a row gap; with the 44px tap target of "About this estimate" that left about 48px before the interpretation. The stacked row gap is now 1rem, shared by every state.
+- **Pipeline rail:** once the seven steps wrap (≤60rem), each step's tick no longer has a rail beneath it, so the ticks are removed there; the single top rail and the numbering remain.
+- **Failure lab order:** each case's source order is text, evidence, drawing, then the closed "Example and detail"; narrow screens show that order and wide screens keep the drawing in its own column.
+- **Spacing to the footer:** on narrow screens the area's bottom padding stacked on the footer's top margin; it is removed there. A closed "Three more ways it can mislead" no longer reserves its open-state gap. Narrow footers put Limitations and the version on one row.
+- **Technical definitions:** its top rule spans the section width like the other section rules; the summary stays the width of its text.
+- **Diagrams:** two drawing-only tokens, `--sketch-dim` (inactive bars) and `--sketch-line` (outlines, baselines), give at least 3:1 against the page in both themes; sample nodes use ink-2 so paths stay secondary. The three How it works drawings are about 8% larger.
+- **Unchanged:** models, prompts, generation, sampling, NLI, combiner, calibration, thresholds, states, fixtures and every reported number. Nothing was rerun, fitted or tuned.

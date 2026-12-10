@@ -61,6 +61,10 @@
   --measure-ink: #9fd0ff;
   --measure-dim: #2a4c6e;
   --measure-faint: rgb(92 176 255 / 0.07);
+  /* Explanatory drawings only (graphics/Sketches): inactive bars and fine structural lines at
+     3:1 or more against the page, still clearly below the highlighted measure. */
+  --sketch-dim: #3f6f9e;
+  --sketch-line: #6b6f77;
   --tint-1: rgb(92 176 255 / 0.1);
   --tint-2: rgb(92 176 255 / 0.18);
   --tint-3: rgb(92 176 255 / 0.28);
@@ -104,6 +108,8 @@
   --measure-ink: #0f4aa6;
   --measure-dim: #a9c1e2;
   --measure-faint: rgb(20 89 196 / 0.05);
+  --sketch-dim: #6489c2;
+  --sketch-line: #8c826e;
   --tint-1: rgb(20 89 196 / 0.07);
   --tint-2: rgb(20 89 196 / 0.13);
   --tint-3: rgb(20 89 196 / 0.21);

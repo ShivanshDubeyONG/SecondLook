@@ -243,8 +243,12 @@
 }
 
 @media (max-width: 60rem) {
+  /* Stacked, the state block and its explanation read as one sequence. The desktop column gap
+     was too wide as a row gap: with the 44px tap target under "About this estimate" it left
+     about 48px of empty space before the interpretation. */
   .verdict {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-4);
   }
 }
 

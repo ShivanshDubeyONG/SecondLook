@@ -99,7 +99,7 @@ export const ABOUT: About = {
         "promise": "one-sided 97.5% upper error bound <= 0.25",
         "bound": 0.2057,
         "promise_met": true,
-        "observation": "On the untouched TriviaQA test, about 18% of labelled answers in this group (227 of 1,240) were labelled incorrect."
+        "observation": "About 18% of labelled answers in this group (227 of 1,240) were labelled incorrect."
       },
       "uncertain": {
         "records": 3414,
@@ -114,7 +114,7 @@ export const ABOUT: About = {
         "promise": null,
         "bound": null,
         "promise_met": null,
-        "observation": "On the untouched TriviaQA test, about 56% of labelled answers in this group (1,849 of 3,328) were labelled incorrect. This is an observation, not a promise."
+        "observation": "About 56% of labelled answers in this group (1,849 of 3,328) were labelled incorrect. This is an observation, not a promise."
       },
       "high_risk": {
         "records": 6650,
@@ -129,7 +129,7 @@ export const ABOUT: About = {
         "promise": "one-sided 97.5% lower error bound >= 0.90",
         "bound": 0.9008,
         "promise_met": true,
-        "observation": "On the untouched TriviaQA test, about 9% of labelled answers in this group (592 of 6,440) were labelled correct."
+        "observation": "About 9% of labelled answers in this group (592 of 6,440) were labelled correct."
       }
     },
     "caveats": [

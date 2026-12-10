@@ -244,11 +244,20 @@ def test_evaluation_context_matches_the_d43_report() -> None:
 
 def test_observations_are_generated_from_the_counts() -> None:
     states = about_module.evaluation_context()["states"]
-    assert "about 18% " in states[sp.CONSISTENT]["observation"]
-    assert "(227 of 1,240)" in states[sp.CONSISTENT]["observation"]
-    assert "about 9% " in states[sp.HIGH_RISK]["observation"]
-    assert "(592 of 6,440)" in states[sp.HIGH_RISK]["observation"]
-    assert "not a promise" in states[sp.UNCERTAIN]["observation"]
+    assert states[sp.CONSISTENT]["observation"] == (
+        "About 18% of labelled answers in this group (227 of 1,240) were labelled incorrect."
+    )
+    assert states[sp.UNCERTAIN]["observation"] == (
+        "About 56% of labelled answers in this group (1,849 of 3,328) were labelled incorrect. "
+        "This is an observation, not a promise."
+    )
+    assert states[sp.HIGH_RISK]["observation"] == (
+        "About 9% of labelled answers in this group (592 of 6,440) were labelled correct."
+    )
+    # D53: the provenance is served once, as the source, never repeated inside an observation.
+    assert "TriviaQA final test" in about_module.evaluation_context()["source"]
+    for state in states.values():
+        assert not re.search(r"final test|TriviaQA test", state["observation"], re.IGNORECASE)
 
 
 def served_strings() -> list[str]:

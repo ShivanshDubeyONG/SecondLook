@@ -278,14 +278,16 @@
   overflow-wrap: anywhere;
 }
 
+/* Its top rule spans the same width as the other section rules; the summary stays the size of
+   its text and the definitions keep their own maximum width (.terms). */
 .disclosure {
   min-width: 0;
-  max-width: 52rem;
   padding-top: var(--space-4);
   border-top: 1px solid var(--rule);
 }
 
 .disclosureSummary {
+  width: fit-content;
   min-height: var(--target);
   display: flex;
   align-items: center;
@@ -355,8 +357,10 @@
 }
 
 @media (max-width: 40rem) {
+  /* The footer's own top margin is the transition on narrow screens; a bottom padding here
+     stacked on it and left about 100px of empty space above the footer. */
   .section {
-    padding-top: var(--space-4);
+    padding-block: var(--space-4) 0;
   }
 
   .wide {

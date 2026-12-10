@@ -100,8 +100,36 @@
   }
 }
 
+/* Narrow screens: identity line, local line, then one row with Limitations on the left and the
+   version on the right. The bar's lines become cells of the footer grid; the disclosure still
+   spans the full width, so the opened list keeps its width. */
 @media (max-width: 40rem) {
+  .footer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-4);
+    padding-block: var(--space-4);
+  }
+
+  .bar {
+    display: contents;
+  }
+
+  .sign,
+  .local {
+    grid-column: 1 / -1;
+  }
+
+  .limitations {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  /* Centred on the summary's 44px line; the version is text, not a control. */
   .version {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
     margin-inline-start: 0;
+    line-height: var(--target);
   }
 }

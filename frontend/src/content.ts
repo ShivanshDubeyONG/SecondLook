@@ -419,7 +419,7 @@ export const LAB_COPY = {
       {
         id: "domain-shift",
         title: "Domain shift",
-        text: "Performance can degrade on medical, legal, niche, recent, multi-step or non-English questions; no out-of-distribution evaluation exists yet.",
+        text: "Calibrated on TriviaQA, performance can degrade on medical, legal, niche, recent, multi-step or non-English questions; no out-of-distribution evaluation exists yet.",
       },
       {
         id: "hidden-detail",

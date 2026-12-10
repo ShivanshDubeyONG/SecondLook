@@ -62,17 +62,19 @@ export function FailureLab({ headingRef }: { headingRef?: Ref<HTMLHeadingElement
                 </div>
               </dl>
               {evidence[item.id] && <p className={sections.evidence}>{evidence[item.id]}</p>}
-              <details className={styles.more}>
-                <summary className={styles.moreSummary}>{C.disclosure}</summary>
-                <div className={styles.moreBody}>
-                  <p>{item.detail}</p>
-                  <Example example={item.example} />
-                </div>
-              </details>
             </div>
+            {/* Source order is the narrow-screen reading order: text, drawing, then the closed
+                example. Wide screens place the drawing in its own column instead. */}
             <div className={styles.entryArt}>
               <LabSketch visual={item.visual} label={item.art} />
             </div>
+            <details className={`${styles.more ?? ""} ${styles.entryMore ?? ""}`}>
+              <summary className={styles.moreSummary}>{C.disclosure}</summary>
+              <div className={styles.moreBody}>
+                <p>{item.detail}</p>
+                <Example example={item.example} />
+              </div>
+            </details>
           </li>
         ))}
       </ol>

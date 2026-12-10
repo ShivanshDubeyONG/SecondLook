@@ -287,6 +287,32 @@ describe("question scope and limitations (D51)", () => {
   });
 });
 
+describe("final-test observation in the result summary (D53)", () => {
+  // The label carries the provenance once; the served sentence does not repeat it.
+  const DUPLICATE = /final test.*(final test|TriviaQA test)|On the final test|On the untouched/i;
+
+  it.each([
+    ["consistent", "About 18% of labelled answers in this group (227 of 1,240) were labelled incorrect."],
+    [
+      "uncertain",
+      "About 56% of labelled answers in this group (1,849 of 3,328) were labelled incorrect. This is an observation, not a promise.",
+    ],
+    ["high-risk", "About 9% of labelled answers in this group (592 of 6,440) were labelled correct."],
+  ])("labels the %s observation once, with its counts unchanged", async (id, sentence) => {
+    await showResult(id);
+    const label = screen.getByText("Untouched final test");
+    const observation = label.closest("p");
+    expect(observation?.textContent).toBe(`Untouched final test ${sentence}`);
+    expect(observation?.textContent).not.toMatch(DUPLICATE);
+  });
+
+  it.each(["risk-failure", "pipeline-failure"])("shows no final-test observation for Can't tell (%s)", async (id) => {
+    await showResult(id);
+    expect(screen.queryByText("Untouched final test")).toBeNull();
+    expect(screen.getByRole("article").textContent).not.toMatch(DUPLICATE);
+  });
+});
+
 describe("model-answer safety wording (D50)", () => {
   // "whether the answer is right or wrong" (served Can't tell wording) is a disclaimer, not a claim.
   const VERIFICATION_CLAIM = /\bverified\b|fact[- ]?check|\bconfirmed\b|\b(is|are) (correct|right|true|accurate)\b(?! or wrong)/i;

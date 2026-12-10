@@ -104,16 +104,21 @@ def _percent(part: int, whole: int) -> int:
 
 
 def observation(state: str) -> str:
-    """The served D43 observation for a state, generated from the counts."""
+    """The served D43 observation for a state, generated from the counts.
+
+    It carries no "untouched TriviaQA test" prefix: the evaluation source is served once in
+    ``evaluation_context.source`` and the interface labels the sentence "Untouched final test"
+    (D53), so repeating it inside the sentence read twice.
+    """
     _, correct, incorrect, *_ = _STATE_ROWS[state]
     labelled = correct + incorrect
     if state == sp.HIGH_RISK:
         return (
-            f"On the untouched TriviaQA test, about {_percent(correct, labelled)}% of labelled "
+            f"About {_percent(correct, labelled)}% of labelled "
             f"answers in this group ({correct:,} of {labelled:,}) were labelled correct."
         )
     text = (
-        f"On the untouched TriviaQA test, about {_percent(incorrect, labelled)}% of labelled "
+        f"About {_percent(incorrect, labelled)}% of labelled "
         f"answers in this group ({incorrect:,} of {labelled:,}) were labelled incorrect."
     )
     if state == sp.UNCERTAIN:
