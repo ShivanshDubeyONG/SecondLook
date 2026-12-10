@@ -115,7 +115,8 @@ Rules:
   - Hairline (1px `--rule`) between items.
   - Strong rule (2px `--ink`) at the top of a section.
   - **Double rule** (2px + 1px, 3px apart) under the masthead, a printed-masthead echo of the double-vision motif.
-- **Colophon (D56):** the footer is a full-bleed printed block: navy with cream type on Paper, a separate deeper surface (`#060a11`) under a 3px ink rule on Night print. The wordmark and honesty line, the privacy line, and the authorship with the version in subordinate mono sit on a 6/3/3 grid; the six limitations open beneath as a two-column indexed note. It stacks at ≤60rem and ≤40rem, and is one column at 320px. No social or repository links.
+- **Colophon (D56):** the footer is a full-bleed printed block: navy with cream type on Paper, a separate deeper surface (`#060a11`) under a 3px ink rule on Night print. The wordmark and honesty line, the privacy line, and the copyright with the version in subordinate mono sit on a 6/3/3 grid. Beneath them, on its own hairline, one quiet "Limitations · 6" button with an open-in-sheet arrow opens the limitations dialog (D58); the footer itself never expands. It stacks at ≤60rem and ≤40rem, and is one column at 320px. No social or repository links.
+- **Limitations dialog (D58):** a centred reading sheet up to 40rem wide on desktop, near full width on phones; a 2px ink frame, the title and Close on a heavy rule, then one numbered list (01–06) under hairlines at reading size. It fades in with its backdrop and does not move (a container that holds a control, D57); reduced motion removes the fade.
 - **Corners:** sharp geometry. `--radius` 2px, `--radius-lg` 4px. Only short soft labels (the history count, small chips) stay fully rounded.
 - **Modular tiles:** used only where real values sit side by side (the three evidence tracks, the Results evidence poster). Tiles differ in size, sit on a dark gutter (`--gutter-ink`, 3px), and at most one tile per group takes the editorial surface.
 

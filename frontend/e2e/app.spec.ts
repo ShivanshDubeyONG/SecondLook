@@ -108,31 +108,77 @@ for (const theme of THEMES) {
   }
 }
 
-test("the footer limitations open and close from the keyboard and the colophon stays compact (D56)", async ({ page }) => {
+test("the footer stays compact and Limitations opens an accessible dialog (D58)", async ({ page }) => {
   for (const size of WIDTHS) {
     await page.setViewportSize(size);
     await selectScenario(page, "idle");
     await open(page, { theme: "dark", hash: "#how-it-works" });
     const footer = page.getByRole("contentinfo");
-    const trigger = footer.locator("[data-disclosure] > button");
-    await expect(trigger).toHaveAccessibleName("View Limitations · 6");
+    await expect(footer.getByText("Built by Shivansh Dubey")).toHaveCount(0);
+    await expect(footer.getByText("© 2026 Shivansh Dubey")).toBeVisible();
+    const trigger = footer.getByRole("button", { name: "Limitations · 6" });
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
-    // Closed: identity, authorship and the limitations row, no taller than a short colophon.
     const closed = (await footer.boundingBox())?.height ?? 0;
-    // Closed colophon: 254px at 1440 (D57), held under 280; phones stack naturally (322px at 390, 396px at 320).
     expect(closed).toBeLessThan(size.width >= 1000 ? 280 : 420);
-    // The whole row is the target, at least 44px tall.
-    const row = await trigger.boundingBox();
-    expect(row?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect((await trigger.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+    await trigger.scrollIntoViewIfNeeded();
+    const url = page.url();
+    const scroll = await page.evaluate(() => window.scrollY);
     await trigger.focus();
     await page.keyboard.press("Enter");
-    await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    await expect(trigger).toBeFocused();
-    await expect(footer.getByRole("listitem")).toHaveCount(6);
+    const dialog = page.getByRole("dialog", { name: "Limitations" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+    await expect(dialog.getByRole("listitem")).toHaveCount(6);
+    // Focus is trapped and the page behind is inert.
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Tab");
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+    expect(await page.evaluate(() => (document.getElementById("root") as HTMLElement & { inert: boolean }).inert)).toBe(true);
+    const box = await dialog.boundingBox();
+    if (size.width >= 1000) {
+      expect(box?.width ?? 0).toBeLessThanOrEqual(40 * 16 + 1);
+      expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - size.width / 2)).toBeLessThan(2);
+    } else {
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(size.width - 20);
+    }
     expect(await horizontalOverflow(page)).toBe(0);
-    await page.keyboard.press("Space");
-    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await page.waitForTimeout(300); // the 200ms fade, so contrast is measured at full opacity
+    expect(await axe(page)).toEqual([]);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    expect(page.url()).toBe(url);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+
+    // The backdrop closes it too; while open the page does not scroll.
+    await trigger.click();
+    await expect(dialog).toBeVisible();
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(150);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+    await page.mouse.click(5, 5);
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
   }
+});
+
+test("every area ends with the footer and its Limitations button", async ({ page }) => {
+  await selectScenario(page, "idle");
+  for (const hash of AREAS) {
+    await open(page, { theme: "light", hash });
+    await expect(page.getByRole("contentinfo").getByRole("button", { name: "Limitations · 6" })).toBeVisible();
+  }
+});
+
+test("under reduced motion the limitations sheet appears without movement", async ({ page }) => {
+  await selectScenario(page, "idle");
+  await open(page, { theme: "light", reducedMotion: true });
+  await page.getByRole("contentinfo").getByRole("button", { name: "Limitations · 6" }).click();
+  await expect(page.getByRole("dialog", { name: "Limitations" })).toBeVisible();
+  const running = await page.getByTestId("limitations-layer").evaluate((el) => el.getAnimations({ subtree: true }).length);
+  expect(running).toBe(0);
 });
 
 test("History opens as a dialog without overflow or violations", async ({ page }) => {

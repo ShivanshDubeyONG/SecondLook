@@ -1,0 +1,126 @@
+/* The limitations sheet (D58): a centred reading sheet on wide screens, near full width on phones,
+   one numbered column. It fades in with its backdrop and does not move, like every container that
+   holds a control (D57); reduced motion removes the fade (global rule). */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  animation: fade 200ms var(--ease);
+}
+
+.sheet {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(40rem, 100%);
+  max-height: min(44rem, calc(100dvh - 2 * var(--space-5)));
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sheet);
+  animation: fade 200ms var(--ease);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 2px solid var(--ink);
+}
+
+.heading {
+  font-size: var(--size-section);
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  line-height: 1;
+}
+
+.body {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-5);
+  overscroll-behavior: contain;
+}
+
+.body:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--rule);
+  font-size: var(--size-reading);
+  line-height: 1.45;
+}
+
+.list li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.n {
+  color: var(--ink-2);
+  font-size: var(--size-label);
+  font-weight: 700;
+  line-height: 2.1;
+}
+
+/* Phones: a near-full-width sheet. */
+@media (max-width: 40rem) {
+  .layer {
+    padding: var(--space-2);
+  }
+
+  .sheet {
+    width: 100%;
+    max-height: calc(100dvh - 2 * var(--space-2));
+  }
+
+  .head,
+  .body {
+    padding-inline: var(--space-4);
+  }
+
+  .list li {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    font-size: var(--size-body);
+  }
+}
+
+@media (forced-colors: active) {
+  .sheet {
+    border-color: CanvasText;
+  }
+}

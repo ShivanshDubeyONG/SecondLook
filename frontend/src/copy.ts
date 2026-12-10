@@ -515,8 +515,13 @@ export const COPY = {
     limitationsCount: (n: number) => `· ${String(n)}`,
     local: "Runs locally; questions never leave this computer.",
     version: (v: string) => `Version ${v}`,
-    builtBy: "Built by Shivansh Dubey",
     copyright: "© 2026 Shivansh Dubey",
+  },
+
+  /** The limitations sheet opened from the footer (D58); the sentences themselves are served. */
+  limitationsDialog: {
+    heading: "Limitations",
+    close: "Close",
   },
 } as const;
 

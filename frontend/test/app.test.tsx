@@ -311,10 +311,13 @@ describe("question scope and limitations (D51)", () => {
       await showResult(id);
       expect(within(screen.getByRole("article")).getByText(ABOUT.honesty.tagline)).toBeVisible();
       const footer = screen.getByRole("contentinfo");
-      const toggle = within(footer).getByRole("button", { name: new RegExp(`^${COPY.disclosure.view} ${COPY.footer.limitations}`) });
-      expect(toggle).toHaveAttribute("aria-expanded", "false");
-      // All six remain one click away.
-      for (const item of ABOUT.honesty.limitations) expect(within(footer).getByText(item)).toBeInTheDocument();
+      const trigger = within(footer).getByRole("button", { name: `${COPY.footer.limitations} · 6` });
+      expect(trigger).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      // All six remain one click away (D58: in a dialog).
+      await userEvent.click(trigger);
+      const dialog = screen.getByRole("dialog", { name: COPY.limitationsDialog.heading });
+      for (const item of ABOUT.honesty.limitations) expect(within(dialog).getByText(item)).toBeInTheDocument();
     },
   );
 
@@ -443,8 +446,10 @@ describe("result layout", () => {
 
   it("shows all six permanent limitations with a result", async () => {
     await showResult("high-risk");
-    const footer = screen.getByRole("contentinfo");
-    for (const item of ABOUT.honesty.limitations) expect(within(footer).getByText(item)).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole("contentinfo")).getByRole("button", { name: /^Limitations/ }));
+    const dialog = screen.getByRole("dialog", { name: COPY.limitationsDialog.heading });
+    const items = within(dialog).getAllByRole("listitem").map((li) => li.textContent.replace(/^\d{2}/, ""));
+    expect(items).toEqual([...ABOUT.honesty.limitations]);
   });
 });
 

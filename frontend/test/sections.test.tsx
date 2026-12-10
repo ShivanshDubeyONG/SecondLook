@@ -14,6 +14,9 @@ import { EvaluationResults } from "../src/views/EvaluationResults.tsx";
 import { FailureLab } from "../src/views/FailureLab.tsx";
 import { HowItWorks } from "../src/views/HowItWorks.tsx";
 import { installFakeFetch } from "./fakeFetch.ts";
+import { ABOUT } from "../fake-api/about.gen.ts";
+
+const ABOUT_LIMITATIONS = ABOUT.honesty.limitations;
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/");
@@ -657,7 +660,7 @@ describe("Failure lab", () => {
 });
 
 describe("Footer", () => {
-  it("is a colophon with the honesty line, authorship, a subordinate version and the limitations closed", async () => {
+  it("is a colophon with the honesty line, copyright, a subordinate version and a Limitations button (D58)", async () => {
     installFakeFetch("idle");
     render(<App />);
     await screen.findByText(COPY.readiness.ready);
@@ -665,22 +668,70 @@ describe("Footer", () => {
     // The footer's own honesty line, word for word, and the privacy line.
     expect(footer.querySelector("p")?.textContent).toBe("SecondLook — uncertainty signal, not truth detector.");
     expect(within(footer).getByText("Runs locally; questions never leave this computer.")).toBeInTheDocument();
-    expect(within(footer).getByText("Built by Shivansh Dubey")).toBeInTheDocument();
     expect(within(footer).getByText("© 2026 Shivansh Dubey")).toBeInTheDocument();
+    expect(within(footer).queryByText(/Built by/)).toBeNull();
     expect(await within(footer).findByText(/^Version \S+$/)).toHaveClass("mono");
     // No outbound links: no social or repository links exist to point at.
     expect(within(footer).queryAllByRole("link")).toHaveLength(0);
-    // One full-row disclosure, closed; all six stay in the document and open with one activation.
-    const trigger = within(footer).getByRole("button", { name: "View Limitations · 6" });
+    // The footer never expands: no disclosure, no limitation sentence in it.
+    expect(footer.querySelector("[data-disclosure]")).toBeNull();
+    for (const item of ABOUT_LIMITATIONS) expect(within(footer).queryByText(item)).toBeNull();
+    const trigger = within(footer).getByRole("button", { name: "Limitations · 6" });
+    expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
-    const list = within(footer).getByRole("list", { name: COPY.footer.limitations, hidden: true });
-    expect(list.querySelectorAll("li")).toHaveLength(6);
-    expect(list).not.toBeVisible();
+  });
+});
+
+describe("Limitations dialog (D58)", () => {
+  async function openDialog() {
+    installFakeFetch("idle");
+    render(<App />);
+    await screen.findByText(COPY.readiness.ready);
+    const trigger = await within(screen.getByRole("contentinfo")).findByRole("button", { name: "Limitations · 6" });
     await userEvent.click(trigger);
+    return { trigger, dialog: screen.getByRole("dialog", { name: "Limitations" }) };
+  }
+
+  it("lists the six served sentences word for word in one numbered list, and focuses Close", async () => {
+    const { trigger, dialog } = await openDialog();
+    expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(trigger).toHaveAccessibleName("Hide Limitations · 6");
+    const lists = within(dialog).getAllByRole("list");
+    expect(lists).toHaveLength(1);
+    const items = within(lists[0] as HTMLElement).getAllByRole("listitem");
+    expect(items.map((li) => li.lastElementChild?.textContent)).toEqual([...ABOUT_LIMITATIONS]);
+    expect(items.map((li) => li.firstElementChild?.textContent)).toEqual(["01", "02", "03", "04", "05", "06"]);
+    expect(within(dialog).getByRole("button", { name: "Close" })).toHaveFocus();
+    expect(document.body.hasAttribute("data-sheet-open")).toBe(true);
+    expect(document.getElementById("root") ?? document.body.firstElementChild).toHaveProperty("inert", true);
+  });
+
+  it.each([
+    ["Close", async () => userEvent.click(screen.getByRole("button", { name: "Close" }))],
+    ["Escape", async () => userEvent.keyboard("{Escape}")],
+    ["the backdrop", async () => userEvent.click(screen.getByTestId("limitations-backdrop"))],
+  ])("closes with %s and returns focus to the trigger", async (_how, act) => {
+    const { trigger } = await openDialog();
+    await act();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(trigger).toHaveFocus();
-    expect(within(list).getAllByRole("listitem")).toHaveLength(6);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(document.body.hasAttribute("data-sheet-open")).toBe(false);
+    for (const el of document.body.children) expect((el as HTMLElement).inert).toBe(false);
+  });
+
+  it("keeps Tab inside the dialog and leaves the URL alone", async () => {
+    const before = window.location.href;
+    const { dialog } = await openDialog();
+    const close = within(dialog).getByRole("button", { name: "Close" });
+    const body = screen.getByTestId("limitations-body");
+    await userEvent.tab();
+    expect(body).toHaveFocus();
+    await userEvent.tab();
+    expect(close).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(body).toHaveFocus();
+    expect(window.location.href).toBe(before);
   });
 });
 
@@ -735,9 +786,10 @@ describe("responsive structure", () => {
     expect(css).toMatch(/\.chart img \{[^}]*width: 100%;[^}]*height: auto/);
     // D53: once the pipeline wraps, no step keeps a tick that no rail connects.
     expect(editorial).toMatch(/@media \(max-width: 60rem\) \{[\s\S]*?\.stepItem::before \{\s*content: none;/);
-    // D56: the colophon stacks to one column of limitations on phones, and to one column at 320.
+    // D56: the colophon stacks to one column at 320; D58: the limitations sheet is one column.
     const footerCss = await readFile("src/components/Footer.module.css", "utf8");
-    expect(footerCss).toMatch(/@media \(max-width: 40rem\) \{[\s\S]*?\.list \{\s*grid-template-columns: minmax\(0, 1fr\);/);
+    const sheetCss = await readFile("src/components/LimitationsDialog.module.css", "utf8");
+    expect(sheetCss).toMatch(/\.list li \{[^}]*grid-template-columns: 2\.5rem minmax\(0, 1fr\);/);
     expect(footerCss).toMatch(/@media \(max-width: 22rem\) \{\s*\.grid \{\s*grid-template-columns: minmax\(0, 1fr\);/);
     // D56: no scrolling tab rail; Learn opens a full-width card on narrow screens.
     const navCss = await readFile("src/components/Nav.module.css", "utf8");

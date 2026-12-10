@@ -1,9 +1,8 @@
 /* The colophon (D56): a full-width printed block that ends every page. On Paper it is the navy
    plate with cream ink; on Night print it is a deeper surface than the page with one cream edge.
    Its own edge is the only rule above it, so no accidental double line. Three columns on wide
-   screens (identity 6, where it runs 3, credit 3 of 12), stacked on phones; the limitations
-   disclosure spans the full width beneath, compact when closed and an indexed two-column note
-   when open. */
+   screens (identity 6, where it runs 3, copyright 3 of 12), stacked on phones. Beneath them one
+   quiet button opens the limitations sheet (D58); the footer never expands. */
 .footer {
   --paper: var(--plate);
   --ink: var(--plate-ink);
@@ -106,45 +105,60 @@
   letter-spacing: 0.04em;
 }
 
-/* Limitations sits under the colophon, not as a page section: a reading-size label instead of the
-   section display size, so the brand line stays the loudest thing in the footer (D57). */
+/* "Limitations · 6": quiet but obvious, on its own hairline under the colophon. It opens a
+   dialog, so it carries an open-in-sheet arrow instead of a disclosure chevron (D58). */
 .limitations {
-  min-width: 0;
-}
-
-.limitations > button[data-variant="section"] [data-part="label"] {
-  font-size: var(--size-reading);
-  letter-spacing: 0;
-}
-
-.limitationsBody {
-  padding-top: var(--space-4);
-}
-
-/* The indexed note: two columns of numbered items, each under a hairline. */
-.list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) clamp(1.5rem, 3vw, 3rem);
-  counter-reset: none;
-}
-
-.list li {
-  display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr);
-  gap: var(--space-2);
+  display: flex;
   padding-top: var(--space-3);
-  border-top: 1px solid var(--rule);
-  color: var(--ink-2);
-  font-size: var(--size-small);
-  line-height: 1.5;
+  border-top: 1px solid var(--rule-strong);
 }
 
-.n {
+.limitationsButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  margin-inline-start: calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
   color: var(--ink);
-  font-size: var(--size-tag);
+  font-family: var(--font-display);
+  font-size: var(--size-reading);
+  font-stretch: var(--stretch-title);
   font-weight: 700;
-  line-height: 1.9;
+  transition: background-color var(--quick) var(--ease);
+}
+
+.limitationsButton:hover,
+.limitationsButton[aria-expanded="true"] {
+  background: var(--hover);
+}
+
+.limitationsButton:hover .limitationsLabel {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.limitationsButton:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.limitationsCount {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+  font-weight: 500;
+}
+
+.open {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: square;
 }
 
 @media (max-width: 60rem) {
@@ -157,7 +171,7 @@
   }
 }
 
-/* Phones: identity, then where it runs and the credit side by side above the disclosure. Compact:
+/* Phones: identity, then where it runs and the copyright side by side above Limitations. Compact:
    no column is taller than its text. */
 @media (max-width: 40rem) {
   .footer {
@@ -171,10 +185,6 @@
   .grid {
     gap: var(--space-4) var(--space-4);
     padding-bottom: var(--space-4);
-  }
-
-  .list {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

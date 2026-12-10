@@ -8,7 +8,7 @@ Strings in quotation marks below are exact. The backend serves the ones marked *
 
 - SecondLook is a local uncertainty signal, not a truth detector. No screen states or implies that an answer is right, wrong, checked or trustworthy.
 - The answer **state** is the primary output. The numeric estimated risk is secondary and is shown with the state, never instead of it.
-- The permanent limitations (§6) sit in a footer disclosure on every page, closed by default everywhere and one click away. Every result state shows the product tagline beside the answer, so no result appears without its honesty line (D52, amending D51, which opened the limitations while a result was on screen).
+- The permanent limitations (§6) are one click away from the footer of every page: "Limitations · 6" opens them in a modal dialog (D58; earlier a footer disclosure). Every result state shows the product tagline beside the answer, so no result appears without its honesty line (D52, amending D51, which opened the limitations while a result was on screen).
 - Colour is never the only way information is conveyed: every state, highlight and warning also has text.
 
 ## 2. Fixed wording
@@ -23,7 +23,8 @@ Strings in quotation marks below are exact. The backend serves the ones marked *
 | Label on a replayed history result | "Saved result — no model was run." |
 | Save control | "Save to local history" |
 | Question scope, under the question field (D51, D52) | "Ask one precise factual question with a verifiable answer. Opinions, recommendations, and ‘best’ questions are outside SecondLook’s measured scope." No question is blocked or classified. |
-| Footer, on every page (D51, D52) | "SecondLook — uncertainty signal, not truth detector." · "Runs locally; questions never leave this computer." · the version · "Limitations · 6" (closed disclosure) |
+| Footer, on every page (D51, D52, D58) | "SecondLook — uncertainty signal, not truth detector." · "Runs locally; questions never leave this computer." · "© 2026 Shivansh Dubey" · the version · "Limitations · 6" (opens the limitations dialog) |
+| Limitations dialog (D58) | Title "Limitations", a "Close" button and the six served sentences of §6, word for word, as one numbered list |
 | Notice beside the save control and in History (D52) | "Stored on this computer as plain text; may include sensitive information." |
 | Delete-all confirmation | "Delete all saved results? This removes them from the local database but does not securely erase the disk." |
 
@@ -93,6 +94,8 @@ Primary relationship wording:
 | `no_equivalent_sample` | "The main answer agrees with none of the samples." |
 
 ## 6. Permanent limitations *(served: `honesty.limitations`)*
+
+Shown in the limitations dialog (D58): a modal opened from "Limitations · 6" in the footer of every page. Focus moves to Close; Tab stays inside; Escape, Close or a click on the backdrop closes it and returns focus to the trigger. The rest of the page is inert and does not scroll while it is open; opening and closing change neither the URL nor the scroll position.
 
 1. "Measures model uncertainty, not factual truth."
 2. "A confident, consistent answer can still be wrong."
