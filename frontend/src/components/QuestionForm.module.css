@@ -182,11 +182,15 @@
   line-height: 1.45;
 }
 
-.privacy {
+/* The measured scope: a quiet ruled note under the options, never styled as a warning. */
+.scope {
   max-width: 40rem;
   margin-top: var(--space-2);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--measure-dim);
   color: var(--ink-2);
   font-size: var(--size-small);
+  line-height: 1.45;
 }
 
 

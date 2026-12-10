@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ABOUT } from "../fake-api/about.gen.ts";
 import { findScenario } from "../fake-api/scenarios.ts";
 import { App } from "../src/App.tsx";
-import { COPY } from "../src/copy.ts";
+import { COPY, answerHeadingFor } from "../src/copy.ts";
 import { formatProbability, formatRisk } from "../src/lib/format.ts";
 import { THEME_KEY } from "../src/lib/theme.ts";
 import { installFakeFetch, scenarioResult } from "./fakeFetch.ts";
@@ -22,8 +22,9 @@ async function showResult(id: string) {
   installFakeFetch(id);
   const question = findScenario(id)?.initialQuestion ?? "";
   render(<App dev={{ initialQuestion: question, autoSubmit: true }} />);
-  const heading = await screen.findByRole("heading", { level: 2, name: COPY.result.answerHeading });
-  return { heading, result: scenarioResult(id) };
+  const result = scenarioResult(id);
+  const heading = await screen.findByRole("heading", { level: 2, name: answerHeadingFor(result.state.risk_state) });
+  return { heading, result };
 }
 
 /** Open a folded evidence section under the summary. */
@@ -57,7 +58,8 @@ describe("initial screen", () => {
       expect(screen.getByRole("checkbox", { name: COPY.ask.save })).toBeEnabled();
     });
     expect(screen.getByRole("checkbox", { name: COPY.ask.save })).not.toBeChecked();
-    expect(screen.getByText(COPY.ask.privacy)).toBeInTheDocument();
+    expect(screen.getByText(COPY.ask.scope)).toBeInTheDocument();
+    expect(within(screen.getByRole("contentinfo")).getByText(COPY.footer.local)).toBeInTheDocument();
     expect(screen.getByText(COPY.ask.saveNotice)).toBeInTheDocument();
   });
 
@@ -240,6 +242,86 @@ describe("result", () => {
     expect(screen.queryByText(/Synthetic fixture/)).toBeNull();
     expect(screen.queryByText(/Developer only/)).toBeNull();
   });
+});
+
+describe("question scope and limitations (D51)", () => {
+  it("states the measured scope beside the field without blocking any question", async () => {
+    installFakeFetch("idle");
+    render(<App />);
+    await screen.findByText(COPY.readiness.ready);
+    const field = screen.getByRole("textbox", { name: COPY.ask.label });
+    expect(field).toHaveAccessibleDescription(
+      /Best with one precise, verifiable fact\. Opinion, recommendation and ‘best’ questions are outside the measured scope\./,
+    );
+    expect(field).toHaveAttribute("placeholder", "e.g. In which year did the Berlin Wall fall?");
+    // No classifier: an opinion question can still be submitted.
+    await userEvent.type(field, "Who is the best cricketer ever?");
+    expect(screen.getByRole("button", { name: COPY.ask.analyze })).toBeEnabled();
+  });
+
+  it.each(["consistent", "high-risk", "risk-failure"])("opens all six limitations with a %s result", async (id) => {
+    await showResult(id);
+    const footer = screen.getByRole("contentinfo");
+    expect(within(footer).getByText(COPY.footer.limitations).closest("details")).toHaveAttribute("open");
+    for (const item of ABOUT.honesty.limitations) expect(within(footer).getByText(item)).toBeVisible();
+  });
+
+  it("closes the limitations again after Ask another question", async () => {
+    await showResult("consistent");
+    await userEvent.click(screen.getByRole("button", { name: COPY.result.askAnother }));
+    const footer = screen.getByRole("contentinfo");
+    expect(within(footer).getByText(COPY.footer.limitations).closest("details")).not.toHaveAttribute("open");
+  });
+});
+
+describe("model-answer safety wording (D50)", () => {
+  // "whether the answer is right or wrong" (served Can't tell wording) is a disclaimer, not a claim.
+  const VERIFICATION_CLAIM = /\bverified\b|fact[- ]?check|\bconfirmed\b|\b(is|are) (correct|right|true|accurate)\b(?! or wrong)/i;
+
+  it.each(["consistent", "uncertain", "risk-failure"])("labels the %s result's text as the Model answer", async (id) => {
+    await showResult(id);
+    expect(screen.getByRole("heading", { level: 2, name: "Model answer" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: "Unverified model answer" })).toBeNull();
+    expect(screen.queryByText(COPY.result.highRiskInstruction)).toBeNull();
+  });
+
+  it("labels a high-risk result's text as an Unverified model answer, in its accessible name too", async () => {
+    const { heading, result } = await showResult("high-risk");
+    expect(heading).toHaveTextContent("Unverified model answer");
+    expect(screen.getByRole("article", { name: "Unverified model answer" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: "Model answer" })).toBeNull();
+    // The generated text is shown exactly as produced.
+    expect(screen.getByText(result.answer?.text ?? "missing")).toBeInTheDocument();
+  });
+
+  it("puts the high-risk instruction beside the state and keeps the not-proof-of-wrong nuance", async () => {
+    const { result } = await showResult("high-risk");
+    const instruction = screen.getByText("Do not rely on this answer without checking another source.");
+    const stateHeading = screen.getByRole("heading", { level: 3, name: result.state.ui_label });
+    expect(stateHeading.nextElementSibling).toBe(instruction);
+    expect(screen.getByText(servedState("high_risk").description)).toBeInTheDocument();
+    expect(servedState("high_risk").description).toMatch(/not proof that the answer is wrong/);
+  });
+
+  it("shows the raw-generation disclaimer with the sampled answers, folded and open", async () => {
+    await showResult("multiple-groups");
+    const disclaimer = "These are raw model generations, not suggested answers. They may be false or nonsensical.";
+    const fold = screen.getByRole("region", { name: COPY.result.details.samples });
+    expect(within(fold).getByText(disclaimer)).toBeVisible();
+    await openSamples();
+    expect(within(fold).getByText(disclaimer)).toBeVisible();
+    expect(within(fold).getByText(COPY.result.details.samplesSummary)).toBeInTheDocument();
+    expect(within(fold).getByText(ABOUT.honesty.agreement_note)).toBeInTheDocument();
+  });
+
+  it.each(["consistent", "uncertain", "high-risk", "risk-failure", "pipeline-failure"])(
+    "makes no factual-verification claim in the %s result",
+    async (id) => {
+      await showResult(id);
+      const text = screen.getByRole("article").textContent;
+      expect(text).not.toMatch(VERIFICATION_CLAIM);
+    },
+  );
 });
 
 describe("result layout", () => {

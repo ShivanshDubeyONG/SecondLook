@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { findScenario } from "../fake-api/scenarios.ts";
 import { App } from "../src/App.tsx";
 import { DELETE_ALL_CONFIRMATION } from "../src/components/HistoryDrawer.tsx";
-import { COPY } from "../src/copy.ts";
+import { COPY, answerHeadingFor } from "../src/copy.ts";
 import { installFakeFetch, scenarioResult } from "./fakeFetch.ts";
 
 afterEach(() => {
@@ -22,7 +22,7 @@ async function showResult(id: string) {
   const fake = installFakeFetch(id);
   const question = findScenario(id)?.initialQuestion ?? "";
   render(<App dev={{ initialQuestion: question, autoSubmit: true }} />);
-  await screen.findByRole("heading", { level: 2, name: COPY.result.answerHeading });
+  await screen.findByRole("heading", { level: 2, name: answerHeadingFor(scenarioResult(id).state.risk_state) });
   return fake;
 }
 
@@ -75,11 +75,11 @@ describe("history drawer", () => {
     await user.click(await within(dialog).findByRole("button", { name: COPY.history.openLabel(saved.question ?? "") }));
     const banner = await screen.findByRole("region", { name: COPY.replay.label });
     expect(within(banner).getByText(COPY.replay.label)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: COPY.result.answerHeading })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: COPY.result.answerHeadingHighRisk })).toBeInTheDocument();
     expect(analyzeCalls(calls)).toHaveLength(0);
     await user.click(within(banner).getByRole("button", { name: COPY.replay.backToQuestion }));
     expect(screen.queryByRole("region", { name: COPY.replay.label })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { level: 2, name: COPY.result.answerHeading })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: COPY.result.answerHeadingHighRisk })).not.toBeInTheDocument();
   });
 
   it("keeps the current result while replaying and restores it", async () => {
@@ -161,7 +161,7 @@ describe("history drawer", () => {
     await user.click(screen.getByRole("checkbox", { name: COPY.ask.save }));
     await user.type(screen.getByRole("textbox", { name: COPY.ask.label }), "A fictional question for saving?");
     await user.click(screen.getByRole("button", { name: COPY.ask.analyze }));
-    await screen.findByRole("heading", { level: 2, name: COPY.result.answerHeading });
+    await screen.findByRole("heading", { level: 2, name: COPY.result.answerHeadingHighRisk });
     expect(JSON.parse(analyzeCalls(calls)[0]?.body ?? "{}")).toMatchObject({ save: true });
     expect(api.records).toHaveLength(5);
     await waitFor(() => {

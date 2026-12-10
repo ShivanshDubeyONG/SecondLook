@@ -128,6 +128,7 @@ export function ResultView(props: {
           id="samples"
           heading={D.samples}
           summary={D.samplesSummary}
+          note={D.samplesDisclaimer}
           open={samplesOpen}
           onToggle={() => {
             setSamplesOpen((open) => !open);

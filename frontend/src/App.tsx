@@ -308,7 +308,8 @@ export function App({ dev }: { dev?: DevHooks }) {
   else if (aboutFailure) pageProblem = failureMessage(aboutFailure);
 
   const saveUnavailable = historyDown || readyHistory === "unavailable" ? COPY.history.unavailable : null;
-  // Every page shows all six permanent limitations (docs/UI_BEHAVIOUR.md §1, §6).
+  // Every page carries all six permanent limitations in the footer; they open by default while a
+  // result is on screen, so every result shows them (docs/UI_BEHAVIOUR.md §1, §6; D51).
   const limitations = about?.honesty.limitations ?? [];
 
   function askAnother() {
@@ -445,7 +446,12 @@ export function App({ dev }: { dev?: DevHooks }) {
             </motion.section>
           )}
         </main>
-        <Footer tagline={tagline} limitations={limitations} version={about?.app_version ?? null} />
+        <Footer
+          tagline={tagline}
+          limitations={limitations}
+          version={about?.app_version ?? null}
+          limitationsOpen={view === "analyze" && Boolean(shown && about)}
+        />
       </div>
       {historyOpen && (
         <HistoryDrawer

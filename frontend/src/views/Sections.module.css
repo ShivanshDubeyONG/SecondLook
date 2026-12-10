@@ -251,69 +251,7 @@
   overflow-wrap: anywhere;
 }
 
-/* How it works: a journey down one spine, a small drawing for each step. */
-.pipeline {
-  position: relative;
-  display: grid;
-  gap: var(--space-2);
-  max-width: 56rem;
-}
-
-.pipeline::before {
-  content: "";
-  position: absolute;
-  top: 2.5rem;
-  bottom: 2.5rem;
-  left: 2.25rem;
-  width: 1px;
-  background: linear-gradient(180deg, var(--rule-strong), var(--measure-dim) 40%, var(--rule-strong));
-}
-
-.step {
-  position: relative;
-  display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-5);
-  padding-block: var(--space-3);
-}
-
-.stepArt {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 4.5rem;
-  height: 4.5rem;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-lg);
-  background: var(--lift), var(--surface);
-}
-
-.stepText {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.stepName {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 680;
-  letter-spacing: -0.02em;
-}
-
-.stepNumber {
-  color: var(--measure-ink);
-  font-size: var(--size-label);
-}
-
-.stepText p:last-child {
-  max-width: 44rem;
-  color: var(--ink-2);
-}
-
+/* How it works: definitions in disclosures. */
 .terms {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
@@ -336,9 +274,12 @@
 
 .term dd {
   color: var(--ink-2);
+  /* Model identifiers such as cross-encoder/nli-deberta-v3-small must wrap on narrow screens. */
+  overflow-wrap: anywhere;
 }
 
 .disclosure {
+  min-width: 0;
   max-width: 52rem;
   padding-top: var(--space-4);
   border-top: 1px solid var(--rule);
@@ -374,61 +315,7 @@
   margin-bottom: var(--space-3);
 }
 
-/* Failure lab. */
-.cases {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
-  gap: var(--space-4);
-}
-
-/* Failure lab: editorial case panels. A large index, the failure, why it happens, then the
-   example with its provenance shown as a distinct label and edge. */
-.case {
-  display: grid;
-  align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-6);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
-  background: var(--lift), var(--surface);
-}
-
-.caseTitle {
-  display: grid;
-  gap: var(--space-2);
-  font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-}
-
-.caseNumber {
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: var(--size-label);
-  font-weight: 500;
-  letter-spacing: 0;
-}
-
-.caseBody {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.caseBody dt {
-  color: var(--ink-3);
-  font-size: var(--size-label);
-  font-weight: 560;
-}
-
-.caseBody dd {
-  color: var(--ink-2);
-}
-
-.caseBody dd + dt {
-  margin-top: var(--space-2);
-}
-
+/* Failure lab: an example with its provenance shown as a distinct label and edge. */
 .example {
   display: grid;
   gap: var(--space-2);

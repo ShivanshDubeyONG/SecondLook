@@ -1,0 +1,120 @@
+/* Explanatory drawings. Sizes keep the in-drawing labels at 12px or larger on screen. */
+.sketch {
+  display: block;
+  width: 100%;
+  max-width: 15rem;
+  height: auto;
+  overflow: visible;
+}
+
+.lab {
+  display: block;
+  width: 12.5rem;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.piece {
+  fill: var(--surface-3);
+  stroke: var(--rule-strong);
+  stroke-width: 1.2;
+}
+
+.baseline {
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+}
+
+.bar {
+  fill: var(--measure-dim);
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: rise 560ms var(--ease-out) both;
+}
+
+.bar[data-strong] {
+  fill: var(--measure-ink);
+}
+
+.path {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: draw 900ms var(--ease-out) both;
+}
+
+.node,
+.dot {
+  fill: var(--surface-2);
+  stroke: var(--ink-3);
+  stroke-width: 1.4;
+}
+
+.group {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+
+.endpoint {
+  fill: var(--surface-2);
+  stroke: var(--ink-2);
+  stroke-width: 1.4;
+}
+
+.reference {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+}
+
+.cut {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+}
+
+/* The same filled triangle as the High risk state glyph. */
+.high {
+  fill: var(--state-high);
+}
+
+.label,
+.caption {
+  fill: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-anchor: middle;
+}
+
+.label[data-on-ink] {
+  fill: var(--paper);
+  font-weight: 700;
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .group {
+    fill: CanvasText;
+  }
+
+  .label[data-on-ink] {
+    fill: Canvas;
+  }
+}

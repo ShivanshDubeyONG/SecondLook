@@ -1,10 +1,10 @@
-// The first layer of a result: the question shown quietly, the generated answer on a full-width
-// stage (the largest text on the page) with its token measurements drawn beneath it, then the
+// The first layer of a result: the question shown quietly, the generated answer (labelled as the
+// model's, and as unverified when the risk is high) on a full-width stage (the largest text on the page) with its token measurements drawn beneath it, then the
 // state as a large marker with the estimated risk beside it, the served explanation, the served
 // final-test observation and a way to ask another question. Evidence follows below.
 import { useState, type ReactNode } from "react";
 import type { About, AppResult } from "../api/types.ts";
-import { COPY } from "../copy.ts";
+import { COPY, answerHeadingFor } from "../copy.ts";
 import { StateMarker } from "../graphics/StateMarker.tsx";
 import { TokenField } from "../graphics/TokenField.tsx";
 import { formatRisk } from "../lib/format.ts";
@@ -47,7 +47,7 @@ export function Summary(props: {
           </p>
         )}
         <h2 id="answer-heading" className={styles.label} tabIndex={-1}>
-          {COPY.result.answerHeading}
+          {answerHeadingFor(state)}
         </h2>
         {answer ? (
           <p className={styles.answer} dir="auto" data-length={lengthClass(answer.text)}>
@@ -75,6 +75,7 @@ export function Summary(props: {
             <h3 id="state-heading" className={styles.stateLabel}>
               <span>{result.state.ui_label}</span>
             </h3>
+            {state === "high_risk" && <p className={styles.instruction}>{COPY.result.highRiskInstruction}</p>}
             {risk && (
               <p className={styles.risk}>
                 {about.honesty.risk_label}: <strong className="mono">{formatRisk(risk.estimated_risk_of_incorrect_answer)}</strong>{" "}

@@ -1,0 +1,697 @@
+/* Editorial layouts for How it works, the token-only decision and the Failure lab: numbered rails,
+   strong top rules and type scale instead of boxed cards. Marks settle once and stop under reduced
+   motion; their resting position is the final drawing. */
+
+/* ── Shared ─────────────────────────────────────────────────────────── */
+.kicker {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--size-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.railNumber {
+  padding-top: 0.55rem;
+  color: var(--measure-ink);
+  font-size: var(--size-label);
+}
+
+.art {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin: 0;
+  min-width: 0;
+}
+
+.artCaption {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.more,
+.inlineMore {
+  min-width: 0;
+}
+
+.moreSummary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--ink);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.moreSummary::-webkit-details-marker {
+  display: none;
+}
+
+.moreSummary::before {
+  content: "+";
+  display: inline-block;
+  width: 1.25rem;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.more[open] > .moreSummary::before,
+.inlineMore[open] > .moreSummary::before {
+  content: "−";
+}
+
+.more[open] > :not(summary),
+.inlineMore[open] > :not(summary) {
+  animation: unfold var(--settle) var(--ease-out);
+}
+
+.inlineMore > p {
+  max-width: 40rem;
+  color: var(--ink-2);
+}
+
+.moreBody {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 46rem;
+  color: var(--ink-2);
+}
+
+/* ── How it works: three readings ───────────────────────────────────── */
+.concepts,
+.rail,
+.choices {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.conceptList,
+.choiceList {
+  display: grid;
+  border-top: 2px solid var(--ink);
+}
+
+.concept {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) minmax(0, 18rem);
+  align-items: center;
+  gap: var(--space-5) var(--space-6);
+  padding-block: var(--space-6);
+  border-bottom: 1px solid var(--rule);
+}
+
+.concept .railNumber {
+  align-self: start;
+}
+
+/* Stagger the middle reading so the three rows do not read as one symmetrical table. */
+.concept:nth-child(2) .conceptText {
+  padding-inline-start: clamp(0rem, 5vw, 4.5rem);
+}
+
+.conceptText {
+  min-width: 0;
+}
+
+.conceptName {
+  font-family: var(--font-display);
+  font-size: clamp(1.875rem, 1.35rem + 1.7vw, 3rem);
+  font-weight: 720;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.conceptLine {
+  max-width: 32ch;
+  margin-top: var(--space-3);
+  color: var(--ink-2);
+  font-size: var(--size-reading);
+  line-height: 1.4;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  max-width: 34rem;
+  margin-top: var(--space-4);
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+.facts li {
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--rule-strong);
+}
+
+.facts li:nth-child(n + 3) {
+  border-inline-start-color: var(--ink);
+  color: var(--ink);
+}
+
+/* Calibrated risk: the final-test observed error of each state on one 0–1 strip. */
+.strip {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 18rem;
+  margin: 0;
+}
+
+.stripCaption {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+  line-height: 1.4;
+}
+
+.stripTrack {
+  position: relative;
+  height: 1.75rem;
+  margin-inline: 8px;
+}
+
+.stripTrack::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--rule-strong);
+}
+
+.stripMark {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  transform: translate(-50%, -50%);
+  animation: slide 900ms var(--ease-out) both;
+}
+
+.stripAxis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.stripLegend {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  font-size: var(--size-small);
+}
+
+.stripLegend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stripLegend .mono {
+  margin-inline-start: auto;
+  color: var(--ink);
+}
+
+/* ── How it works: the pipeline as a rail of step names ─────────────── */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--rule-strong);
+}
+
+.stepItem {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3) var(--space-2) 0;
+}
+
+.stepItem::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 1px;
+  height: 8px;
+  background: var(--ink-2);
+}
+
+.stepIcon svg {
+  width: 2.75rem;
+  height: auto;
+}
+
+.stepIndex {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.stepName {
+  font-size: var(--size-small);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* ── How it works: design choices on a numbered rail ────────────────── */
+.choice {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: baseline;
+  gap: var(--space-2) var(--space-6);
+  padding-block: var(--space-5);
+  border-bottom: 1px solid var(--rule);
+}
+
+.choiceTerm {
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.choiceBody {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 40rem;
+  color: var(--ink-2);
+}
+
+/* ── Results: the token-only decision strip ─────────────────────────── */
+.decisionBlock {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--rule);
+}
+
+.decisionHeading {
+  font-size: clamp(1.5rem, 1.25rem + 0.8vw, 2.125rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.decisionLead {
+  max-width: 44rem;
+  color: var(--ink-2);
+  font-size: var(--size-reading);
+  line-height: 1.4;
+}
+
+.decision {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding-block: var(--space-4);
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+}
+
+.decisionAxis {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.dRows {
+  display: grid;
+}
+
+.dRow {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) minmax(0, 15rem);
+  grid-template-areas: "label track value";
+  align-items: center;
+  column-gap: var(--space-5);
+}
+
+.dRow dt {
+  grid-area: label;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.dNote {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--size-label);
+  font-weight: 400;
+}
+
+.dTrack {
+  grid-area: track;
+  position: relative;
+  align-self: stretch;
+  min-height: 3.25rem;
+}
+
+.dTrack::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--rule-strong);
+}
+
+/* The required gain: one dashed line through every row, so each gain sits visibly left of it. */
+.threshold {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-inline-start: 2px dashed var(--ink);
+}
+
+.requiredMark {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  background: var(--ink);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.dInterval {
+  position: absolute;
+  top: calc(50% - 1px);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--measure-ink);
+  transform-origin: left;
+  animation: grow 700ms var(--ease-out) both;
+}
+
+.dInterval[data-reported] {
+  height: 0;
+  border-top: 2px dashed var(--ink-2);
+  background: none;
+}
+
+.dDot {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--measure-ink);
+  transform: translate(-50%, -50%);
+  animation: slide 900ms var(--ease-out) both;
+}
+
+.dDot[data-reported] {
+  border: 2px solid var(--ink-2);
+  background: var(--surface);
+}
+
+.dValue {
+  grid-area: value;
+  font-size: var(--size-small);
+}
+
+.dInt {
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.dTicks {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) minmax(0, 15rem);
+  column-gap: var(--space-5);
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.dTickRow {
+  position: relative;
+  height: 1.25rem;
+}
+
+.dTickRow > span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.dTickRow > span:first-child {
+  transform: none;
+}
+
+.dTickRow > span:last-child {
+  transform: translateX(-100%);
+}
+
+.dCaption {
+  max-width: 48rem;
+  color: var(--ink-3);
+  font-size: var(--size-label);
+}
+
+.verdict {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--space-5);
+}
+
+.verdictLabel {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+  font-weight: 600;
+}
+
+.verdictValue {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.verdictWhy {
+  grid-column: 2;
+  color: var(--ink-2);
+}
+
+.protocol {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 52rem;
+  padding-inline-start: 1.25rem;
+  color: var(--ink-2);
+  font-size: var(--size-small);
+  list-style: disc;
+}
+
+/* ── Failure lab: a ledger of case studies ──────────────────────────── */
+.ledger {
+  display: grid;
+  border-top: 2px solid var(--ink);
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) minmax(0, 13rem);
+  align-items: start;
+  gap: var(--space-5) var(--space-7);
+  padding-block: var(--space-7) var(--space-6);
+  border-bottom: 1px solid var(--rule);
+}
+
+.entryNumber {
+  color: var(--ink-3);
+  font-size: clamp(2.75rem, 2rem + 2.6vw, 4.5rem);
+  font-weight: 300;
+  letter-spacing: -0.06em;
+  line-height: 0.85;
+}
+
+.entryBody {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 46rem;
+  min-width: 0;
+}
+
+.entryTitle {
+  font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.625rem);
+  font-weight: 720;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+
+.entryFacts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.entryFacts dt {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+  font-weight: 600;
+}
+
+.entryFacts dd {
+  margin-top: var(--space-1);
+}
+
+.entryArt {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin: 0;
+  padding-top: var(--space-2);
+}
+
+.moreCases {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.moreList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-5) var(--space-6);
+}
+
+.moreList > li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule-strong);
+}
+
+.moreList > li > p {
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+.moreTitle {
+  font-size: 1.125rem;
+  font-weight: 680;
+  letter-spacing: -0.015em;
+}
+
+/* ── Motion ─────────────────────────────────────────────────────────── */
+@keyframes slide {
+  from {
+    left: 0;
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ── Narrower screens ───────────────────────────────────────────────── */
+@media (max-width: 72rem) {
+  .entry {
+    grid-template-columns: minmax(0, 5rem) minmax(0, 1fr);
+  }
+
+  .entryArt {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 60rem) {
+  .concept {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+  }
+
+  .concept > :last-child {
+    grid-column: 2;
+  }
+
+  .concept:nth-child(2) .conceptText {
+    padding-inline-start: 0;
+  }
+
+  .choice {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+  }
+
+  .choiceBody {
+    grid-column: 2;
+  }
+
+  .steps {
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+    row-gap: var(--space-3);
+  }
+}
+
+@media (max-width: 44rem) {
+  .dRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "label value"
+      "track track";
+    padding-top: var(--space-3);
+  }
+
+  .dTrack {
+    min-height: 2.25rem;
+  }
+
+  .dValue {
+    text-align: end;
+  }
+
+  .dInt {
+    display: block;
+  }
+
+  .dTicks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dTicks > span:not(.dTickRow) {
+    display: none;
+  }
+
+  .verdict {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .verdictWhy {
+    grid-column: 1;
+  }
+
+  .entry {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--space-6) var(--space-5);
+  }
+
+  .entryNumber {
+    font-size: 2.5rem;
+  }
+
+  .entryArt {
+    grid-column: 1;
+  }
+
+  .entryFacts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+}

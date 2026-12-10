@@ -38,6 +38,13 @@
   font-size: var(--size-small);
 }
 
+.note {
+  margin-top: var(--space-1);
+  color: var(--ink);
+  font-size: var(--size-small);
+  font-weight: 600;
+}
+
 .chevron {
   margin-inline-start: var(--space-1);
   font-family: var(--font-mono);

@@ -1,5 +1,6 @@
 // A folded evidence section under the result summary: a heading, one line saying what is inside,
-// and a Show/Hide button. The body is rendered only while open.
+// an optional caution that stays visible while folded, and a Show/Hide button. The body is
+// rendered only while open.
 import { useId, type ReactNode } from "react";
 import { COPY } from "../copy.ts";
 import styles from "./Fold.module.css";
@@ -8,6 +9,7 @@ export function Fold(props: {
   id: string;
   heading: string;
   summary: string;
+  note?: string;
   open: boolean;
   onToggle: () => void;
   children: ReactNode;
@@ -22,6 +24,7 @@ export function Fold(props: {
             {props.heading}
           </h3>
           <p className={styles.summary}>{props.summary}</p>
+          {props.note && <p className={styles.note}>{props.note}</p>}
         </div>
         <button
           type="button"

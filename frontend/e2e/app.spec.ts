@@ -67,9 +67,60 @@ for (const theme of THEMES) {
         expect(seen.errors).toEqual([]);
         expect(seen.foreign).toEqual([]);
       });
+
+      for (const hash of ["#results", "#how-it-works", "#failure-lab"]) {
+        test(`area ${hash} with every disclosure open (D51)`, async ({ page }) => {
+          const seen = watch(page);
+          await page.setViewportSize(size);
+          await selectScenario(page, "idle");
+          await open(page, { theme, hash });
+          await page.evaluate(() => {
+            for (const d of document.querySelectorAll("details")) d.open = true;
+          });
+          await page.waitForTimeout(500);
+          expect(await horizontalOverflow(page)).toBe(0);
+          expect(await axe(page)).toEqual([]);
+          expect(seen.errors).toEqual([]);
+        });
+      }
+
+      test("a high-risk result labels the model answer as unverified (D50)", async ({ page }) => {
+        const seen = watch(page);
+        await page.setViewportSize(size);
+        await selectScenario(page, "high-risk");
+        await open(page, { theme });
+        await analyze(page);
+        await expect(page.getByRole("heading", { level: 2, name: "Unverified model answer", exact: true })).toBeVisible();
+        await expect(page.getByText("Do not rely on this answer without checking another source.")).toBeVisible();
+        await page.getByRole("button", { name: "Show five sampled answers", exact: true }).click();
+        await expect(
+          page.getByText("These are raw model generations, not suggested answers. They may be false or nonsensical."),
+        ).toBeVisible();
+        await page.waitForTimeout(500);
+        expect(await horizontalOverflow(page)).toBe(0);
+        expect(await axe(page)).toEqual([]);
+        expect(seen.errors).toEqual([]);
+        expect(seen.foreign).toEqual([]);
+      });
     });
   }
 }
+
+test("the footer limitations open and close from the keyboard and stay compact when closed (D51)", async ({ page }) => {
+  await selectScenario(page, "idle");
+  await open(page, { theme: "dark", hash: "#how-it-works" });
+  const footer = page.getByRole("contentinfo");
+  const summary = footer.locator("summary");
+  await expect(footer.locator("details")).not.toHaveAttribute("open");
+  const closed = (await footer.boundingBox())?.height ?? 0;
+  expect(closed).toBeLessThan(160);
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(footer.locator("details")).toHaveAttribute("open");
+  await expect(footer.getByRole("listitem")).toHaveCount(6);
+  await page.keyboard.press("Space");
+  await expect(footer.locator("details")).not.toHaveAttribute("open");
+});
 
 test("History opens as a dialog without overflow or violations", async ({ page }) => {
   for (const size of WIDTHS) {

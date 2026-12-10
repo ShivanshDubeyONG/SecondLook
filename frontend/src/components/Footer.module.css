@@ -1,58 +1,107 @@
+/* The end of the product: one hairline, one row of identity, the limitations folded beneath. */
 .footer {
   display: grid;
-  gap: var(--space-5);
-  margin-top: var(--space-8);
-  padding-block: var(--space-6) var(--space-7);
+  gap: var(--space-2);
+  margin-top: var(--space-7);
+  padding-block: var(--space-4) var(--space-5);
   border-top: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
 }
 
 .sign {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
-  color: var(--ink-2);
+  gap: var(--space-2);
+  color: var(--ink);
 }
 
 .tagline {
   font-weight: 600;
 }
 
-.limitations {
-  display: grid;
-  gap: var(--space-3);
+.local {
+  color: var(--ink-2);
 }
 
-.heading {
+.version {
+  margin-inline-start: auto;
   color: var(--ink-3);
-  font-family: var(--font-ui);
   font-size: var(--size-label);
-  font-weight: 560;
-  letter-spacing: 0;
+}
+
+.summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target);
+  color: var(--ink);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The same +/− marker as the other disclosures; the text says what opens. */
+.summary::before {
+  content: "+";
+  display: inline-block;
+  width: 0.75rem;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.limitations[open] > .summary::before {
+  content: "−";
+}
+
+.count {
+  color: var(--ink-3);
+  font-size: var(--size-label);
+  font-weight: 400;
 }
 
 .list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-  gap: var(--space-3) var(--space-6);
-  color: var(--ink-2);
-  font-size: var(--size-small);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-2) var(--space-6);
+  padding-bottom: var(--space-2);
+  animation: unfold var(--settle) var(--ease-out);
 }
 
 .list li {
   display: grid;
   grid-template-columns: 1.75rem minmax(0, 1fr);
   gap: var(--space-2);
-  padding-top: var(--space-3);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--rule);
 }
 
 .n {
   color: var(--ink-3);
-  font-size: 0.75rem;
-  line-height: 1.9;
+  font-size: var(--size-label);
+  line-height: 1.75;
 }
 
-.version {
-  color: var(--ink-3);
-  font-size: 0.75rem;
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (max-width: 40rem) {
+  .version {
+    margin-inline-start: 0;
+  }
 }

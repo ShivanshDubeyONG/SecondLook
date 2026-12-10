@@ -69,13 +69,15 @@ export const COPY = {
     local: "Runs on this computer",
     models: (state: string) => `Models: ${state}`,
     label: "Question",
-    placeholder: "Ask a short factual question…",
+    /** A precise question with one stable, checkable answer: no opinion, no current events. */
+    placeholder: "e.g. In which year did the Berlin Wall fall?",
     analyze: "Analyze",
     analyzing: "Analyzing…",
     save: "Save to local history",
     saveNotice:
       "Saved questions and answers are stored only on this computer, as plain text, and may contain sensitive information.",
-    privacy: "Everything runs on this computer. Your question is not sent over the internet.",
+    /** Replaces the privacy line here (D51); privacy now sits in the footer on every page. */
+    scope: "Best with one precise, verifiable fact. Opinion, recommendation and ‘best’ questions are outside the measured scope.",
     pasteNote: "Line breaks and tabs in the pasted text were replaced with spaces.",
     invalidCharacters: "The question contains control characters. Remove them to analyze.",
     tooLong: (length: number, max: number) =>
@@ -138,7 +140,11 @@ export const COPY = {
   },
 
   result: {
-    answerHeading: "Answer",
+    /** The generated text is labelled as the model's, never as a plain "Answer". */
+    answerHeading: "Model answer",
+    /** High risk names the answer as unverified in words, so the distinction never rests on colour. */
+    answerHeadingHighRisk: "Unverified model answer",
+    highRiskInstruction: "Do not rely on this answer without checking another source.",
     questionLabel: "Question",
     truncated: (limit: number) =>
       `The answer was cut off at the ${String(limit)}-token limit, so it may be incomplete.`,
@@ -155,6 +161,7 @@ export const COPY = {
       tokensSummary: "How sure the model was at each token of the answer, with next-token alternatives.",
       samples: "Five sampled answers",
       samplesSummary: "The model answered five more times; a language-inference model grouped the answers by meaning.",
+      samplesDisclaimer: "These are raw model generations, not suggested answers. They may be false or nonsensical.",
       show: "Show",
       hide: "Hide",
     },
@@ -459,5 +466,15 @@ export const COPY = {
     },
   },
 
-  footer: { limitations: "Limitations", version: (v: string) => `SecondLook ${v}` },
+  footer: {
+    limitations: "Limitations",
+    limitationsCount: (n: number) => `${String(n)} limitations`,
+    local: "Runs on this computer. Your question is not sent over the internet.",
+    version: (v: string) => `SecondLook ${v}`,
+  },
 } as const;
+
+/** The label above the generated text for a result in this state. */
+export function answerHeadingFor(riskState: string): string {
+  return riskState === "high_risk" ? COPY.result.answerHeadingHighRisk : COPY.result.answerHeading;
+}

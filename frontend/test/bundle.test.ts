@@ -46,10 +46,21 @@ function strings(value: unknown, out: string[] = [], probes: unknown[][] = DEFAU
   return out;
 }
 
+/** D50: the one sentence allowed to say "false", because it warns that samples may be false. */
+const SAMPLES_DISCLAIMER = "These are raw model generations, not suggested answers. They may be false or nonsensical.";
+
 describe("wording", () => {
   it("the reviewed copy makes no truth claims", () => {
-    const offending = strings(COPY).filter((s) => PROHIBITED.test(s));
+    const offending = strings(COPY).filter((s) => s !== SAMPLES_DISCLAIMER && PROHIBITED.test(s));
     expect(offending).toEqual([]);
+  });
+
+  it("labels generated text as the model's and never as verified (D50)", () => {
+    expect(COPY.result.details.samplesDisclaimer).toBe(SAMPLES_DISCLAIMER);
+    expect(COPY.result.answerHeading).toBe("Model answer");
+    expect(COPY.result.answerHeadingHighRisk).toBe("Unverified model answer");
+    expect(COPY.result.highRiskInstruction).toBe("Do not rely on this answer without checking another source.");
+    expect(strings(COPY).join(" ")).not.toMatch(/\bcandidate|recommended answer|suggested correction|corrected answer/i);
   });
 
   it("the Results, How it works and Failure lab copy makes no truth claims", () => {

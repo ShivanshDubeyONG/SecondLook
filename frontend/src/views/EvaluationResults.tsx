@@ -11,6 +11,7 @@ import selectiveRisk from "../results/figures/selective_risk.svg";
 import type { RiskState } from "../api/types.ts";
 import { StateGlyph } from "../components/StateGlyph.tsx";
 import { ResultsHero } from "./ResultsHero.tsx";
+import { SelectionDecision } from "./SelectionDecision.tsx";
 import styles from "./Sections.module.css";
 
 const FIGURE_URLS: Record<string, string> = {
@@ -59,8 +60,6 @@ export function EvaluationResults({ headingRef }: { headingRef?: Ref<HTMLHeading
   const pop = finalTest.population;
   const deployed = finalTest.methods.find((m) => m.deployed);
   const consistent = finalTest.states.find((s) => s.id === "consistent");
-  const gap = selection.combinedMinusTokenOnly;
-  const testGap = finalTest.combinedMinusTokenOnlyAuroc;
   const training = new Map(selection.trainingAuroc.map((t) => [t.id, t.auroc]));
 
   return (
@@ -257,21 +256,7 @@ export function EvaluationResults({ headingRef }: { headingRef?: Ref<HTMLHeading
         <p className={styles.note}>{C.methods.trainingNote}</p>
       </section>
 
-      <section className={styles.block} aria-labelledby="selection-heading" data-testid="selection">
-        <h3 id="selection-heading" className={styles.subheading}>
-          {C.selection.heading}
-        </h3>
-        <ul className={styles.notes}>
-          <li>
-            {C.selection.selectedOnTraining(selection.rule, selection.minDeltaAuroc)}
-          </li>
-          <li>{C.selection.trainingGap(gap.deltaAuroc, gap.low, gap.high, selection.minDeltaAuroc)}</li>
-          {testGap && testGap.low !== null && testGap.high !== null && (
-            <li>{C.selection.testGap(testGap.value, testGap.low, testGap.high)}</li>
-          )}
-          <li>{C.selection.semantic}</li>
-        </ul>
-      </section>
+      <SelectionDecision />
 
       <section className={styles.block} aria-labelledby="figures-heading">
         <h3 id="figures-heading" className={styles.subheading}>

@@ -65,6 +65,7 @@ export function QuestionForm(props: {
   }
 
   const describedBy = [
+    `${ids}-scope`,
     showCounter ? `${ids}-counter` : null,
     error ? `${ids}-error` : null,
     pasteNote ? `${ids}-paste` : null,
@@ -141,6 +142,9 @@ export function QuestionForm(props: {
           {props.blockedMessage}
         </p>
       )}
+      <p id={`${ids}-scope`} className={styles.scope}>
+        {COPY.ask.scope}
+      </p>
       <div className={styles.options}>
         <label className={styles.save} data-disabled={saveDisabled || undefined}>
           <input
@@ -158,7 +162,6 @@ export function QuestionForm(props: {
           {props.saveUnavailable ?? props.saveNotice}
         </p>
       </div>
-      <p className={styles.privacy}>{COPY.ask.privacy}</p>
     </form>
   );
 }

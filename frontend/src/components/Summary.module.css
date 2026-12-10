@@ -168,6 +168,17 @@
   line-height: 1.05;
 }
 
+/* High risk only: the instruction to check another source, set in full ink directly under the
+   state so it reads as part of the verdict, not as a separate alert. */
+.instruction {
+  max-width: 32ch;
+  color: var(--ink);
+  font-size: var(--size-reading);
+  font-weight: 640;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
 .risk {
   color: var(--ink-2);
   font-size: var(--size-small);
