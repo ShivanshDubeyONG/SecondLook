@@ -11,6 +11,7 @@ import reliabilityEqualMass from "../results/figures/reliability_equal_mass.svg"
 import reliabilityEqualWidth from "../results/figures/reliability_equal_width.svg";
 import selectiveRisk from "../results/figures/selective_risk.svg";
 import type { RiskState } from "../api/types.ts";
+import { Disclosure } from "../components/Disclosure.tsx";
 import { StateGlyph } from "../components/StateGlyph.tsx";
 import { ResultsHero } from "./ResultsHero.tsx";
 import { SelectionDecision } from "./SelectionDecision.tsx";
@@ -79,18 +80,15 @@ export function EvaluationResults({ headingRef }: { headingRef?: Ref<HTMLHeading
 
       <ResultsHero />
 
-      {/* The page's one editorial surface: how to read what follows. */}
-      <section className={`tone-accent ${styles.block ?? ""} ${styles.aside ?? ""}`} aria-labelledby="reading-heading">
-        <h3 id="reading-heading" className={styles.subheading}>
-          {C.reading.heading}
-        </h3>
+      {/* The reading notes are theory: one quiet closed disclosure, not a feature panel (D58). */}
+      <Disclosure label={C.reading.heading} className={styles.reading} bodyClassName={styles.readingBody} testId="reading">
         <ul className={styles.notes}>
           {C.reading.items.map((item) => (
             <li key={item}>{item}</li>
           ))}
           <li>{C.reading.bootstrap(finalTest.bootstrap.resamples)}</li>
         </ul>
-      </section>
+      </Disclosure>
 
       <section className={styles.block} aria-labelledby="population-heading">
         <h3 id="population-heading" className={styles.subheading}>

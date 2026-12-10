@@ -1,17 +1,24 @@
-/* The Uncertainty Lens, drawn on a plate: every colour comes from the plate's remapped tokens
-   (global .plate), so the same drawing prints navy-on-cream at night and cream-on-navy on paper. */
+/* The opening illustration, drawn on a plate: every colour comes from the plate's remapped tokens
+   (global .plate), so the same drawing prints navy-on-cream at night and cream-on-navy on paper.
+   Blue marks measured token data; coral-orange appears only as the high-risk glyph (D58). */
 .lens {
   display: block;
   width: 100%;
   height: auto;
-  overflow: visible;
+  /* Contained: nothing drawn leaves the plate. */
+  overflow: hidden;
 }
 
 .label {
   fill: var(--ink-2);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
   letter-spacing: 0.02em;
+}
+
+.step {
+  fill: var(--ink);
+  font-weight: 700;
 }
 
 .crop {
@@ -46,17 +53,11 @@
   opacity: 0.22;
 }
 
-.baseline {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.25;
-}
-
 .token {
   fill: var(--measure-dim);
   transform-box: fill-box;
   transform-origin: top;
-  animation: grow 520ms var(--ease-out) both;
+  animation: grow 300ms var(--ease-out) both;
 }
 
 .token[data-hot] {
@@ -69,15 +70,10 @@
   }
 }
 
-.lensFill {
-  fill: var(--measure);
-  opacity: 0.07;
-}
-
 .lensRing {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 2.5;
+  stroke-width: 2;
 }
 
 /* The second reading: a thinner blue contour out of register with the first. */
@@ -87,21 +83,6 @@
   stroke-width: 1.5;
 }
 
-.tick {
-  stroke: var(--ink);
-  stroke-width: 2;
-}
-
-.branch {
-  fill: none;
-  stroke: var(--measure);
-  stroke-linecap: round;
-}
-
-.branchEnd {
-  fill: var(--measure);
-}
-
 .sample {
   fill: none;
   stroke: var(--ink);
@@ -109,10 +90,10 @@
   stroke-linecap: round;
 }
 
-/* The unresolved trace: the one sample that does not join the main group. */
-.sample[data-minority] {
-  stroke: var(--state-uncertain);
-  stroke-width: 2.25;
+/* The sample that joins no other: dashed, in neutral ink, never an alert colour. */
+.sample[data-alone] {
+  stroke: var(--ink-2);
+  stroke-dasharray: 5 5;
 }
 
 .group {
@@ -121,10 +102,71 @@
   stroke-width: 2;
 }
 
-.group[data-minority] {
+.group[data-alone] {
   fill: var(--paper);
-  stroke: var(--state-uncertain);
+  stroke: var(--ink-2);
   stroke-width: 2.5;
+}
+
+/* The right-hand rule that carries the measured signals into the risk scale. */
+.bus {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+}
+
+.scale {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.threshold {
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.glyphLow {
+  fill: var(--measure);
+}
+
+.glyphMid {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+
+.glyphMidFill {
+  fill: var(--ink-2);
+}
+
+.glyphHigh {
+  fill: var(--state-high);
+}
+
+.needle {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.markerRing {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+/* Phones: the drawing is smaller, so its labels are set larger (12px or more on screen) and the
+   decorative crop marks and the lens's echo are left out. */
+@media (max-width: 34rem) {
+  .label {
+    font-size: 16px;
+  }
+
+  .crop,
+  .lensEcho {
+    display: none;
+  }
 }
 
 @media (forced-colors: active) {
@@ -132,9 +174,12 @@
     stroke: CanvasText;
   }
   .label,
+  .step,
   .group,
-  .branchEnd,
-  .token {
+  .token,
+  .glyphLow,
+  .glyphMidFill,
+  .glyphHigh {
     fill: CanvasText;
   }
 }

@@ -38,18 +38,26 @@ export const RESULTS_COPY = {
   scope: { label: "System evidence", note: "Not an analysis of your current question." },
   heading: "Evaluation results",
   lead: "How the frozen pipeline did on the untouched TriviaQA final test. Every number below is read from the tracked evaluation reports.",
+  /** The Evidence opening (D58): achievements first, every value from results.gen.ts. */
   hero: {
-    metricLabel: "Token-only AUROC on the final test",
+    heading: "Final-test highlights · deployed token-only risk",
+    metricLabel: "Ranking · AUROC",
     interval: (low: string, high: string) => `95% interval [${low}, ${high}]`,
     metricExplain:
       "Pick one answer labelled incorrect and one labelled correct: this is how often the risk ranked the incorrect one higher. 0.5 is chance; 1 is perfect ranking.",
-    scope: (determinate: string) => `Aggregate over ${determinate} determinate final-test answers. It says nothing certain about any single answer.`,
+    auprcLabel: "Precision-recall · AUPRC",
+    auprcExplain: (prevalence: string) =>
+      `Incorrect answers as the positive class. A random ranking would score about the incorrect prevalence, ${prevalence}.`,
+    eceLabel: "Calibration error · ECE, equal-mass bins",
+    eceExplain: "Average gap between stated risk and observed error. 0 is perfect calibration.",
+    scope: (determinate: string, records: string) =>
+      `Untouched TriviaQA final test: ${determinate} determinate answers of ${records} analysed. Aggregate results: they say nothing certain about any single answer.`,
     separationLabel: "Observed error by answer state",
     count: (incorrect: string, determinate: string) => `${incorrect} of ${determinate} labelled incorrect`,
     separationNote: "Share of each state's determinate answers labelled incorrect. Bars are drawn on one 0–1 scale; no final-test answer was Can't tell.",
   },
   reading: {
-    heading: "How to read these numbers",
+    heading: "How to read this evidence",
     items: [
       "These are aggregate results on held-out questions. They describe groups of answers and say nothing certain about any individual answer, including one you ask.",
       "Incorrect is the positive class: AUROC and AUPRC measure how well the risk ranks answers labelled incorrect above answers labelled correct.",

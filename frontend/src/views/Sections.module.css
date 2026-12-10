@@ -138,10 +138,13 @@
   border-top: 2px solid var(--ink);
 }
 
-/* The reading guide: an editorial aside, padded, with its own heavy rule inside. */
-.aside {
-  padding: clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
-  border-top: 0;
+/* How to read this evidence: a quiet closed disclosure on the page ground (D58). */
+.reading {
+  max-width: 64rem;
+}
+
+.readingBody {
+  padding-block: var(--space-4) var(--space-2);
 }
 
 .subheading {

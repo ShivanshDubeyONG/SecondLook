@@ -178,6 +178,13 @@
     margin-inline: calc(var(--gutter) * -1);
   }
 
+  /* Stacked, the plate stays full-bleed but the drawing keeps a reading size, so it never grows
+     taller than the page needs (D58). */
+  .plate > svg {
+    max-width: 30rem;
+    margin-inline: auto;
+  }
+
   .caption {
     padding-inline: var(--gutter);
   }

@@ -9,6 +9,7 @@ import { App } from "../src/App.tsx";
 import { Header } from "../src/components/Header.tsx";
 import { COPY } from "../src/copy.ts";
 import { HOW_COPY, LAB_COPY, NAV, RESULTS_COPY } from "../src/content.ts";
+import { RESULTS } from "../src/results/results.gen.ts";
 import { EvaluationResults } from "../src/views/EvaluationResults.tsx";
 import { FailureLab } from "../src/views/FailureLab.tsx";
 import { HowItWorks } from "../src/views/HowItWorks.tsx";
@@ -302,6 +303,28 @@ describe("Results", () => {
       "reliability_equal_mass",
       "reliability_equal_width",
     ]);
+  });
+
+  it("opens with the strongest verified results, then state separation, then theory behind a closed disclosure (D58)", () => {
+    render(<EvaluationResults />);
+    const deployed = RESULTS.finalTest.methods.find((m) => m.deployed);
+    const highlights = screen.getByTestId("highlights");
+    const metric = (id: string) => highlights.querySelector(`[data-metric="${id}"] dd`)?.textContent;
+    expect(metric("auroc")).toBe(deployed?.auroc?.value);
+    expect(metric("auprc")).toBe(deployed?.auprc?.value);
+    expect(metric("ece")).toBe(deployed?.eceEqualMass?.value);
+    expect(metric("auroc")).toBe("0.8596");
+    // AUPRC is shown beside the prevalence a random ranking would score.
+    expect(highlights.textContent).toContain(`incorrect prevalence, ${RESULTS.finalTest.population.incorrectPrevalence?.value ?? "?"}`);
+    expect(highlights.textContent).toContain("11,008 determinate answers of 11,313 analysed");
+    expect(highlights.textContent).toMatch(/nothing certain about any single answer/);
+    const order = ["highlights", "separation", "reading", "population"].map((id) => screen.getByTestId(id));
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1]?.compareDocumentPosition(order[i] as Node) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+    const reading = screen.getByRole("button", { name: /How to read this evidence/ });
+    expect(reading).toHaveAttribute("aria-expanded", "false");
+    expect(document.querySelector(".tone-accent")).toBeNull();
   });
 
   it("has no Sources section; the figures keep their checked provenance in the generated module (D58)", () => {

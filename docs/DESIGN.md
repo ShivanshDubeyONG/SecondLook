@@ -132,6 +132,7 @@ Rules:
   - a separate, unresolved trace in neutral ink;
   - threshold lines as dashed rules;
   - crop and registration marks at plate corners.
+- **Opening diagram (D58):** the Analyze plate explains the product in six numbered, labelled steps, read top to bottom: 01 question, 02 one answer (word shapes on a baseline), 03 token uncertainty (one bar per token, the lens on the hot one), 04 five samples branching from the question, 05 meaning groups (four together, one alone, dashed), 06 risk state (the signals run down a right-hand rule into a scale with ● ◐ ▲ regions, where a marker settles). It assembles once in about 1.55s by path drawing, opacity, scale and one horizontal travel, and never loops. It is clipped to its plate. Stacked (≤64rem) the plate stays full-bleed but the drawing is capped at 30rem; on phones its labels are set larger and the crop marks and lens echo are left out. It is one `role="img"` with a description of the six steps; the caption says it is an illustration, not model output.
 - Every drawing is either decorative (`aria-hidden`, beside text that carries its meaning) or informative (`role="img"` with a concise accessible name). Illustrations are labelled once per area as illustrative or conceptual, never as model output.
 
 ## 7. Motion
@@ -149,7 +150,7 @@ Motion explains the instrument and then stops.
   - The brand mark's raised brow lifts into place once on load (the double take) and lifts 1px more on hover or focus.
 - **Disclosures (D56):** content opens with a 280ms clip and opacity reveal and 8px of movement; the chevron turns 180°. The trigger never moves and the page never scrolls.
 - **Display echo:** the outline echo behind the headline starts in register and slides to its offset once.
-- **Analyzing:** while a request is in flight, the five sample traces in the illustration split and rejoin and the brand mark's eyes glance aside and back. The step list draws in once and is then static. No step is marked as current, nothing moves along the list, and there is no percentage; the backend reports no progress.
+- **Analyzing:** while a request is in flight, the brand mark's eyes glance aside and back. The opening illustration rests as its finished diagram; it never loops (D58). The step list draws in once and is then static. No step is marked as current, nothing moves along the list, and there is no percentage; the backend reports no progress.
 - **Banned:** floating blobs, particles, pointer-following effects, constant pulsing, rotating decorations, scroll-jacking, parallax, bouncy springs on content, and any animation that delays access to content.
 - **Reduced motion:** every CSS animation and transition is removed globally, and Motion components render their final state. The resting state is always the final drawing, so nothing is hidden or missing without motion.
 

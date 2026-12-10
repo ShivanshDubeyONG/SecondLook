@@ -1,39 +1,64 @@
-/* The Results opening as an evidence poster: two tiles of different widths on a dark gutter. The
-   deployed AUROC is printed huge on a plate (opposite tone); the separation between the states is
-   drawn as observed-error bars on the neighbouring tile. Values only from results.gen.ts. */
-.hero {
+/* The Evidence opening (D58) as two editorial bands, not a card grid.
+   Highlights: one plate (cream on Night print, navy on Paper) with the AUROC printed at poster size
+   and two subordinate results beside it, divided by rules, 7/5 on wide screens.
+   Separation: observed-error bars per state on the page ground, blue for Consistent, neutral for
+   Uncertain, coral-orange for High risk only. Values only from results.gen.ts. */
+.highlights {
   display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-  gap: var(--tile-gap);
-  padding: var(--tile-gap);
-  background: var(--gutter-ink);
+  gap: var(--space-5);
+  padding: clamp(1.25rem, 0.6rem + 2.6vw, 3.25rem);
+}
+
+.bandTitle {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--size-label);
+  font-stretch: 100%;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+  text-transform: uppercase;
 }
 
 .kicker {
   color: var(--ink-2);
   font-family: var(--font-mono);
   font-size: var(--size-tag);
-  font-stretch: 100%;
   font-weight: 500;
   letter-spacing: 0.08em;
   line-height: 1.35;
   text-transform: uppercase;
 }
 
-.metric,
-.separation {
-  min-width: 0;
-  padding: clamp(1.25rem, 0.8rem + 2vw, 3rem);
+.metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-6) clamp(2rem, 4vw, 4.5rem);
+  align-items: start;
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--ink);
 }
 
-.metric {
+.lead,
+.support {
   display: grid;
   align-content: start;
   gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The lead result spans both rows; the two supporting results stack beside it. */
+.lead {
+  grid-row: span 2;
+}
+
+.support + .support {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule-strong);
 }
 
 .big {
-  margin-top: var(--space-3);
+  margin-top: var(--space-2);
   color: var(--ink);
   font-family: var(--font-display);
   font-size: clamp(5rem, 1.6rem + 11vw, 12.5rem);
@@ -43,37 +68,59 @@
   line-height: 0.8;
 }
 
+.mid {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 1.6rem + 4vw, 5.5rem);
+  font-stretch: var(--stretch-display);
+  font-weight: 780;
+  letter-spacing: -0.015em;
+  line-height: 0.85;
+}
+
 .interval {
   color: var(--ink);
   font-size: var(--size-small);
   font-weight: 600;
 }
 
-.explain {
-  max-width: 30rem;
-  margin-top: var(--space-4);
+.lead .explain {
+  max-width: 32rem;
+  margin-top: var(--space-3);
   padding-top: var(--space-3);
   border-top: 1px solid var(--rule-strong);
+  color: var(--ink);
   font-size: var(--size-reading);
   line-height: 1.4;
 }
 
+.explain {
+  max-width: 28rem;
+  color: var(--ink-2);
+  font-size: var(--size-small);
+  line-height: 1.45;
+}
+
 .scope {
-  max-width: 30rem;
+  max-width: 44rem;
   color: var(--ink-2);
   font-size: var(--size-label);
 }
 
 .separation {
   display: grid;
-  align-content: center;
   gap: var(--space-5);
-  background: var(--surface);
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--ink);
 }
 
 .bars {
   display: grid;
   gap: var(--space-6);
+  max-width: 64rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .row {
@@ -101,7 +148,7 @@
   align-items: center;
   gap: var(--space-2);
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
   font-stretch: var(--stretch-title);
   font-weight: 700;
 }
@@ -115,7 +162,7 @@
   grid-area: track;
   position: relative;
   display: block;
-  height: 18px;
+  height: 20px;
   border-bottom: 1px solid var(--ink-3);
 }
 
@@ -134,8 +181,9 @@
   justify-items: end;
 }
 
+/* The decision-relevant value of each row: the observed error, large. */
 .error {
-  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.375rem);
+  font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.75rem);
   font-weight: 500;
   letter-spacing: -0.04em;
   line-height: 1;
@@ -148,13 +196,23 @@
 }
 
 .note {
+  max-width: 48rem;
   color: var(--ink-3);
   font-size: var(--size-label);
 }
 
 @media (max-width: 60rem) {
-  .hero {
+  .metrics {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lead {
+    grid-row: auto;
+  }
+
+  .support {
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--rule-strong);
   }
 }
 
