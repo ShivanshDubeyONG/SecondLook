@@ -54,14 +54,14 @@ export const COPY = {
     toTechnical: "Go to technical details",
   },
 
+  /** Spoken only, through the readiness status region; nothing persistent is shown (D58). */
   readiness: {
-    label: "Models",
-    checking: "Checking…",
-    ready: "Ready",
-    loading: "Loading",
-    unavailable: "Unavailable",
-    unreachable: "Server not reachable",
-    busy: "Busy",
+    checking: "Checking the local models…",
+    ready: "Local models ready.",
+    loading: "Loading local models…",
+    busy: "Another analysis is running.",
+    /** Shown under a model-load failure: what the person can do about it. */
+    unavailableHint: "Analysis stays off until this is fixed. Check the local server log, then restart SecondLook with scripts\\start_secondlook.ps1.",
   },
 
   theme: { legend: "Theme", system: "System", light: "Light", dark: "Dark" },
@@ -110,7 +110,6 @@ export const COPY = {
     headline: "Ask the model.",
     headlineAccent: "See where it hesitates.",
     support: "A local model answers once. SecondLook measures token uncertainty and compares five fresh answers for agreement.",
-    models: (state: string) => `Models: ${state}`,
     label: "Question",
     /** A precise question with one stable, checkable answer: no opinion, no current events. */
     placeholder: "e.g. In which year did the Berlin Wall fall?",

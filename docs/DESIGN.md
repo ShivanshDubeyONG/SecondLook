@@ -105,7 +105,7 @@ The single editorial accent, lavender, is used only as a surface behind ink text
   - Strong rule (2px `--ink`) at the top of a section.
   - **Double rule** (2px + 1px, 3px apart) under the masthead, a printed-masthead echo of the double-vision motif.
 - **Colophon (D56):** the footer is a full-bleed printed block: navy with cream type on Paper, a separate deeper surface (`#060a11`) under a 3px ink rule on Night print. The wordmark and honesty line, the privacy line, and the authorship with the version in subordinate mono sit on a 6/3/3 grid; the six limitations open beneath as a two-column indexed note. It stacks at ≤60rem and ≤40rem, and is one column at 320px. No social or repository links.
-- **Corners:** sharp geometry. `--radius` 2px, `--radius-lg` 4px. Only short soft labels (readiness, history count, small chips) stay fully rounded.
+- **Corners:** sharp geometry. `--radius` 2px, `--radius-lg` 4px. Only short soft labels (the history count, small chips) stay fully rounded.
 - **Modular tiles:** used only where real values sit side by side (the three evidence tracks, the Results evidence poster). Tiles differ in size, sit on a dark gutter (`--gutter-ink`, 3px), and at most one tile per group takes the lavender surface.
 
 ## 6. Illustration language
@@ -162,6 +162,7 @@ Each result state has its own spatial composition inside one system. Text always
   - "Section" triggers carry a 2px ink top rule and a display label. "Inline" triggers are compact, with the chevron first.
   - Result sections (Token uncertainty, Five sampled answers, Technical details) keep their heading and summary on the row, with the action word and chevron at the right; the button's hit area is stretched over the whole row.
 - **Brand mark (D57, replaces the D56 woven strokes):** a face doing a double take: two filled eyes, a level brow over one and a raised brow over the other, and a short, level, slightly wry mouth. It is a person looking again, sceptical rather than certain, and keeps the double-vision idea in human form (two eyes, two unequal brows). The mouth is never a smile, so the mark never reads as reassurance beside a risk estimate. Round strokes, one colour (`currentColor`), no internal cuts, so it stays legible at 16, 24 and 32px without a separate small-size drawing. The SVG favicon repeats it in navy, or in cream under a dark colour scheme.
+- **Lockup (D58):** in the masthead the mark is 31px (28px on phones, 27px at 320px) with a 10px gap before a 1.75rem condensed wordmark; strokes are 2.5 units (mouth 2.3, eyes r 2.5). The masthead carries no readiness indicator.
 - **Analysis workspace:** the result's three readings use only the result's own values.
   - **Token profile:** one bar per token, its height the token's surprisal, on a fixed scale with a clip mark beyond it. Hovering, focusing or choosing a bar shows its exact values and its top recorded next-token alternatives. The bars are a single tab stop: arrow keys move between them, and Home and End jump to the ends.
   - **Five-sample constellation:** the five samples traced from the question node into their real meaning groups, with the sample text listed per group.

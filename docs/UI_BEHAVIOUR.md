@@ -105,12 +105,14 @@ Primary relationship wording:
 
 | Situation | Source | Text |
 |---|---|---|
-| Models loading | `/v1/ready` `status: loading` | "Models are loading. This can take a minute." |
-| Unavailable | `/v1/ready` `status: unavailable` | the served `message` |
+| Models loading | `/v1/ready` `status: loading` | "Models are loading. This can take a minute.", inline in the question form; Analyze is unavailable |
+| Unavailable | `/v1/ready` `status: unavailable` | the served `message` as an alert in the question form, followed by "Analysis stays off until this is fixed. Check the local server log, then restart SecondLook with scripts\start_secondlook.ps1." |
 | Busy | 409 `analyzer_busy`, or `/v1/ready` `busy: true` | "Another analysis is running. Try again when it finishes." |
 | Analyzing | request in flight | "Analyzing locally…" with the line "Generating an answer and checking its uncertainty.", the elapsed time and the static list of steps "Answer", "Token measurements", "Five samples", "Meaning groups", "Risk model", "State" with the note "Progress is not reported, so no step is marked as current."; no percentage and no active or completed stage (no progress is reported). Amended by D49; D46 had removed the stage line, and before D46 it read "Analyzing…" with "answer → five samples → compare meanings → group → score". |
 | History unavailable | 503 `history_unavailable` | "Local history is unavailable. You can still analyze without saving." |
 | Any other error | `error.message` | the served message |
+
+Readiness has no persistent visible indicator (D58): nothing is shown once the models are ready, and readiness never takes masthead space. A visually hidden polite status region announces "Loading local models…", "Local models ready." or "Another analysis is running."; failures are announced once, by their own alerts.
 
 ## 8. Prohibited
 
@@ -123,7 +125,7 @@ The frontend has four areas, reached by URL fragment (`#analyze`, `#evidence`, `
 | Area | Content and rules |
 |---|---|
 | Analyze | The analyzer of §2–§7 (D46). Opens idle; a result appears only after Analyze. Token uncertainty, Five sampled answers and Technical details are folded by default. |
-| Evidence | Opens with "System evidence" and "Not an analysis of your current question." (D56). Frozen aggregate final-test results only: population, deployed token-only metrics with intervals, the state table with exact counts and promise outcomes, the method comparison, why token-only was selected, the three tracked figures and their sources. States that the results are aggregate, say nothing certain about an individual answer, treat incorrect as the positive class and exclude ambiguous answers from binary metrics. |
+| Evidence | Opens with "System evidence" and "Not an analysis of your current question." (D56). Frozen aggregate final-test results only: population, deployed token-only metrics with intervals, the state table with exact counts and promise outcomes, the method comparison, why token-only was selected and the three tracked figures. The report paths and hashes the page is generated from are not listed on it; they stay in the generated results module and its checks and are cited in the README and docs (D58). States that the results are aggregate, say nothing certain about an individual answer, treat incorrect as the positive class and exclude ambiguous answers from binary metrics. |
 | How it works | Three readings (token confidence, repeated answers, calibrated risk), the pipeline as step names and three design choices; step descriptions, longer reasons and exact definitions behind closed disclosures. One section note says the diagrams are illustrative, not model output; each drawing carries its own accessible description. Its only numbers are the final-test observed error of each state, shown as percentages and read from the generated results module (D51, D52). |
 | Failure lab | Four case studies (consistent but wrong; correct but high risk; tokenization; questions with no single factual answer), each with its example behind a closed disclosure, and three further failure modes together behind one closed disclosure with their examples inline (D51, D52). One section note says the diagrams are conceptual. Each example is labelled "Illustrative example — not model output" or "Development smoke example — not part of the final-test measurement". Only aggregate final-test counts appear; no final-test record. |
 

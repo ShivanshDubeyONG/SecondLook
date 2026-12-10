@@ -22,7 +22,7 @@ import styles from "./App.module.css";
 import { AnalysisRibbon } from "./components/AnalysisRibbon.tsx";
 import { Analyzing } from "./components/Analyzing.tsx";
 import { Footer } from "./components/Footer.tsx";
-import { Header, readinessText, type Readiness } from "./components/Header.tsx";
+import { Header } from "./components/Header.tsx";
 import { Nav } from "./components/Nav.tsx";
 import { HistoryDrawer, type HistoryState } from "./components/HistoryDrawer.tsx";
 import { Help } from "./components/Help.tsx";
@@ -31,6 +31,7 @@ import { ReplayBanner } from "./components/ReplayBanner.tsx";
 import { ResultView } from "./components/ResultView.tsx";
 import { COPY } from "./copy.ts";
 import { UncertaintyLens } from "./graphics/UncertaintyLens.tsx";
+import { readinessAnnouncement, type Readiness } from "./lib/readiness.ts";
 import { applyTheme, readThemeSetting, writeThemeSetting, type ThemeSetting } from "./lib/theme.ts";
 import { useView, type View } from "./lib/views.ts";
 import { EvaluationResults } from "./views/EvaluationResults.tsx";
@@ -357,6 +358,7 @@ export function App({ dev }: { dev?: DevHooks }) {
       canAnalyze={canAnalyze}
       analyzing={live.kind === "analyzing"}
       blockedMessage={blocked}
+      blockedFailure={readiness.kind === "unavailable"}
       save={save}
       onSave={setSave}
       saveUnavailable={saveUnavailable}
@@ -380,7 +382,6 @@ export function App({ dev }: { dev?: DevHooks }) {
       <div className={styles.page}>
         <Header
           nav={<Nav view={view} onView={setView} />}
-          readiness={readiness}
           theme={theme}
           onTheme={(setting) => {
             writeThemeSetting(setting);
@@ -471,12 +472,6 @@ export function App({ dev }: { dev?: DevHooks }) {
                     {notice.text}
                   </p>
                 )}
-                {/* Phones only: the masthead hides its readiness there (Header.module.css), so this
-                    line carries it. Wider screens read readiness in the masthead alone (D52). */}
-                <p className={styles.phoneReadiness} data-readiness={readiness.kind}>
-                  <span className={styles.readyDot} aria-hidden="true" />
-                  {COPY.ask.models(readinessText(readiness))}
-                </p>
                 {live.kind !== "analyzing" && <Help about={about} />}
               </div>
               <figure className={styles.illustration}>
@@ -503,6 +498,11 @@ export function App({ dev }: { dev?: DevHooks }) {
       )}
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
+      </p>
+      {/* Readiness is spoken, not displayed (D58): loading, ready and busy are announced here;
+          failures have their own visible alerts. */}
+      <p className="sr-only" role="status" aria-live="polite" data-testid="readiness" data-readiness={readiness.kind}>
+        {readinessAnnouncement(readiness)}
       </p>
     </MotionConfig>
   );

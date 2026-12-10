@@ -17,6 +17,8 @@ export function QuestionForm(props: {
   canAnalyze: boolean;
   analyzing: boolean;
   blockedMessage: string | null;
+  /** The block is a model-load failure: shown as an alert with what to do about it (D58). */
+  blockedFailure?: boolean;
   save: boolean;
   onSave: (save: boolean) => void;
   /** Why saving is unavailable, or null when it is available. */
@@ -137,11 +139,17 @@ export function QuestionForm(props: {
           {COPY.ask.pasteNote}
         </p>
       )}
-      {props.blockedMessage && (
-        <p id={`${ids}-blocked`} className={styles.blocked}>
-          {props.blockedMessage}
-        </p>
-      )}
+      {props.blockedMessage &&
+        (props.blockedFailure ? (
+          <div id={`${ids}-blocked`} className={styles.blocked} data-failure="" role="alert">
+            <p className={styles.blockedText}>{props.blockedMessage}</p>
+            <p>{COPY.readiness.unavailableHint}</p>
+          </div>
+        ) : (
+          <p id={`${ids}-blocked`} className={styles.blocked}>
+            {props.blockedMessage}
+          </p>
+        ))}
       <p id={`${ids}-scope`} className={styles.scope}>
         {COPY.ask.scope}
       </p>

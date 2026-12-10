@@ -792,3 +792,14 @@ A stabilisation pass on D56 before committing. Frontend only, on the `frontend-v
   - **Motion:** the raised brow lifts into place once on load and 1px more on hover or focus; the eyes glance aside while an analysis runs. Reduced motion shows the final face.
   - **Favicon:** the SVG favicon matches it.
 - **Unchanged:** backend, API contract, served wording, models, prompts, generation, sampling, NLI, combiner, calibration, thresholds, states, fixtures and every reported number. Nothing was rerun, fitted or tuned.
+
+### D58 — Final polish: a quieter masthead, a role-based colour system, evidence first, a limitations dialog (2026-12-11)
+
+The final polish and delivery pass, frontend and documentation only, delivered as five commits on a local `final-polish` branch and fast-forwarded onto `main`.
+
+- **Readiness has no persistent indicator.** The masthead's "Models Ready" pill and the phone status line under the form are removed; readiness logic is unchanged.
+  - **Loading:** Analyze stays unavailable and the form shows the served "Models are loading. This can take a minute." inline.
+  - **Failure:** a model-load failure is a visible alert in the form: the served reason in full ink, then what to do ("Check the local server log, then restart SecondLook…"). An unreachable server keeps its page alert.
+  - **Ready:** nothing is shown. A polite status region (visually hidden) says "Loading local models…", "Local models ready." or "Another analysis is running."; failures are announced once, by their own alerts.
+- **Brand lockup:** the D57 face keeps its identity (two eyes, a level and a raised brow, a short level mouth, no smile). The header mark grows from 26 to 31px (28px on phones, 27px at 320px), the wordmark by about 8% (1.625 to 1.75rem), with a 10px gap. Strokes go from 2.2 to 2.5 units (mouth 2.3, eyes r 2.5) so the expression holds at 16px in both themes; the favicon matches. The masthead height is unchanged: the 44px brand target governs it.
+- **Sources is removed from the interface.** The Evidence page's "Sources" section (report paths and SHA-256 hashes) was a developer surface. The generated results module still records every source path and hash, `npm run results:check` and the unit tests still verify them, and the README and `docs/` cite the reports. Nothing tracked was deleted.

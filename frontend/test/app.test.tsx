@@ -48,7 +48,7 @@ describe("initial screen", () => {
     expect(screen.getByRole("link", { name: COPY.skipLink })).toHaveAttribute("href", "#main");
     expect(screen.getByRole("main")).toBeInTheDocument();
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.getAllByRole("status").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("heading", { level: 1, name: COPY.product })).toBeInTheDocument();
     expect(await screen.findByText(ABOUT.honesty.tagline)).toBeInTheDocument();
     expect(await screen.findByText(COPY.readiness.ready)).toBeInTheDocument();
@@ -86,6 +86,51 @@ describe("initial screen", () => {
     installFakeFetch("unavailable");
     render(<App />);
     expect(await screen.findByText(findScenario("unavailable")?.ready.message ?? "")).toBeInTheDocument();
+  });
+});
+
+describe("readiness without a persistent indicator (D58)", () => {
+  it("shows no readiness text once the models are ready, and says so to screen readers", async () => {
+    installFakeFetch("idle");
+    render(<App />);
+    const region = screen.getByTestId("readiness");
+    await waitFor(() => {
+      expect(region).toHaveAttribute("data-readiness", "ready");
+    });
+    expect(region).toHaveAttribute("role", "status");
+    expect(region).toHaveAttribute("aria-live", "polite");
+    expect(region).toHaveClass("sr-only");
+    expect(region).toHaveTextContent(COPY.readiness.ready);
+    // Nothing visible names readiness: no pill in the masthead, no line under the form.
+    const banner = screen.getByRole("banner");
+    expect(within(banner).queryByText(/ready|models/i)).toBeNull();
+    expect(screen.queryByText(/^Models:/)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps Analyze unavailable and explains it inline while models load", async () => {
+    installFakeFetch("loading");
+    render(<App />);
+    const served = findScenario("loading")?.ready.message ?? "";
+    expect(await screen.findByText(served)).toBeInTheDocument();
+    expect(screen.getByTestId("readiness")).toHaveTextContent(COPY.readiness.loading);
+    await userEvent.type(screen.getByRole("textbox", { name: COPY.ask.label }), "A question?");
+    expect(screen.getByRole("button", { name: COPY.ask.analyze })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: COPY.ask.label })).toHaveAccessibleDescription(new RegExp(served.slice(0, 20)));
+    expect(within(screen.getByRole("banner")).queryByText(/loading/i)).toBeNull();
+  });
+
+  it("shows a model-load failure as an alert with what to do", async () => {
+    installFakeFetch("unavailable");
+    render(<App />);
+    const served = findScenario("unavailable")?.ready.message ?? "";
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(served);
+    expect(alert).toHaveTextContent(COPY.readiness.unavailableHint);
+    // The failure is announced once, by the alert; the status region stays empty.
+    expect(screen.getByTestId("readiness")).toHaveTextContent("");
+    await userEvent.type(screen.getByRole("textbox", { name: COPY.ask.label }), "A question?");
+    expect(screen.getByRole("button", { name: COPY.ask.analyze })).toBeDisabled();
   });
 
   it("explains an unreachable server", async () => {
@@ -198,7 +243,8 @@ describe("result", () => {
     const risk = result.risk?.estimated_risk_of_incorrect_answer ?? Number.NaN;
     expect(screen.getByText(riskLine)).toHaveTextContent(formatRisk(risk));
     expect(screen.getByText(ABOUT.evaluation_context.states.consistent?.observation ?? "missing")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(COPY.result.announceDone(result.state.ui_label));
+    // The first status region carries announcements; the second, readiness (D58).
+    expect(screen.getAllByRole("status")[0]).toHaveTextContent(COPY.result.announceDone(result.state.ui_label));
   });
 
   it("opens the served risk help on request", async () => {

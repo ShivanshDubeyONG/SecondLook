@@ -1,6 +1,7 @@
-/* Masthead: the mark and a condensed wordmark, the area tabs beside it, instrument status and tools
-   at the right. It stays at the top while scrolling, on the page colour, closed by a printed double
-   rule (heavy over hairline): the masthead echo of the double-vision motif. */
+/* Masthead: the mark and a condensed wordmark, the area tabs beside it, History and the theme at
+   the right; no readiness indicator (D58). It stays at the top while scrolling, on the page
+   colour, closed by a printed double rule (heavy over hairline): the masthead echo of the
+   double-vision motif. */
 .header {
   position: sticky;
   top: 0;
@@ -33,7 +34,8 @@
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  /* The lockup (D58): a 31px mark, a 10px pause, then the wordmark. */
+  gap: 0.625rem;
   min-height: var(--target);
   color: var(--ink);
   text-decoration: none;
@@ -47,7 +49,7 @@
 .wordmark {
   white-space: nowrap;
   font-family: var(--font-display);
-  font-size: 1.625rem;
+  font-size: 1.75rem;
   font-stretch: var(--stretch-display);
   font-weight: 800;
   letter-spacing: -0.01em;
@@ -70,55 +72,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-}
-
-/* Readiness: a soft label in mono fine print. */
-.readiness {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 30px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--rule-strong);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: var(--size-tag);
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-
-.statusLabel {
-  color: var(--ink-3);
-}
-
-.readinessValue {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-/* Readiness marker: filled when ready, an outline otherwise; the text always says which. */
-.dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border: 1.5px solid var(--ink-3);
-  border-radius: 50%;
-}
-
-.readiness[data-readiness="ready"] .dot {
-  background: var(--measure);
-  border-color: var(--measure);
-}
-
-.readiness[data-busy] .dot,
-.readiness[data-readiness="loading"] .dot {
-  background: transparent;
-  border-color: var(--state-uncertain);
-}
-
-.readiness[data-readiness="unavailable"] .dot,
-.readiness[data-readiness="unreachable"] .dot,
-.readiness[data-readiness="schema"] .dot {
-  border-color: var(--state-high);
 }
 
 .historyButton {
@@ -165,12 +118,6 @@
   font-weight: 600;
 }
 
-@media (max-width: 72rem) {
-  .statusLabel {
-    display: none;
-  }
-}
-
 /* Below this the tabs take their own full-width row under brand and tools. */
 @media (max-width: 60rem) {
   .header {
@@ -189,15 +136,19 @@
   }
 }
 
-/* Phones: readiness moves to the Analyze area's status line; the masthead keeps brand,
-   History and theme on one row. */
+/* Phones: brand, History and theme on one row; the mark steps down to 28px. */
 @media (max-width: 34rem) {
   .tools {
     gap: 0;
   }
 
-  .readiness {
-    display: none;
+  .brand {
+    gap: var(--space-2);
+  }
+
+  .mark {
+    width: 28px;
+    height: 28px;
   }
 
   /* Phones: the History word is visually hidden, so the count becomes a badge on the list icon
@@ -232,19 +183,12 @@
   }
 
   .wordmark {
-    font-size: 1.5rem;
+    font-size: 1.625rem;
   }
 }
 
 @media (forced-colors: active) {
   .header::after {
-    background: CanvasText;
-  }
-  .dot {
-    forced-color-adjust: none;
-    border-color: CanvasText;
-  }
-  .readiness[data-readiness="ready"] .dot {
     background: CanvasText;
   }
 }
@@ -255,5 +199,19 @@
   .header {
     grid-template-columns: auto auto;
     justify-content: space-between;
+  }
+
+  /* At 320px the lockup gives back what the tools need: a 27px mark and the D57 wordmark size. */
+  .brand {
+    gap: 6px;
+  }
+
+  .mark {
+    width: 27px;
+    height: 27px;
+  }
+
+  .wordmark {
+    font-size: 1.5rem;
   }
 }

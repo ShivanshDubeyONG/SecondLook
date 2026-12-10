@@ -17,8 +17,8 @@ export const MARK_BROW_RAISED = "M14.4 6.4c1.7-1.4 3.9-1.6 5.6-.6";
 /** A short, slightly wry mouth: level, not smiling. */
 export const MARK_MOUTH = "M9.4 19.1c1.9.4 3.7.2 5.4-.8";
 export const MARK_EYES = [
-  { cx: 7, cy: 14, r: 2.3 },
-  { cx: 17.2, cy: 13.4, r: 2.3 },
+  { cx: 7, cy: 14, r: 2.5 },
+  { cx: 17.2, cy: 13.4, r: 2.5 },
 ] as const;
 
 export function BrandMark({ size = 24, live = false, className }: { size?: number; live?: boolean; className?: string }) {

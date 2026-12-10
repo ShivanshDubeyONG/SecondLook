@@ -351,22 +351,6 @@
   font-size: var(--size-small);
 }
 
-.sources {
-  display: grid;
-  gap: var(--space-1);
-  font-size: var(--size-label);
-}
-
-.sources code {
-  font-family: var(--font-mono);
-}
-
-.hash {
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  overflow-wrap: anywhere;
-}
-
 /* How it works: definitions in disclosures. */
 .terms {
   display: grid;

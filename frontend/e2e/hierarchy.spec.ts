@@ -284,7 +284,7 @@ test.describe("brand link", () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     // Same document: no reload happened.
     expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1);
-    await expect(page.getByText(/^(Models: )?Ready$/).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByTestId("readiness")).toHaveAttribute("data-readiness", "ready");
     await expect(page.locator("main [aria-expanded='true']")).toHaveCount(0);
   });
 });

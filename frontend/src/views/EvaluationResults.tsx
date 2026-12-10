@@ -1,6 +1,8 @@
 // The Results area: frozen aggregate final-test evidence, read from the generated module that
 // mirrors the tracked reports (scripts/sync-results.mjs). No number here is typed by hand, nothing
 // is recomputed beyond determinate = correct + incorrect, and no record-level data exists in the app.
+// The report paths and SHA-256 hashes stay in the generated module and its checks; they are cited
+// in the README and docs rather than listed on the page (D58).
 import type { Ref } from "react";
 import { METHOD_NAMES, METHOD_ROLES, RESULTS_COPY as C } from "../content.ts";
 import { RESULTS } from "../results/results.gen.ts";
@@ -296,24 +298,6 @@ export function EvaluationResults({ headingRef }: { headingRef?: Ref<HTMLHeading
         </ul>
       </section>
 
-      <section className={styles.block} aria-labelledby="sources-heading">
-        <h3 id="sources-heading" className={styles.subheading}>
-          {C.sources.heading}
-        </h3>
-        <p className={styles.note}>{C.sources.note}</p>
-        <ul className={styles.sources}>
-          {[sources.finalTest, sources.combinerSelection, sources.calibration].map((s) => (
-            <li key={s.path}>
-              <code>{s.path}</code> <span className={styles.hash}>SHA-256 {s.sha256}</span>
-            </li>
-          ))}
-          {sources.figures.map((f) => (
-            <li key={f.id}>
-              <code>{f.source}</code> <span className={styles.hash}>SHA-256 {f.sha256}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
     </article>
   );
 }

@@ -163,6 +163,18 @@
   border-inline-start: 3px solid var(--state-uncertain);
 }
 
+/* A model-load failure: the exceptional colour, and the served reason in full ink. */
+.blocked[data-failure] {
+  display: grid;
+  gap: var(--space-1);
+  border-inline-start-color: var(--state-high);
+}
+
+.blockedText {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .options {
   display: flex;
   flex-wrap: wrap;

@@ -304,6 +304,13 @@ describe("Results", () => {
     ]);
   });
 
+  it("has no Sources section; the figures keep their checked provenance in the generated module (D58)", () => {
+    render(<EvaluationResults />);
+    expect(screen.queryByRole("heading", { name: /^Sources$/ })).toBeNull();
+    expect(screen.queryByText(/SHA-256 [0-9a-f]{16}/)).toBeNull();
+    expect(document.body.textContent).not.toMatch(/docs\/FINAL_TEST_RESULTS\.md/);
+  });
+
   it("has one area heading and labelled sections, tables and scroll regions", () => {
     render(<EvaluationResults />);
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
@@ -658,7 +665,6 @@ describe("History control (D54)", () => {
   const renderHeader = (historyCount: number | null) =>
     render(
       <Header
-        readiness={{ kind: "checking" }}
         theme="dark"
         onTheme={() => undefined}
         historyCount={historyCount}

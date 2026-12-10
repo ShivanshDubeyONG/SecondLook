@@ -180,10 +180,6 @@ export const RESULTS_COPY = {
       "Group-level bounds say nothing certain about an individual answer.",
     ],
   },
-  sources: {
-    heading: "Sources",
-    note: "This page is generated from these tracked files; a check fails if any of them changes.",
-  },
 } as const;
 
 export const HOW_COPY = {

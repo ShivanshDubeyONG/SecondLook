@@ -20,8 +20,8 @@ export async function open(
     localStorage.setItem("secondlook.theme", value);
   }, theme);
   await page.goto(`/${hash}`);
-  // The masthead shows readiness on wide screens; phones show it in the Analyze status line only.
-  if (hash === "" || hash === "#analyze") await page.getByText(/^(Models: )?Ready$/).filter({ visible: true }).first().waitFor();
+  // Readiness is spoken, not displayed (D58): wait for the status region to report ready.
+  if (hash === "" || hash === "#analyze") await page.locator('[data-testid="readiness"][data-readiness="ready"]').waitFor({ state: "attached" });
   else await page.getByRole("heading", { level: 2 }).first().waitFor();
   await page.waitForFunction(() => document.fonts.status === "loaded");
 }

@@ -111,44 +111,6 @@
   font-size: var(--size-body);
 }
 
-/* Readiness under the form, on phones only: the masthead shows it everywhere else. */
-.phoneReadiness {
-  display: none;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: var(--size-tag);
-}
-
-@media (max-width: 34rem) {
-  .phoneReadiness {
-    display: inline-flex;
-  }
-}
-
-.readyDot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border: 1.5px solid var(--ink-3);
-  border-radius: 50%;
-}
-
-[data-readiness="ready"] > .readyDot {
-  background: var(--measure);
-  border-color: var(--measure);
-}
-
-[data-readiness="loading"] > .readyDot {
-  border-color: var(--state-uncertain);
-}
-
-[data-readiness="unavailable"] > .readyDot,
-[data-readiness="unreachable"] > .readyDot,
-[data-readiness="schema"] > .readyDot {
-  border-color: var(--state-high);
-}
-
 /* The illustration plate: a flat field in the opposite tone, cropped against the page edge on
    wide screens. */
 .illustration {

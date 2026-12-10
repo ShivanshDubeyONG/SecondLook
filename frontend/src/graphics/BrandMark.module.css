@@ -11,13 +11,14 @@
 .stroke {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.2;
+  /* Heavier than the D57 drawing (2.2) so the brows and mouth hold at 16px and on both themes. */
+  stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .mouth {
-  stroke-width: 2;
+  stroke-width: 2.3;
 }
 
 .eye {
