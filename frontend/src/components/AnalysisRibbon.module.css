@@ -1,0 +1,245 @@
+/* The current-analysis ribbon (D56): a framed strip at the top of a Learn page, carrying the double
+   vision of the system (a 2px ink frame and its offset hairline twin). One row on wide screens:
+   kicker, question and answer, state, and the way back; it stacks on phones. The state is in words
+   with its glyph; no colour carries meaning alone. */
+.ribbon {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  margin-right: 7px;
+  padding: var(--space-4) var(--space-5);
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.ribbon::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border: 1px solid var(--ink);
+  transform: translate(7px, 7px);
+  pointer-events: none;
+}
+
+.ribbon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--paper);
+}
+
+.main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+}
+
+.kicker {
+  color: var(--ink-3);
+  font-size: var(--size-tag);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.main > .kicker {
+  align-self: start;
+  writing-mode: horizontal-tb;
+  max-width: 7rem;
+  padding-top: 0.15rem;
+  color: var(--ink);
+}
+
+.what {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.question,
+.answer,
+.state {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.fieldLabel {
+  flex: none;
+  min-width: 5.5rem;
+  color: var(--ink-3);
+  font-size: var(--size-tag);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.clamp {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.question {
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+.answer {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-stretch: var(--stretch-title);
+  font-weight: 760;
+  line-height: 1.15;
+}
+
+.answer .fieldLabel {
+  font-family: var(--font-mono);
+  font-stretch: normal;
+  font-weight: 400;
+}
+
+.state {
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.stateValue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--size-small);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.back svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: square;
+  transition: transform var(--quick) var(--ease);
+}
+
+.back:hover svg,
+.back:focus-visible svg {
+  transform: translateX(-3px);
+}
+
+.back:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.note {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule-strong);
+  color: var(--ink);
+  font-size: var(--size-small);
+  font-weight: 600;
+}
+
+.applied {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2) var(--space-6);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule-strong);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+
+.facts div {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.facts dt {
+  color: var(--ink-3);
+  font-size: var(--size-tag);
+}
+
+.facts dd {
+  color: var(--ink);
+  font-size: var(--size-small);
+  font-weight: 600;
+}
+
+@media (max-width: 60rem) {
+  .main {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .main > .kicker {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+
+  .back {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .applied {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .ribbon {
+    padding: var(--space-4);
+  }
+
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .question,
+  .answer {
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .clamp {
+    -webkit-line-clamp: 2;
+  }
+
+  .state {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .back {
+    justify-self: stretch;
+    justify-content: center;
+  }
+}

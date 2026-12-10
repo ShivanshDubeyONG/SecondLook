@@ -1,117 +1,140 @@
+/* The Uncertainty Lens, drawn on a plate: every colour comes from the plate's remapped tokens
+   (global .plate), so the same drawing prints navy-on-cream at night and cream-on-navy on paper. */
 .lens {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
-  touch-action: pan-y;
 }
 
 .label {
-  fill: var(--ink-3);
+  fill: var(--ink-2);
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  letter-spacing: 0.01em;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.crop {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.25;
 }
 
 .guide {
   fill: none;
-  stroke: var(--rule-strong);
-  stroke-width: 1.25;
-  stroke-dasharray: 2 5;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: square;
+}
+
+.repeat {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
   stroke-linecap: round;
 }
 
-.origin {
+.node {
   fill: var(--paper);
   stroke: var(--ink);
-  stroke-width: 2;
+  stroke-width: 2.25;
 }
 
 .word {
-  fill: var(--ink-3);
-  opacity: 0.32;
+  fill: var(--ink);
+  opacity: 0.22;
 }
 
 .baseline {
-  stroke: var(--rule-strong);
-  stroke-width: 1;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.25;
 }
 
 .token {
-  stroke: var(--measure-dim);
-  stroke-linecap: round;
+  fill: var(--measure-dim);
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: grow 520ms var(--ease-out) both;
 }
 
 .token[data-hot] {
-  stroke: var(--measure);
+  fill: var(--measure);
 }
 
-.head {
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.lensFill {
+  fill: var(--measure);
+  opacity: 0.07;
+}
+
+.lensRing {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+/* The second reading: a thinner blue contour out of register with the first. */
+.lensEcho {
+  fill: none;
   stroke: var(--measure);
-  stroke-width: 1.25;
-  opacity: 0.55;
+  stroke-width: 1.5;
+}
+
+.tick {
+  stroke: var(--ink);
+  stroke-width: 2;
 }
 
 .branch {
   fill: none;
   stroke: var(--measure);
   stroke-linecap: round;
-  opacity: 0.85;
 }
 
 .branchEnd {
   fill: var(--measure);
 }
 
-.lensFill {
-  fill: var(--measure-faint);
-}
-
-.lensRing {
+.sample {
   fill: none;
   stroke: var(--ink);
   stroke-width: 1.75;
-}
-
-.lensTrack {
-  fill: none;
-  stroke: var(--ink-3);
-  stroke-width: 1;
-  stroke-dasharray: 1 7;
-  stroke-linecap: round;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.tick {
-  stroke: var(--ink-2);
-  stroke-width: 1.5;
   stroke-linecap: round;
 }
 
-.sample {
-  fill: none;
-  stroke: var(--ink-2);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  opacity: 0.8;
-}
-
+/* The unresolved trace: the one sample that does not join the main group. */
 .sample[data-minority] {
   stroke: var(--state-uncertain);
-  opacity: 1;
+  stroke-width: 2.25;
 }
 
 .group {
-  fill: var(--paper);
+  fill: var(--ink);
   stroke: var(--ink);
   stroke-width: 2;
 }
 
 .group[data-minority] {
+  fill: var(--paper);
   stroke: var(--state-uncertain);
+  stroke-width: 2.5;
 }
 
-.lens[data-mode="analyzing"] .lensRing {
-  stroke: var(--measure);
+@media (forced-colors: active) {
+  .lens * {
+    stroke: CanvasText;
+  }
+  .label,
+  .group,
+  .branchEnd,
+  .token {
+    fill: CanvasText;
+  }
 }

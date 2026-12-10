@@ -6,6 +6,7 @@
 import type { CSSProperties } from "react";
 import { RESULTS_COPY } from "../content.ts";
 import { RESULTS } from "../results/results.gen.ts";
+import { Disclosure } from "../components/Disclosure.tsx";
 import styles from "./Editorial.module.css";
 
 const C = RESULTS_COPY.selection;
@@ -96,8 +97,7 @@ export function SelectionDecision() {
         <span className={styles.verdictWhy}>{C.decisionWhy(gap.deltaAuroc, required)}</span>
       </p>
 
-      <details className={styles.more}>
-        <summary className={styles.moreSummary}>{C.protocol}</summary>
+      <Disclosure label={C.protocol} variant="inline" className={styles.more}>
         <ul className={styles.protocol}>
           <li>{C.axisNote}</li>
           <li>{C.selectedOnTraining(selection.rule, required)}</li>
@@ -106,7 +106,7 @@ export function SelectionDecision() {
           {test?.low != null && test.high != null && <li>{C.testGap(test.value, test.low, test.high)}</li>}
           <li>{C.semantic}</li>
         </ul>
-      </details>
+      </Disclosure>
     </section>
   );
 }

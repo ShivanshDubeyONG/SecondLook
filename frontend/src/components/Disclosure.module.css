@@ -1,0 +1,189 @@
+/* The one disclosure language (D56). A trigger is a whole row, at least 44px tall: a mono action
+   word, the label in display type, an optional count and a framed chevron at the row's end. Closed:
+   the frame is an outline and the chevron points down. Open: the frame is filled ink and the chevron
+   has turned. Hover fills the row faintly and inverts the frame; focus draws the violet ring around
+   the whole row. The body opens beneath the trigger with a short clip reveal (8px, 280ms), shown at
+   once under reduced motion. */
+.disclosure {
+  min-width: 0;
+}
+
+.trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--quick) var(--ease);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.text {
+  min-width: 0;
+}
+
+.verb {
+  display: inline-block;
+  min-width: 3.25em;
+  margin-inline-end: var(--space-2);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: 0.15em;
+  transition: color var(--quick) var(--ease);
+}
+
+.label {
+  font-weight: 700;
+}
+
+.count {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  font-weight: 600;
+  vertical-align: 0.15em;
+}
+
+.chevronFrame {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  color: var(--ink);
+  transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease);
+}
+
+.chevron {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+  transition: transform 240ms var(--ease);
+}
+
+.trigger:hover .verb,
+.trigger[aria-expanded="true"] .verb {
+  color: var(--ink);
+}
+
+.trigger:hover .chevronFrame,
+.trigger[aria-expanded="true"] .chevronFrame {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.trigger:active .chevronFrame {
+  transform: translateY(1px);
+}
+
+.trigger[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+
+/* Section rows: a 2px ink rule over a full-width row, display-type label. */
+.trigger[data-variant="section"] {
+  padding-block: var(--space-3);
+  border-top: 2px solid var(--ink);
+}
+
+.trigger[data-variant="section"] .label {
+  font-family: var(--font-display);
+  font-size: var(--size-section);
+  font-stretch: var(--stretch-title);
+  font-weight: 760;
+  line-height: 1.1;
+}
+
+.trigger[data-variant="section"]:hover {
+  background: var(--hover);
+}
+
+/* Inline rows: inside a text column; no rule, compact frame, the label underlined on hover. */
+.trigger[data-variant="inline"] {
+  justify-content: flex-start;
+  width: auto;
+  max-width: 100%;
+  gap: var(--space-3);
+}
+
+.trigger[data-variant="inline"] .label {
+  font-size: var(--size-small);
+  font-weight: 650;
+}
+
+.trigger[data-variant="inline"] .chevronFrame {
+  order: -1;
+  width: 1.625rem;
+  height: 1.625rem;
+}
+
+.trigger[data-variant="inline"] .chevron {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.trigger[data-variant="inline"]:hover .label {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+/* The body opens beneath its trigger. backwards fill: after the reveal the clip is gone, so focus
+   rings inside are never cut. */
+.body:not([hidden]) {
+  animation: reveal 280ms var(--ease) backwards;
+}
+
+.disclosure[data-variant="section"] > .body {
+  padding-block: var(--space-3) var(--space-5);
+}
+
+.disclosure[data-variant="inline"] > .body {
+  padding-block: var(--space-2) var(--space-3);
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (forced-colors: active) {
+  .chevronFrame {
+    border-color: ButtonText;
+  }
+  .trigger[aria-expanded="true"] .chevronFrame {
+    forced-color-adjust: none;
+    background: ButtonText;
+    color: ButtonFace;
+  }
+}

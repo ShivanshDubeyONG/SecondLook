@@ -29,7 +29,7 @@ async function showResult(id: string) {
 
 /** Open a folded evidence section under the summary. */
 async function openFold(heading: string) {
-  await userEvent.click(screen.getByRole("button", { name: `${COPY.result.details.show} ${heading.toLowerCase()}` }));
+  await userEvent.click(screen.getByRole("button", { name: `${COPY.disclosure.view} ${heading.toLowerCase()}` }));
 }
 const openTokens = () => openFold(COPY.result.details.tokens);
 const openSamples = () => openFold(COPY.result.details.samples);
@@ -161,9 +161,8 @@ describe("initial screen", () => {
     expect(fields).toHaveLength(1);
     expect(fields[0]).toHaveAttribute("placeholder", COPY.ask.placeholder);
     expect(screen.getByRole("button", { name: COPY.ask.analyze })).toBeInTheDocument();
-    const help = screen.getByText(COPY.how.toggle).closest("details");
-    expect(help).not.toBeNull();
-    expect(help).not.toHaveAttribute("open");
+    const help = screen.getByRole("button", { name: `${COPY.disclosure.view} ${COPY.how.toggle}` });
+    expect(help).toHaveAttribute("aria-expanded", "false");
   });
 
   it("announces a busy server once with the served message", async () => {
@@ -197,15 +196,14 @@ describe("result", () => {
     expect(result.state.ui_label).toBe(served.ui_label);
     expect(screen.getByText(served.description)).toBeInTheDocument();
     const risk = result.risk?.estimated_risk_of_incorrect_answer ?? Number.NaN;
-    expect(screen.getByText(formatRisk(risk))).toBeInTheDocument();
-    expect(screen.getByText(riskLine)).toBeInTheDocument();
+    expect(screen.getByText(riskLine)).toHaveTextContent(formatRisk(risk));
     expect(screen.getByText(ABOUT.evaluation_context.states.consistent?.observation ?? "missing")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(COPY.result.announceDone(result.state.ui_label));
   });
 
   it("opens the served risk help on request", async () => {
     await showResult("high-risk");
-    const toggle = screen.getByRole("button", { name: COPY.result.riskHelpToggle });
+    const toggle = screen.getByRole("button", { name: `${COPY.disclosure.view} ${COPY.result.riskHelpToggle}` });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -222,9 +220,9 @@ describe("result", () => {
     expect(result.state.risk_state).toBe("not_assessed");
     expect(screen.getByRole("heading", { level: 3, name: servedState("not_assessed").ui_label })).toBeInTheDocument();
     expect(screen.queryByText(riskLine)).toBeNull();
-    expect(screen.queryByRole("button", { name: COPY.result.riskHelpToggle })).toBeNull();
+    expect(screen.queryByRole("button", { name: new RegExp(COPY.result.riskHelpToggle) })).toBeNull();
     expect(screen.getByText(COPY.cantTell.riskFailure)).toBeInTheDocument();
-    expect(screen.getByText(result.answer?.text ?? "missing")).toBeInTheDocument();
+    expect(screen.getByText(result.answer?.text ?? "missing", { selector: "p" })).toBeInTheDocument();
   });
 
   it("shows the served failure message and partial outputs for a pipeline failure", async () => {
@@ -267,8 +265,8 @@ describe("question scope and limitations (D51)", () => {
       await showResult(id);
       expect(within(screen.getByRole("article")).getByText(ABOUT.honesty.tagline)).toBeVisible();
       const footer = screen.getByRole("contentinfo");
-      const details = within(footer).getByText(COPY.footer.limitations).closest("details");
-      expect(details).not.toHaveAttribute("open");
+      const toggle = within(footer).getByRole("button", { name: new RegExp(`^${COPY.disclosure.view} ${COPY.footer.limitations}`) });
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
       // All six remain one click away.
       for (const item of ABOUT.honesty.limitations) expect(within(footer).getByText(item)).toBeInTheDocument();
     },
@@ -330,7 +328,7 @@ describe("model-answer safety wording (D50)", () => {
     expect(screen.getByRole("article", { name: "Unverified model answer" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 2, name: "Model answer" })).toBeNull();
     // The generated text is shown exactly as produced.
-    expect(screen.getByText(result.answer?.text ?? "missing")).toBeInTheDocument();
+    expect(screen.getByText(result.answer?.text ?? "missing", { selector: "p" })).toBeInTheDocument();
   });
 
   it("puts the high-risk instruction beside the state and keeps the not-proof-of-wrong nuance", async () => {
@@ -376,12 +374,12 @@ describe("result layout", () => {
     expect(s).toBeGreaterThan(a);
     expect(screen.queryByRole("textbox")).toBeNull();
     for (const heading of [COPY.result.details.tokens, COPY.result.details.samples]) {
-      expect(screen.getByRole("button", { name: `${COPY.result.details.show} ${heading.toLowerCase()}` })).toHaveAttribute(
+      expect(screen.getByRole("button", { name: `${COPY.disclosure.view} ${heading.toLowerCase()}` })).toHaveAttribute(
         "aria-expanded",
         "false",
       );
     }
-    expect(screen.getByRole("button", { name: COPY.technical.show })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: `${COPY.disclosure.view} ${COPY.technical.heading.toLowerCase()}` })).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("listbox")).toBeNull();
     expect(screen.queryByRole("region", { name: COPY.collation.heading })).toBeNull();
   });
@@ -468,7 +466,7 @@ describe("token marks and reader", () => {
     const special = screen.getByRole("option", { name: /^End of answer \(special token/ });
     await userEvent.click(special);
     expect(screen.getByText(COPY.reader.special)).toBeInTheDocument();
-    expect(screen.getByText(ABOUT.honesty.token_caption)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: COPY.result.details.tokens })).getByText(ABOUT.honesty.token_caption)).toBeInTheDocument();
   });
 
   it("merges a byte-split character and lists its fragments", async () => {

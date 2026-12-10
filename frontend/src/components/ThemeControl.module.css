@@ -1,10 +1,10 @@
 .control {
   display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--sunk);
+  gap: 0;
+  padding: 2px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: transparent;
 }
 
 .option {
@@ -26,7 +26,7 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: 1px;
   color: var(--ink-3);
   transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
@@ -36,9 +36,8 @@
 }
 
 .input:checked + .face {
-  background: var(--surface-3);
-  color: var(--ink);
-  box-shadow: 0 0 0 1px var(--rule-strong);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .input:focus-visible + .face {

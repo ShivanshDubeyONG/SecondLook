@@ -7,6 +7,7 @@ import type { Ref } from "react";
 import { HOW_COPY as C } from "../content.ts";
 import { SamplesSketch, TokenSketch } from "../graphics/Sketches.tsx";
 import { StageIcon } from "../graphics/StageIcon.tsx";
+import { Disclosure } from "../components/Disclosure.tsx";
 import styles from "./Editorial.module.css";
 import { RiskStrip } from "./RiskStrip.tsx";
 import sections from "./Sections.module.css";
@@ -24,16 +25,22 @@ function Terms({ items }: { items: readonly { term: string; text: string }[] }) 
   );
 }
 
+// Each reading's drawing is printed on its own plate; the repeated-answers plate takes the one
+// editorial (lavender) surface of the page.
 function ConceptArt({ id, label }: { id: string; label?: string }) {
-  if (id === "risk") return <RiskStrip />;
-  return <div className={styles.art}>{id === "tokens" ? <TokenSketch label={label} /> : <SamplesSketch label={label} />}</div>;
+  const tone = id === "samples" ? "tone-accent" : "plate";
+  return (
+    <div className={`${tone} ${styles.art ?? ""}`} data-art={id}>
+      {id === "risk" ? <RiskStrip /> : id === "tokens" ? <TokenSketch label={label} /> : <SamplesSketch label={label} />}
+    </div>
+  );
 }
 
 export function HowItWorks({ headingRef }: { headingRef?: Ref<HTMLHeadingElement> }) {
   return (
     <article className={sections.section} aria-labelledby="how-heading">
       <header className={sections.intro}>
-        <h2 id="how-heading" ref={headingRef} tabIndex={-1} className={sections.title}>
+        <h2 id="how-heading" data-echo={C.heading} ref={headingRef} tabIndex={-1} className={sections.title}>
           {C.heading}
         </h2>
         <p className={sections.lead}>{C.lead}</p>
@@ -78,10 +85,9 @@ export function HowItWorks({ headingRef }: { headingRef?: Ref<HTMLHeadingElement
             </li>
           ))}
         </ol>
-        <details className={styles.more}>
-          <summary className={styles.moreSummary}>{C.pipeline.detail}</summary>
+        <Disclosure label={C.pipeline.detail} variant="inline" className={styles.more}>
           <Terms items={C.pipeline.steps.map((s) => ({ term: s.name, text: s.text }))} />
-        </details>
+        </Disclosure>
       </section>
 
       <section className={styles.choices} aria-labelledby="choices-heading">
@@ -98,10 +104,9 @@ export function HowItWorks({ headingRef }: { headingRef?: Ref<HTMLHeadingElement
               <div className={styles.choiceBody}>
                 <p>{item.text}</p>
                 {"more" in item && (
-                  <details className={styles.inlineMore}>
-                    <summary className={styles.moreSummary}>{item.moreLabel}</summary>
+                  <Disclosure label={item.moreLabel} variant="inline" className={styles.inlineMore}>
                     <p>{item.more}</p>
-                  </details>
+                  </Disclosure>
                 )}
               </div>
             </li>
@@ -109,10 +114,9 @@ export function HowItWorks({ headingRef }: { headingRef?: Ref<HTMLHeadingElement
         </ol>
       </section>
 
-      <details className={sections.disclosure}>
-        <summary className={sections.disclosureSummary}>{C.technical.heading}</summary>
+      <Disclosure label={C.technical.heading} className={sections.disclosure}>
         <Terms items={C.technical.items} />
-      </details>
+      </Disclosure>
     </article>
   );
 }

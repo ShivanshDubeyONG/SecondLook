@@ -5,6 +5,7 @@
 import { useState, type ReactNode } from "react";
 import type { About, AppResult } from "../api/types.ts";
 import { COPY, answerHeadingFor } from "../copy.ts";
+import { DisclosureButton } from "./Disclosure.tsx";
 import { StateMarker } from "../graphics/StateMarker.tsx";
 import { TokenField } from "../graphics/TokenField.tsx";
 import { formatRisk } from "../lib/format.ts";
@@ -69,35 +70,38 @@ export function Summary(props: {
       </div>
 
       <div className={styles.verdict}>
-        <div className={styles.state}>
-          <StateMarker state={state} risk={riskValue} />
-          <div className={styles.stateText}>
-            <h3 id="state-heading" className={styles.stateLabel}>
-              <span>{result.state.ui_label}</span>
-            </h3>
-            {state === "high_risk" && <p className={styles.instruction}>{COPY.result.highRiskInstruction}</p>}
-            {risk && (
-              <p className={styles.risk}>
-                {about.honesty.risk_label}: <strong className="mono">{formatRisk(risk.estimated_risk_of_incorrect_answer)}</strong>{" "}
-                <button
-                  type="button"
-                  className="link-button"
-                  aria-expanded={helpOpen}
-                  aria-controls="risk-help"
-                  onClick={() => {
+        {/* The help note opens under the whole state row, outside its vertical centring, so opening
+            it never moves the row or its trigger (D56). */}
+        <div className={styles.stateColumn}>
+          <div className={styles.state}>
+            <StateMarker state={state} risk={riskValue} />
+            <div className={styles.stateText}>
+              <h3 id="state-heading" className={styles.stateLabel}>
+                <span>{result.state.ui_label}</span>
+              </h3>
+              {state === "high_risk" && <p className={styles.instruction}>{COPY.result.highRiskInstruction}</p>}
+              {risk && (
+                <p className={styles.risk}>
+                  {about.honesty.risk_label}: <strong className="mono">{formatRisk(risk.estimated_risk_of_incorrect_answer)}</strong>
+                </p>
+              )}
+              {risk && (
+                <DisclosureButton
+                  label={COPY.result.riskHelpToggle}
+                  open={helpOpen}
+                  controls="risk-help"
+                  onToggle={() => {
                     setHelpOpen((open) => !open);
                   }}
-                >
-                  {COPY.result.riskHelpToggle}
-                </button>
-              </p>
-            )}
-            {risk && (
-              <p id="risk-help" className={styles.note} hidden={!helpOpen}>
-                {about.honesty.risk_help}
-              </p>
-            )}
+                />
+              )}
+            </div>
           </div>
+          {risk && (
+            <p id="risk-help" className={`${styles.note ?? ""} ${styles.riskHelp ?? ""}`} hidden={!helpOpen}>
+              {about.honesty.risk_help}
+            </p>
+          )}
         </div>
 
         <div className={styles.explain}>

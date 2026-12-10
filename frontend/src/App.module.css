@@ -14,69 +14,99 @@
   outline: none;
 }
 
-/* Analyze, idle and analyzing: a split screen. The left column carries the headline, the question
-   field and the local status; the right column is the Uncertainty Lens illustration. */
+/* Analyze, idle and analyzing: the poster. A monumental condensed headline and the instrument's
+   input on the left (7 of 12 columns); a tall illustration plate on the right, printed in the
+   opposite tone. While analyzing, the headline gives way to the analyzing panel. */
 .ask {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-6) clamp(2rem, 5vw, 6rem);
-  min-height: calc(100svh - 9rem);
-  padding-block: var(--space-7) var(--space-8);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-areas:
+    "head art"
+    "main art";
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: var(--space-6) clamp(2rem, 4.5vw, 5rem);
+  padding-block: clamp(1.75rem, 1rem + 2.4vw, 3.25rem) var(--space-8);
   overflow-anchor: none;
 }
 
+.ask[data-live="analyzing"] {
+  grid-template-areas: "main art";
+  grid-template-rows: auto;
+}
+
 .askMain {
+  grid-area: main;
   display: grid;
   gap: var(--space-5);
   min-width: 0;
-  max-width: 40rem;
+  max-width: 44rem;
 }
 
 .intro {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--ink);
 }
 
+/* Poster type: 75% width, heaviest weight, leading tighter than the cap height allows for body. */
 .headline {
+  grid-area: head;
   display: grid;
-  font-size: clamp(2.6rem, 1.4rem + 3.8vw, 4.75rem);
-  font-weight: 720;
-  letter-spacing: -0.045em;
-  line-height: 0.98;
-  text-wrap: balance;
+  font-size: clamp(3.1rem, 0.6rem + 8.4vw, 8.5rem);
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.012em;
+  line-height: 0.86;
+  text-wrap: pretty;
 }
 
-.accent {
-  color: var(--ink-3);
-  font-weight: 560;
-}
-
-/* The colour key of the product under the headline: measurement, uncertainty, high risk. */
-.accent::after {
-  content: "";
+.first {
   display: block;
-  width: 2.6em;
-  height: 0.07em;
-  margin-top: 0.24em;
-  background: linear-gradient(
-    90deg,
-    var(--measure) 0 46%,
-    transparent 46% 50%,
-    var(--state-uncertain) 50% 73%,
-    transparent 73% 77%,
-    var(--state-high) 77%
-  );
+}
+
+/* "See where it hesitates": the second contour. A blue outline of the same words sits behind the
+   ink, offset down and right, because hesitation is what the blue token signal measures. It starts
+   in register and slides apart once; under reduced motion it simply rests offset. */
+.accent {
+  position: relative;
+  display: block;
+  isolation: isolate;
+  padding-bottom: 0.06em;
+}
+
+.accent::before {
+  content: attr(data-echo) / "";
+  position: absolute;
+  inset: 0 0 0.06em;
+  z-index: -1;
+  color: var(--paper);
+  -webkit-text-stroke: max(2px, 0.028em) var(--measure);
+  paint-order: stroke fill;
+  transform: translate(0.045em, 0.05em);
+  animation: echo 1.1s var(--ease-out) 0.35s both;
+  pointer-events: none;
+}
+
+@keyframes echo {
+  from {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
 }
 
 .tagline {
-  font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.625rem);
+  font-stretch: var(--stretch-title);
+  font-weight: 720;
   letter-spacing: -0.01em;
+  line-height: 1.15;
 }
 
 .support {
-  max-width: 34rem;
+  max-width: 36rem;
   color: var(--ink-2);
   font-size: var(--size-body);
 }
@@ -87,7 +117,8 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--ink-3);
-  font-size: var(--size-label);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
 }
 
 @media (max-width: 34rem) {
@@ -118,32 +149,63 @@
   border-color: var(--state-high);
 }
 
+/* The illustration plate: a flat field in the opposite tone, cropped against the page edge on
+   wide screens. */
 .illustration {
+  grid-area: art;
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
   margin: 0;
 }
 
+.plate {
+  position: relative;
+  padding: clamp(0.75rem, 0.4rem + 1.2vw, 1.5rem);
+}
+
+/* Wide screens: the plate runs off the right edge of the page, like a cropped poster field. */
+@media (min-width: 64.01rem) {
+  .illustration {
+    margin-inline-end: calc(var(--gutter) * -1);
+  }
+
+  .caption {
+    padding-inline-end: var(--gutter);
+  }
+}
+
 .caption {
-  justify-self: end;
   color: var(--ink-3);
-  font-size: var(--size-label);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  letter-spacing: 0.01em;
 }
 
 .problem {
   padding: var(--space-3) var(--space-4);
-  border-inline-start: 3px solid var(--state-high);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border-inline-start: 4px solid var(--state-high);
   background: var(--state-high-wash);
   font-weight: 600;
 }
 
-@media (max-width: 60rem) {
-  .ask {
+/* Stacked: headline, the instrument, then the plate full-bleed. */
+@media (max-width: 64rem) {
+  .ask,
+  .ask[data-live="analyzing"] {
     grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
-    padding-block: var(--space-6) var(--space-7);
+    grid-template-areas:
+      "head"
+      "main"
+      "art";
+    grid-template-rows: auto;
+    padding-block: var(--space-5) var(--space-7);
+  }
+
+  .ask[data-live="analyzing"] {
+    grid-template-areas:
+      "main"
+      "art";
   }
 
   .askMain {
@@ -151,19 +213,21 @@
   }
 
   .illustration {
-    max-width: 34rem;
-    justify-self: center;
-    width: 100%;
+    margin-inline: calc(var(--gutter) * -1);
+  }
+
+  .caption {
+    padding-inline: var(--gutter);
   }
 }
 
 @media (max-width: 34rem) {
   .ask {
-    padding-top: var(--space-5);
     gap: var(--space-5);
   }
 
   .headline {
-    font-size: clamp(2.25rem, 1.2rem + 6vw, 2.9rem);
+    font-size: clamp(2.75rem, 0.3rem + 16.6vw, 4.5rem);
+    line-height: 0.88;
   }
 }

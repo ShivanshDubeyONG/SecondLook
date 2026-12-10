@@ -27,17 +27,74 @@ afterEach(() => {
 
 const nav = () => screen.getByRole("navigation", { name: NAV.label });
 const navLink = (name: string) => within(nav()).getByRole("link", { name });
+const learnButton = () => within(nav()).getByRole("button", { name: new RegExp(`^${NAV.learn}`) });
+/** Open Learn and follow one of its links. */
+async function learnTo(name: string) {
+  await userEvent.click(learnButton());
+  await userEvent.click(within(nav()).getByRole("link", { name }));
+}
 
 describe("section navigation", () => {
-  it("offers the four areas, with Analyze current on first load", async () => {
+  // D56: two levels. The product (Analyze, Evidence) as links; the reference pages behind Learn.
+  it("offers Analyze and Evidence as the product, and How it works and the Failure lab under Learn", async () => {
     installFakeFetch("idle");
     render(<App />);
     const links = within(nav()).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Analyze", "Results", "How it works", "Failure lab"]);
-    expect(links.map((l) => l.getAttribute("href"))).toEqual(["#analyze", "#results", "#how-it-works", "#failure-lab"]);
+    expect(links.map((l) => l.textContent)).toEqual(["Analyze", "Evidence"]);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["#analyze", "#evidence"]);
     expect(navLink("Analyze")).toHaveAttribute("aria-current", "page");
-    expect(navLink("Results")).not.toHaveAttribute("aria-current");
+    expect(navLink("Evidence")).not.toHaveAttribute("aria-current");
+    const learn = learnButton();
+    expect(learn).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(learn);
+    expect(learn).toHaveAttribute("aria-expanded", "true");
+    const list = within(nav()).getByRole("list", { name: NAV.learnListLabel });
+    const learnLinks = within(list).getAllByRole("link");
+    expect(learnLinks.map((l) => l.textContent)).toEqual(["01How it works", "02Failure lab"]);
+    expect(learnLinks.map((l) => l.getAttribute("href"))).toEqual(["#how-it-works", "#failure-lab"]);
     expect(await screen.findByRole("textbox", { name: COPY.ask.label })).toBeInTheDocument();
+  });
+
+  it("closes Learn with Escape (focus back on Learn), an outside click, or leaving it", async () => {
+    installFakeFetch("idle");
+    render(<App />);
+    await screen.findByText(COPY.readiness.ready);
+    await userEvent.click(learnButton());
+    expect(learnButton()).toHaveAttribute("aria-expanded", "true");
+    await userEvent.keyboard("{Escape}");
+    expect(learnButton()).toHaveAttribute("aria-expanded", "false");
+    expect(learnButton()).toHaveFocus();
+    await userEvent.click(learnButton());
+    await userEvent.click(screen.getByRole("main"));
+    expect(learnButton()).toHaveAttribute("aria-expanded", "false");
+    // ArrowDown opens it and moves to the first page; Tab past the last page closes it.
+    learnButton().focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => {
+      expect(within(nav()).getByRole("link", { name: "How it works" })).toHaveFocus();
+    });
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(learnButton()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("marks a Learn page as current on the Learn control and in its list", async () => {
+    installFakeFetch("idle");
+    window.history.replaceState(null, "", "/#failure-lab");
+    render(<App />);
+    expect(learnButton()).toHaveAccessibleName(`${NAV.learn} · ${NAV.items["failure-lab"]}`);
+    expect(learnButton()).toHaveAttribute("data-active", "true");
+    await userEvent.click(learnButton());
+    expect(within(nav()).getByRole("link", { name: "Failure lab" })).toHaveAttribute("aria-current", "page");
+    expect(navLink("Analyze")).not.toHaveAttribute("aria-current");
+  });
+
+  it("still opens Evidence from the older #results link", () => {
+    installFakeFetch("idle");
+    window.history.replaceState(null, "", "/#results");
+    render(<App />);
+    expect(screen.getByRole("heading", { level: 2, name: RESULTS_COPY.heading })).toBeInTheDocument();
+    expect(navLink("Evidence")).toHaveAttribute("aria-current", "page");
   });
 
   it("switches areas, moves focus to the heading and keeps the question", async () => {
@@ -46,18 +103,20 @@ describe("section navigation", () => {
     const box = await screen.findByRole("textbox", { name: COPY.ask.label });
     await userEvent.type(box, "Which river is longest?");
 
-    await userEvent.click(navLink("Results"));
+    await userEvent.click(navLink("Evidence"));
     const heading = screen.getByRole("heading", { level: 2, name: RESULTS_COPY.heading });
     expect(heading).toHaveFocus();
-    expect(window.location.hash).toBe("#results");
-    expect(navLink("Results")).toHaveAttribute("aria-current", "page");
+    expect(window.location.hash).toBe("#evidence");
+    expect(navLink("Evidence")).toHaveAttribute("aria-current", "page");
     expect(navLink("Analyze")).not.toHaveAttribute("aria-current");
     expect(screen.queryByRole("textbox", { name: COPY.ask.label })).toBeNull();
 
-    await userEvent.click(navLink("How it works"));
+    await learnTo("How it works");
     expect(screen.getByRole("heading", { level: 2, name: HOW_COPY.heading })).toHaveFocus();
-    await userEvent.click(navLink("Failure lab"));
+    expect(window.location.hash).toBe("#how-it-works");
+    await learnTo("Failure lab");
     expect(screen.getByRole("heading", { level: 2, name: LAB_COPY.heading })).toHaveFocus();
+    expect(learnButton()).toHaveAttribute("aria-expanded", "false");
 
     await userEvent.click(navLink("Analyze"));
     expect(screen.getByRole("textbox", { name: COPY.ask.label })).toHaveValue("Which river is longest?");
@@ -82,7 +141,7 @@ describe("section navigation", () => {
     installFakeFetch("idle");
     render(<App />);
     await screen.findByText(COPY.readiness.ready);
-    navLink("Results").focus();
+    navLink("Evidence").focus();
     await userEvent.keyboard("{Enter}");
     expect(screen.getByRole("heading", { level: 2, name: RESULTS_COPY.heading })).toHaveFocus();
   });
@@ -260,11 +319,27 @@ describe("Results", () => {
 });
 
 /** The text a reader sees without opening any disclosure: everything outside closed <details>. */
+/** The disclosure (D56) a piece of its label or content belongs to: its trigger and its body. */
+function disclosureOf(node: Element | null) {
+  const root = node?.closest("[data-disclosure]");
+  const trigger = root?.querySelector(":scope > button");
+  const body = root?.querySelector(":scope > [id$='-body']");
+  if (!root || !trigger || !body) throw new Error("not inside a disclosure");
+  return { root, trigger, body };
+}
+
+function expectClosed(node: Element | null) {
+  const { trigger, body } = disclosureOf(node);
+  expect(trigger).toHaveAttribute("aria-expanded", "false");
+  expect(body).toHaveAttribute("hidden");
+}
+
 function visibleText(root: HTMLElement): string {
   const clone = root.cloneNode(true) as HTMLElement;
   for (const details of clone.querySelectorAll("details:not([open])")) {
     for (const child of Array.from(details.children)) if (child.tagName !== "SUMMARY") child.remove();
   }
+  for (const hidden of clone.querySelectorAll("[hidden]")) hidden.remove();
   return clone.textContent.replace(/\s+/g, " ");
 }
 
@@ -331,9 +406,9 @@ describe("How it works", () => {
       "Thresholds + guard",
       "State",
     ]);
-    const detail = screen.getByText(HOW_COPY.pipeline.detail).closest("details");
-    expect(detail).not.toHaveAttribute("open");
-    expect(detail?.textContent).toContain("Qwen2.5-1.5B-Instruct");
+    const detail = screen.getByText(HOW_COPY.pipeline.detail);
+    expectClosed(detail);
+    expect(disclosureOf(detail).body.textContent).toContain("Qwen2.5-1.5B-Instruct");
   });
 
   it("keeps three design choices, each at most two visible sentences", () => {
@@ -344,15 +419,15 @@ describe("How it works", () => {
     expect(screen.getByText("The current calibration covers concise factual answers—not paragraphs.")).toBeVisible();
     expect(screen.getByText("Sample-disagreement features did not improve enough under the rule fixed before testing.")).toBeVisible();
     for (const label of ["Why answers stay short", "Why token-only"]) {
-      expect(screen.getByText(label).closest("details")).not.toHaveAttribute("open");
+      expectClosed(screen.getByText(label));
     }
   });
 
   it("keeps every exact definition inside the closed Technical definitions", () => {
     render(<HowItWorks />);
-    const details = screen.getByText(HOW_COPY.technical.heading).closest("details");
-    expect(details).not.toHaveAttribute("open");
-    const text = details?.textContent ?? "";
+    const technical = screen.getByText(HOW_COPY.technical.heading);
+    expectClosed(technical);
+    const text = disclosureOf(technical).body.textContent;
     for (const term of ["Selected-token probability p", "Surprisal", "Entropy", "Sampled-answer disagreement", "Meaning groups", "Token-only risk model", "Calibrated risk", "States"]) {
       expect(text).toContain(term);
     }
@@ -400,8 +475,8 @@ describe("Token-only decision", () => {
     const visible = visibleText(section);
     expect(visible).toContain("Lines show 95% intervals.");
     expect(visible).not.toContain(RESULTS_COPY.selection.axisNote);
-    const details = within(section).getByText(RESULTS_COPY.selection.protocol).closest("details");
-    expect(details?.textContent).toContain(RESULTS_COPY.selection.axisNote);
+    const protocol = disclosureOf(within(section).getByText(RESULTS_COPY.selection.protocol));
+    expect(protocol.body.textContent).toContain(RESULTS_COPY.selection.axisNote);
   });
 
   it("positions each mark on one linear scale that starts at zero", () => {
@@ -418,12 +493,13 @@ describe("Token-only decision", () => {
   it("keeps the full protocol, closed, and out of the default reading flow", () => {
     render(<EvaluationResults />);
     const section = screen.getByTestId("selection");
-    const details = within(section).getByText(RESULTS_COPY.selection.protocol).closest("details");
-    expect(details).not.toHaveAttribute("open");
+    const label = within(section).getByText(RESULTS_COPY.selection.protocol);
+    expectClosed(label);
+    const body = disclosureOf(label).body;
     const visible = visibleText(section);
     expect(visible).not.toContain("most_complex_method_improving_on_every_simpler_method_v1");
-    expect(details?.textContent).toContain("most_complex_method_improving_on_every_simpler_method_v1");
-    expect(details?.textContent).toContain("Log loss, combined minus token-only on training: -0.00237, so log loss was not worse.");
+    expect(body.textContent).toContain("most_complex_method_improving_on_every_simpler_method_v1");
+    expect(body.textContent).toContain("Log loss, combined minus token-only on training: -0.00237, so log loss was not worse.");
   });
 });
 
@@ -445,9 +521,9 @@ describe("Failure lab", () => {
       const svg = item.querySelector("svg");
       expect(svg).toHaveAttribute("role", "img");
       expect(svg).toHaveAccessibleName();
-      const details = within(item).getByText(LAB_COPY.disclosure).closest("details");
-      expect(details).not.toHaveAttribute("open");
-      expect(details?.querySelector("aside[data-kind]")).not.toBeNull();
+      const example = within(item).getByText(LAB_COPY.disclosure);
+      expectClosed(example);
+      expect(disclosureOf(example).body.querySelector("aside[data-kind]")).not.toBeNull();
     }
   });
 
@@ -488,13 +564,14 @@ describe("Failure lab", () => {
     for (const entry of document.querySelectorAll('[data-testid="cases"] > li')) {
       const children = Array.from(entry.children);
       const body = children.findIndex((c) => c.querySelector("h3"));
-      const art = children.findIndex((c) => c.querySelector("svg") && c.tagName !== "DETAILS");
-      const example = children.findIndex((c) => c.tagName === "DETAILS");
+      const isExample = (c: Element) => c.hasAttribute("data-disclosure");
+      const art = children.findIndex((c) => c.querySelector("svg") && !isExample(c));
+      const example = children.findIndex(isExample);
       expect(body).toBeGreaterThan(-1);
       expect(art).toBeGreaterThan(body);
       expect(example).toBe(art + 1);
-      // The drawing is never inside the closed example.
-      expect(children[example]?.querySelector("svg")).toBeNull();
+      // The drawing is never inside the closed example (the trigger's chevron is not a drawing).
+      expect(children[example]?.querySelector("[id$='-body'] svg")).toBeNull();
       // What happens, Why and any evidence come before the drawing.
       expect(children[body]?.textContent).toContain(LAB_COPY.whyLabel);
     }
@@ -516,10 +593,10 @@ describe("Failure lab", () => {
   it("keeps the three further failure modes behind one closed disclosure, with no nested ones", () => {
     render(<FailureLab />);
     const more = screen.getByTestId("more-cases");
-    expect(more.tagName).toBe("DETAILS");
-    expect(more).not.toHaveAttribute("open");
-    expect(more.querySelector("summary")?.textContent).toBe("Three more ways it can mislead");
-    expect(more.querySelectorAll("details")).toHaveLength(0);
+    expect(more).toHaveAttribute("data-disclosure");
+    expectClosed(more.querySelector("button"));
+    expect(within(more).getAllByRole("button", { hidden: true })[0]).toHaveAccessibleName("View Three more ways it can mislead");
+    expect(more.querySelectorAll("details, [data-disclosure] [data-disclosure]")).toHaveLength(0);
     expect(Array.from(more.querySelectorAll("h3")).map((h) => h.textContent)).toEqual([
       "Meaning-group mistakes",
       "Domain shift",
@@ -550,21 +627,29 @@ describe("Failure lab", () => {
 });
 
 describe("Footer", () => {
-  it("is one compact line with the limitations closed", async () => {
+  it("is a colophon with the honesty line, authorship, a subordinate version and the limitations closed", async () => {
     installFakeFetch("idle");
     render(<App />);
     await screen.findByText(COPY.readiness.ready);
     const footer = screen.getByRole("contentinfo");
-    expect(within(footer).getByText(/^SecondLook — uncertainty signal, not truth detector\.$/)).toBeInTheDocument();
+    // The footer's own honesty line, word for word, and the privacy line.
+    expect(footer.querySelector("p")?.textContent).toBe("SecondLook — uncertainty signal, not truth detector.");
     expect(within(footer).getByText("Runs locally; questions never leave this computer.")).toBeInTheDocument();
-    const summary = (await within(footer).findByText(COPY.footer.limitations)).closest("summary");
-    expect(summary?.textContent).toBe("Limitations· 6");
-    const details = summary?.closest("details");
-    expect(details).not.toHaveAttribute("open");
-    // All six stay in the document and open with one click, as a labelled list.
-    await userEvent.click(within(footer).getByText(COPY.footer.limitations));
-    expect(details).toHaveAttribute("open");
-    const list = within(footer).getByRole("list", { name: COPY.footer.limitations });
+    expect(within(footer).getByText("Built by Shivansh Dubey")).toBeInTheDocument();
+    expect(within(footer).getByText("© 2026 Shivansh Dubey")).toBeInTheDocument();
+    expect(await within(footer).findByText(/^Version \S+$/)).toHaveClass("mono");
+    // No outbound links: no social or repository links exist to point at.
+    expect(within(footer).queryAllByRole("link")).toHaveLength(0);
+    // One full-row disclosure, closed; all six stay in the document and open with one activation.
+    const trigger = within(footer).getByRole("button", { name: "View Limitations · 6" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    const list = within(footer).getByRole("list", { name: COPY.footer.limitations, hidden: true });
+    expect(list.querySelectorAll("li")).toHaveLength(6);
+    expect(list).not.toBeVisible();
+    await userEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(trigger).toHaveAccessibleName("Hide Limitations · 6");
+    expect(trigger).toHaveFocus();
     expect(within(list).getAllByRole("listitem")).toHaveLength(6);
   });
 });
@@ -580,6 +665,7 @@ describe("History control (D54)", () => {
         historyOpen={false}
         onHistory={() => undefined}
         historyButtonRef={null}
+        onStartOver={() => undefined}
         nav={null}
       />,
     );
@@ -620,11 +706,14 @@ describe("responsive structure", () => {
     expect(css).toMatch(/\.chart img \{[^}]*width: 100%;[^}]*height: auto/);
     // D53: once the pipeline wraps, no step keeps a tick that no rail connects.
     expect(editorial).toMatch(/@media \(max-width: 60rem\) \{[\s\S]*?\.stepItem::before \{\s*content: none;/);
-    // D53: narrow screens put Limitations and the version on one row.
+    // D56: the colophon stacks to one column of limitations on phones, and to one column at 320.
     const footerCss = await readFile("src/components/Footer.module.css", "utf8");
-    expect(footerCss).toMatch(/@media \(max-width: 40rem\) \{[\s\S]*\.bar \{\s*display: contents;[\s\S]*\.version \{[^}]*grid-row: 3;/);
+    expect(footerCss).toMatch(/@media \(max-width: 40rem\) \{[\s\S]*?\.list \{\s*grid-template-columns: minmax\(0, 1fr\);/);
+    expect(footerCss).toMatch(/@media \(max-width: 22rem\) \{\s*\.grid \{\s*grid-template-columns: minmax\(0, 1fr\);/);
+    // D56: no scrolling tab rail; Learn opens a full-width card on narrow screens.
     const navCss = await readFile("src/components/Nav.module.css", "utf8");
-    expect(navCss).toMatch(/\.nav \{[^}]*overflow-x: auto/);
+    expect(navCss).not.toMatch(/overflow-x: auto/);
+    expect(navCss).toMatch(/@media \(max-width: 60rem\) \{[\s\S]*?\.panel \{[^}]*left: 0;[^}]*right: 0;/);
     expect(navCss).toMatch(/min-height: var\(--target\)/);
   });
 
@@ -633,11 +722,12 @@ describe("responsive structure", () => {
     render(<App />);
     await screen.findByText(COPY.readiness.ready);
     for (const [link, heading] of [
-      ["Results", RESULTS_COPY.heading],
+      ["Evidence", RESULTS_COPY.heading],
       ["How it works", HOW_COPY.heading],
       ["Failure lab", LAB_COPY.heading],
     ] as const) {
-      await userEvent.click(navLink(link));
+      if (link === "Evidence") await userEvent.click(navLink(link));
+      else await learnTo(link);
       await waitFor(() => {
         expect(screen.getByRole("heading", { level: 2, name: heading })).toBeInTheDocument();
       });

@@ -1,23 +1,117 @@
-/* Results, How it works and Failure lab: long-form areas with a display-sized opening, ruled
-   sections and the product's measurement drawings. */
+/* Results, How it works and Failure lab: long-form areas opened by a poster title with its second
+   contour, closed by a heavy rule; then ruled sections, ledgers and the product's drawings. */
 .section {
   display: grid;
-  gap: var(--space-7);
-  max-width: 80rem;
-  padding-block: var(--space-7) var(--space-7);
+  gap: var(--space-8);
+  max-width: 84rem;
+  padding-block: clamp(1.75rem, 1rem + 2.4vw, 3.25rem) var(--space-8);
 }
 
 .intro {
   display: grid;
   gap: var(--space-4);
-  max-width: 56rem;
+  padding-bottom: var(--space-6);
+  /* The visible rule is .intro::after, which wipes in once. */
+  border-bottom: 2px solid transparent;
 }
 
+/* Evidence: the system-level label that opens the page (D56). An inverted ink tag and one plain
+   sentence, so aggregate results are never read as the current question's analysis. */
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  border: 2px solid var(--ink);
+}
+
+.scopeLabel {
+  padding: 0.2rem var(--space-2);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--size-tag);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.scopeNote {
+  color: var(--ink);
+  font-size: var(--size-small);
+  font-weight: 650;
+}
+
+/* Poster title: condensed, heaviest weight, with a hairline outline echo set out of register
+   (drawn from data-echo with empty alternative text, so it is never read twice). */
 .title {
+  position: relative;
+  isolation: isolate;
+  justify-self: start;
   font-size: var(--size-display);
-  font-weight: 720;
-  letter-spacing: -0.045em;
-  line-height: 1;
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 0.86;
+  padding-bottom: 0.06em;
+  /* Page entry (D56): an editorial mask reveal, left to right, once. */
+  animation: title-in 560ms var(--ease) backwards;
+}
+
+/* The intro's rule wipes in under the title, once. */
+.intro {
+  position: relative;
+}
+
+.intro::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  background: var(--ink);
+  transform-origin: left;
+  animation: wipe 640ms var(--ease) 120ms backwards;
+}
+
+@keyframes title-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes wipe {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.title::before {
+  content: attr(data-echo) / "";
+  position: absolute;
+  inset: 0 0 0.06em;
+  z-index: -1;
+  color: var(--paper);
+  -webkit-text-stroke: max(2px, 0.024em) var(--ink-3);
+  paint-order: stroke fill;
+  transform: translate(0.04em, 0.05em);
+  animation: echo 1s var(--ease-out) 0.2s both;
+  pointer-events: none;
+}
+
+@keyframes echo {
+  from {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
 }
 
 .title:focus {
@@ -26,29 +120,36 @@
 
 .title:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 4px;
+  outline-offset: 6px;
 }
 
 .lead {
   max-width: 44rem;
-  color: var(--ink-2);
-  font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
-  line-height: 1.45;
+  color: var(--ink);
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.4375rem);
+  line-height: 1.4;
 }
 
 .block {
   display: grid;
   gap: var(--space-4);
   min-width: 0;
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--rule);
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--ink);
+}
+
+/* The lavender reading guide: an editorial aside, padded, with its own heavy rule inside. */
+.aside {
+  padding: clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
+  border-top: 0;
 }
 
 .subheading {
-  font-size: clamp(1.5rem, 1.25rem + 0.8vw, 2.125rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-size: var(--size-title);
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  line-height: 0.95;
 }
 
 .note {
@@ -62,24 +163,20 @@
   gap: var(--space-2);
   max-width: 52rem;
   padding-inline-start: 1.25rem;
-  list-style: disc;
+  list-style: square;
 }
 
-/* Population figures: label over value. */
+/* Population: a ruled ledger, small mono label over a large value. */
 .figures {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-  gap: var(--space-3);
-}
-
-/* Population: a ruled ledger, label over value. */
-.figures {
   gap: 0;
   border-top: 1px solid var(--rule-strong);
 }
 
 .figure {
   display: grid;
+  align-content: start;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-3) var(--space-4) 0;
   border-bottom: 1px solid var(--rule);
@@ -88,30 +185,30 @@
 .figure dt,
 .metric dt {
   color: var(--ink-3);
-  font-size: var(--size-label);
-  font-weight: 560;
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  font-weight: 500;
+  letter-spacing: 0.04em;
 }
 
 .figure dd {
   font-family: var(--font-mono);
-  font-size: 1.5rem;
-  font-weight: 450;
-  letter-spacing: -0.03em;
+  font-size: clamp(1.5rem, 1.3rem + 0.6vw, 2rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
 }
 
 .wide {
   grid-column: span 2;
 }
 
+/* Deployed metrics: one ruled row of values under a heavy blue rule (token signal). */
 .metrics {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  gap: var(--space-3);
-}
-
-.metrics {
   gap: 0;
-  border-top: 2px solid var(--measure);
+  border-top: 3px solid var(--measure);
 }
 
 .metric {
@@ -124,9 +221,10 @@
 
 .metricValue {
   font-family: var(--font-mono);
-  font-size: 1.5rem;
-  font-weight: 450;
-  letter-spacing: -0.03em;
+  font-size: clamp(1.5rem, 1.3rem + 0.6vw, 2rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
 }
 
 .metricHelp {
@@ -140,8 +238,9 @@
 
 .interval {
   color: var(--ink-2);
-  font-size: 0.85em;
+  font-size: 0.62em;
   font-weight: 400;
+  letter-spacing: -0.01em;
   white-space: nowrap;
 }
 
@@ -149,7 +248,8 @@
 .tableWrap {
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--rule);
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
 }
 
 .tableWrap:focus-visible {
@@ -164,7 +264,7 @@
 }
 
 .caption {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
   color: var(--ink-2);
   font-size: var(--size-label);
   text-align: start;
@@ -178,16 +278,29 @@
   vertical-align: top;
 }
 
+.table th:first-child,
+.table td:first-child {
+  padding-inline-start: 0;
+}
+
 .table thead th {
   color: var(--ink-3);
-  font-size: var(--size-label);
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  font-weight: 500;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
 .table tbody th {
-  font-weight: 600;
+  font-weight: 650;
   white-space: nowrap;
+}
+
+.table tbody td.tabular,
+.table tbody td:has(> .value) {
+  font-family: var(--font-mono);
+  font-size: var(--size-label);
 }
 
 .table tr[data-deployed] {
@@ -218,10 +331,13 @@
   gap: var(--space-5);
 }
 
+/* The tracked figures: each pinned to the page in a plain ruled frame. */
 .chart {
   display: grid;
   gap: var(--space-2);
   margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule-strong);
 }
 
 .chart img {
@@ -261,15 +377,16 @@
 
 .term {
   padding-top: var(--space-3);
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--rule-strong);
 }
 
 .term dt {
   margin-bottom: var(--space-1);
   font-family: var(--font-display);
-  font-size: 1.125rem;
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-size: 1.25rem;
+  font-stretch: var(--stretch-title);
+  font-weight: 700;
+  letter-spacing: -0.005em;
 }
 
 .term dd {
@@ -282,39 +399,6 @@
    its text and the definitions keep their own maximum width (.terms). */
 .disclosure {
   min-width: 0;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--rule);
-}
-
-.disclosureSummary {
-  width: fit-content;
-  min-height: var(--target);
-  display: flex;
-  align-items: center;
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-}
-
-.disclosureSummary::-webkit-details-marker {
-  display: none;
-}
-
-/* The same +/− marker as the help under the question; the summary text says what opens. */
-.disclosureSummary::before {
-  content: "+";
-  display: inline-block;
-  width: 1.25rem;
-  color: var(--ink-3);
-  font-weight: 400;
-}
-
-.disclosure[open] > .disclosureSummary::before {
-  content: "−";
-}
-
-.disclosure[open] .disclosureSummary {
-  margin-bottom: var(--space-3);
 }
 
 /* Failure lab: an example with its provenance shown as a distinct label and edge. */
@@ -323,7 +407,6 @@
   gap: var(--space-2);
   padding: var(--space-4);
   border: 1px dashed var(--rule-strong);
-  border-radius: var(--radius);
   background: var(--sunk);
   font-size: var(--size-small);
 }
@@ -337,10 +420,10 @@
   justify-self: start;
   padding: 0.1rem var(--space-2);
   border: 1px dashed var(--ink-3);
-  border-radius: 4px;
   color: var(--ink-2);
-  font-size: var(--size-label);
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  font-weight: 500;
 }
 
 .example[data-kind="development"] .exampleLabel {
@@ -348,18 +431,21 @@
   color: var(--measure-ink);
 }
 
-/* Aggregate final-test observations: a measured note with a mineral rule. */
+/* Aggregate final-test observations: a measured note on a blue rule. */
 .evidence {
   padding-inline-start: var(--space-3);
-  border-inline-start: 2px solid var(--measure);
+  border-inline-start: 3px solid var(--measure);
   color: var(--ink);
-  font-size: var(--size-small);
+  font-family: var(--font-mono);
+  font-size: var(--size-label);
+  line-height: 1.5;
 }
 
 @media (max-width: 40rem) {
   /* The footer's own top margin is the transition on narrow screens; a bottom padding here
      stacked on it and left about 100px of empty space above the footer. */
   .section {
+    gap: var(--space-7);
     padding-block: var(--space-4) 0;
   }
 

@@ -9,6 +9,51 @@ export const COPY = {
   fallbackTagline: "Local uncertainty signal, not a truth detector.",
   skipLink: "Skip to the main content",
 
+  /** The brand link starts over (D56): it clears the current question and result, never History or the theme. */
+  brand: {
+    startOver: "SecondLook — start over",
+    announce: "Started over.",
+  },
+
+  /** The one disclosure language (D56): an action word before each section's own label. */
+  disclosure: { view: "View", hide: "Hide" },
+
+  /** The current-analysis ribbon on How it works and the Failure lab (D56). Real result values only. */
+  ribbon: {
+    label: "Current analysis",
+    returnAction: "Return to this analysis",
+    labNote: "Your current analysis cannot rule out these known failure modes.",
+    applied: "Applied to this answer",
+    tokens: "Answer tokens",
+    surprising: "Most surprising token",
+    groups: "Meaning groups",
+    agreement: "Largest meaning group",
+    of: (size: number, total: number) => `${String(size)} of ${String(total)}`,
+    risk: "Estimated risk",
+    state: "State",
+  },
+
+  /** The question-specific analysis workspace (D56): every value is read from the current result. */
+  workspace: {
+    question: "For the question",
+    tokenHint: "Hover or focus a bar for its exact values; use the arrow keys to move between tokens.",
+    tokenSummary: (count: number) => (count === 1 ? "1 token in generation order." : `${String(count)} tokens in generation order.`),
+    tokenName: (t: { index: number; count: number; text: string; surprisal: string; probability: string; entropy: string }) =>
+      `Token ${String(t.index)} of ${String(t.count)}, “${t.text}”: surprisal ${t.surprisal}, probability ${t.probability}, entropy ${t.entropy}`,
+    noAlternatives: "No alternatives were recorded for this step.",
+    constellationName: (groups: number, total: number) =>
+      groups === 1
+        ? `${String(total)} sampled answers, all in one meaning group`
+        : `${String(total)} sampled answers in ${String(groups)} meaning groups`,
+    origin: "Q",
+    riskScaleName: (z: string, state: string) => `Raw score z ${z} on the frozen thresholds; state ${state}`,
+    pathsNote: "Paths show meaning-group agreement, not correctness.",
+    groupLevel: "Group level · untouched final test",
+    observedError: "observed error",
+    scoreSource: "The score is calculated from the four tracked token features; no per-feature contribution is reported.",
+    toTechnical: "Go to technical details",
+  },
+
   readiness: {
     label: "Models",
     checking: "Checking…",
@@ -297,7 +342,7 @@ export const COPY = {
     heading: "Technical details",
     unknown: "—",
     summary: "Risk calculation, token features, meaning comparisons, timings, versions and evaluation context.",
-    show: "Show technical details",
+    show: "View technical details",
     hide: "Hide technical details",
     tabs: {
       risk: "Risk calculation",
@@ -470,7 +515,9 @@ export const COPY = {
     limitations: "Limitations",
     limitationsCount: (n: number) => `· ${String(n)}`,
     local: "Runs locally; questions never leave this computer.",
-    version: (v: string) => `SecondLook ${v}`,
+    version: (v: string) => `Version ${v}`,
+    builtBy: "Built by Shivansh Dubey",
+    copyright: "© 2026 Shivansh Dubey",
   },
 } as const;
 

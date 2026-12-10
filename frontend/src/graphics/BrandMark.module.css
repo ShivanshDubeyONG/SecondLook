@@ -1,30 +1,69 @@
+/* The mark's motion (D57): once, on first paint, the right brow lifts from level into its raised
+   place, the double take. On hover or keyboard focus of the brand link (Header) it lifts 1px more
+   and settles back. While analyzing (`data-live`) the eyes glance aside and back; nothing else
+   loops. Reduced motion: the final face, at once (global rule). */
 .mark {
   flex: none;
   display: block;
   overflow: visible;
 }
 
-.ring {
+.stroke {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.9;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.lens {
+.mouth {
+  stroke-width: 2;
+}
+
+.eye {
   fill: currentColor;
 }
 
-/* While analyzing, the second reading drifts away from the first and settles back. */
-.mark[data-live] .second {
-  animation: drift 2.8s var(--ease) infinite;
+.raised {
+  transform-box: view-box;
+  transform-origin: 17px 7px;
+  transition: transform 260ms var(--ease);
+  animation: double-take 720ms var(--ease) 200ms backwards;
 }
 
-@keyframes drift {
+.eyes {
+  animation: eyes-in 320ms var(--ease) backwards;
+}
+
+.mark[data-live] .eyes {
+  animation: glance 2.4s var(--ease) infinite;
+}
+
+@keyframes double-take {
+  from {
+    transform: translateY(2.4px) rotate(-6deg);
+  }
+}
+
+@keyframes eyes-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes glance {
   0%,
   100% {
-    transform: translate(0, 0);
+    transform: none;
   }
-  50% {
-    transform: translate(2.2px, -1.4px);
+  40%,
+  60% {
+    transform: translateX(1.4px);
   }
+}
+
+/* Hover or keyboard focus on the brand link: the raised brow lifts 1px more, then settles. */
+:global(a:hover) > .mark .raised,
+:global(a:focus-visible) > .mark .raised {
+  transform: translateY(-1px);
 }

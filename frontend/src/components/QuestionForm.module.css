@@ -1,5 +1,7 @@
-/* The question form: one large framed field with the Analyze control inside it. A measurement
-   rule along the frame's lower edge lights when the field has focus. */
+/* The question form: the input surface of the instrument. A heavy ink frame holds the field, with
+   the Analyze control as a solid block fixed to its right edge; a hairline second frame sits out of
+   register behind it (the double-vision motif). A blue measurement rule draws along the lower edge
+   while the field has focus. */
 .form {
   display: grid;
   gap: var(--space-2);
@@ -7,42 +9,46 @@
 }
 
 .label {
-  color: var(--ink-3);
-  font-size: var(--size-label);
-  font-weight: 560;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .row {
   position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: stretch;
   gap: 0;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-lg);
-  background: var(--lift), var(--surface);
-  box-shadow: var(--shadow-raised);
-  transition: border-color var(--quick) var(--ease);
+  margin-inline-end: 7px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+}
+
+/* The second frame: offset down and right, behind the field. */
+.row::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border: 1px solid var(--ink-3);
+  transform: translate(7px, 7px);
+  pointer-events: none;
 }
 
 .row::after {
   content: "";
   position: absolute;
-  left: var(--space-5);
-  right: var(--space-5);
-  bottom: -1px;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--measure) 20%, var(--measure) 80%, transparent);
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 3px;
+  background: var(--measure);
   transform: scaleX(0);
+  transform-origin: left;
   transition: transform var(--settle) var(--ease-out);
-}
-
-.row:hover {
-  border-color: var(--ink-3);
-}
-
-.row:focus-within {
-  border-color: var(--ink-3);
 }
 
 .row:focus-within::after {
@@ -52,16 +58,16 @@
 .field {
   flex: 1;
   min-width: 0;
-  min-height: 7.5rem;
+  min-height: 7rem;
   max-height: 14rem;
   field-sizing: content;
-  padding: var(--space-5) var(--space-5) var(--space-4);
+  padding: var(--space-4) var(--space-5);
   border: 0;
-  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  border-radius: 0;
   background: transparent;
   font-family: var(--font-display);
   font-size: clamp(1.25rem, 1.05rem + 0.7vw, 1.625rem);
-  font-weight: 450;
+  font-weight: 460;
   letter-spacing: -0.01em;
   line-height: 1.35;
   resize: none;
@@ -79,29 +85,42 @@
 
 .field:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: -4px;
+  outline-offset: -5px;
 }
 
 .row:has(.field[aria-invalid="true"]) {
   border-color: var(--state-high);
 }
 
+/* Analyze: the instrument's switch. Full frame height, no rounding, set apart by a rule. */
 .analyze {
   flex: none;
-  min-width: 9.5rem;
-  min-height: 3.25rem;
-  margin: var(--space-3);
-  font-size: var(--size-body);
+  align-self: stretch;
+  min-width: 10.5rem;
+  min-height: 3.5rem;
+  margin: 0;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-inline-start: 2px solid var(--ink);
+  border-radius: 0;
+  font-size: 1.0625rem;
+  letter-spacing: 0.01em;
+}
+
+/* Disabled, it stays a plain cell of the frame. */
+.analyze:disabled {
+  border: 0;
+  border-inline-start: 2px solid var(--ink);
 }
 
 .arrow {
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 1.2rem;
+  height: 1.2rem;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-width: 2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
   transition: transform var(--quick) var(--ease);
 }
 
@@ -115,11 +134,11 @@
   gap: var(--space-4);
 }
 
-
 .counter {
   flex: none;
   color: var(--ink-2);
-  font-size: var(--size-small);
+  font-family: var(--font-mono);
+  font-size: var(--size-label);
 }
 
 .counter[data-over] {
@@ -141,7 +160,7 @@
 
 .blocked {
   padding-inline-start: var(--space-3);
-  border-inline-start: 2px solid var(--state-uncertain);
+  border-inline-start: 3px solid var(--state-uncertain);
 }
 
 .options {
@@ -149,7 +168,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 var(--space-4);
-  margin-top: var(--space-1);
 }
 
 .save {
@@ -158,7 +176,7 @@
   gap: var(--space-2);
   min-height: var(--target);
   font-size: var(--size-small);
-  font-weight: 500;
+  font-weight: 560;
   cursor: pointer;
 }
 
@@ -166,7 +184,7 @@
   width: 1.125rem;
   height: 1.125rem;
   margin: 0;
-  accent-color: var(--measure);
+  accent-color: var(--ink);
   cursor: pointer;
 }
 
@@ -182,32 +200,36 @@
   line-height: 1.45;
 }
 
-/* The measured scope: a quiet ruled note under the options, never styled as a warning. */
+/* The measured scope: fine print under the instrument, ruled, never styled as a warning. */
 .scope {
   max-width: 40rem;
-  margin-top: var(--space-2);
-  padding-inline-start: var(--space-3);
-  border-inline-start: 2px solid var(--measure-dim);
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--rule-strong);
   color: var(--ink-2);
   font-size: var(--size-small);
   line-height: 1.45;
 }
 
-
 @media (max-width: 34rem) {
   .row {
     flex-direction: column;
-    align-items: stretch;
+    margin-inline-end: 5px;
+  }
+
+  .row::before {
+    transform: translate(5px, 5px);
   }
 
   .field {
     min-height: 5.5rem;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     padding: var(--space-3) var(--space-4);
   }
 
-  .analyze {
-    margin: 0 var(--space-2) var(--space-2);
+  .analyze,
+  .analyze:disabled {
+    border-inline-start: 0;
+    border-top: 2px solid var(--ink);
   }
 }
 

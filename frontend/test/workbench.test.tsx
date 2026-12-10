@@ -309,7 +309,7 @@ describe("samples", () => {
   it("selects a sample to read its comparison with the main answer, and shows the caution once", async () => {
     const user = userEvent.setup();
     await showResult("multiple-groups");
-    await userEvent.click(screen.getByRole("button", { name: /^Show five sampled answers$/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^View five sampled answers$/ }));
     const groups = screen.getByRole("region", { name: COPY.collation.heading });
     expect(within(groups).getByText(COPY.collation.selectHint)).toBeInTheDocument();
     const samples = within(groups).getAllByRole("button", { pressed: false });

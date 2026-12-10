@@ -1,135 +1,191 @@
-/* The end of the product: one hairline, one row of identity, the limitations folded beneath. */
+/* The colophon (D56): a full-width printed block that ends every page. On Paper it is the navy
+   plate with cream ink; on Night print it is a deeper surface than the page with one cream edge.
+   Its own edge is the only rule above it, so no accidental double line. Three columns on wide
+   screens (identity 6, where it runs 3, credit 3 of 12), stacked on phones; the limitations
+   disclosure spans the full width beneath, compact when closed and an indexed two-column note
+   when open. */
 .footer {
-  display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-7);
-  padding-block: var(--space-4) var(--space-5);
-  border-top: 1px solid var(--rule);
+  --paper: var(--plate);
+  --ink: var(--plate-ink);
+  --ink-2: var(--plate-ink-2);
+  --ink-3: var(--plate-ink-3);
+  --rule: var(--plate-rule);
+  --rule-strong: var(--plate-rule-strong);
+  --hover: rgb(239 229 207 / 0.07);
+  --focus: #c3b8ff;
+  /* The section above already ends with its own bottom space; no second dead band. */
+  margin-top: var(--space-4);
+  background: var(--paper);
   color: var(--ink-2);
-  font-size: var(--size-small);
 }
 
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-5);
+:global(:root:not([data-theme="light"])) .footer {
+  --paper: #060a11;
+  --ink: #f1e8d6;
+  --ink-2: #c8bfab;
+  --ink-3: #a0988a;
+  --rule: #1e293b;
+  --rule-strong: #3d4d6a;
+  --hover: rgb(241 232 214 / 0.06);
+  border-top: 3px solid var(--ink);
+}
+
+.inner {
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--space-7) var(--gutter) var(--space-5);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 3fr) minmax(0, 3fr);
+  align-items: start;
+  gap: var(--space-5) clamp(1.5rem, 3vw, 3rem);
+  padding-bottom: var(--space-6);
 }
 
 .sign {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
   color: var(--ink);
 }
 
-.tagline {
-  font-weight: 600;
+.mark {
+  flex: none;
+  margin-top: 0.2rem;
+  color: var(--ink);
+}
+
+.signText {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.word {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 1.6rem + 2.6vw, 4rem);
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.012em;
+  line-height: 0.9;
+}
+
+.claim {
+  max-width: 24rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-stretch: var(--stretch-title);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.local,
+.credit {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule-strong);
+  font-size: var(--size-small);
+  line-height: 1.5;
 }
 
 .local {
-  color: var(--ink-2);
+  color: var(--ink);
+  font-weight: 560;
+}
+
+.credit {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .version {
-  margin-inline-start: auto;
+  margin-top: var(--space-2);
   color: var(--ink-3);
-  font-size: var(--size-label);
+  font-size: var(--size-tag);
+  letter-spacing: 0.04em;
 }
 
-.summary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--target);
-  color: var(--ink);
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
+/* Limitations sits under the colophon, not as a page section: a reading-size label instead of the
+   section display size, so the brand line stays the loudest thing in the footer (D57). */
+.limitations {
+  min-width: 0;
 }
 
-.summary::-webkit-details-marker {
-  display: none;
+.limitations > button[data-variant="section"] [data-part="label"] {
+  font-size: var(--size-reading);
+  letter-spacing: 0;
 }
 
-/* The same +/− marker as the other disclosures; the text says what opens. */
-.summary::before {
-  content: "+";
-  display: inline-block;
-  width: 0.75rem;
-  color: var(--ink-3);
-  font-weight: 400;
+.limitationsBody {
+  padding-top: var(--space-4);
 }
 
-.limitations[open] > .summary::before {
-  content: "−";
-}
-
-.count {
-  color: var(--ink-3);
-  font-size: var(--size-label);
-  font-weight: 400;
-}
-
+/* The indexed note: two columns of numbered items, each under a hairline. */
 .list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: var(--space-2) var(--space-6);
-  padding-bottom: var(--space-2);
-  animation: unfold var(--settle) var(--ease-out);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) clamp(1.5rem, 3vw, 3rem);
+  counter-reset: none;
 }
 
 .list li {
   display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
+  grid-template-columns: 2.25rem minmax(0, 1fr);
   gap: var(--space-2);
-  padding-top: var(--space-2);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-size: var(--size-small);
+  line-height: 1.5;
 }
 
 .n {
-  color: var(--ink-3);
-  font-size: var(--size-label);
-  line-height: 1.75;
+  color: var(--ink);
+  font-size: var(--size-tag);
+  font-weight: 700;
+  line-height: 1.9;
 }
 
-@keyframes unfold {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
+@media (max-width: 60rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .sign {
+    grid-column: 1 / -1;
   }
 }
 
-/* Narrow screens: identity line, local line, then one row with Limitations on the left and the
-   version on the right. The bar's lines become cells of the footer grid; the disclosure still
-   spans the full width, so the opened list keeps its width. */
+/* Phones: identity, then where it runs and the credit side by side above the disclosure. Compact:
+   no column is taller than its text. */
 @media (max-width: 40rem) {
   .footer {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--space-4);
-    padding-block: var(--space-4);
+    margin-top: var(--space-6);
   }
 
-  .bar {
-    display: contents;
+  .inner {
+    padding-block: var(--space-6) var(--space-4);
   }
 
-  .sign,
-  .local {
-    grid-column: 1 / -1;
+  .grid {
+    gap: var(--space-4) var(--space-4);
+    padding-bottom: var(--space-4);
   }
 
-  .limitations {
-    grid-column: 1 / -1;
-    grid-row: 3;
+  .list {
+    grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  /* Centred on the summary's 44px line; the version is text, not a control. */
-  .version {
-    grid-column: 2;
-    grid-row: 3;
-    align-self: start;
-    margin-inline-start: 0;
-    line-height: var(--target);
+@media (max-width: 22rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .footer {
+    border-top: 2px solid CanvasText;
   }
 }

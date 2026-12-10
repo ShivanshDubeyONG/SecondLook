@@ -46,15 +46,15 @@ const SHOTS: Shot[] = [
     run: true,
     full: true,
     then: async (page) => {
-      for (const name of ["Show token uncertainty", "Show five sampled answers"]) {
+      for (const name of ["View token uncertainty", "View five sampled answers"]) {
         const button = page.getByRole("button", { name, exact: true });
         if (await button.count()) await button.click();
       }
       await page.waitForTimeout(600);
     },
   },
-  { name: "08-results-dark", scenario: "idle", theme: "dark", width: 1440, height: 900, hash: "#results", full: true },
-  { name: "09-results-light", scenario: "idle", theme: "light", width: 1440, height: 900, hash: "#results", full: true },
+  { name: "08-results-dark", scenario: "idle", theme: "dark", width: 1440, height: 900, hash: "#evidence", full: true },
+  { name: "09-results-light", scenario: "idle", theme: "light", width: 1440, height: 900, hash: "#evidence", full: true },
   { name: "10-how-it-works-dark", scenario: "idle", theme: "dark", width: 1440, height: 900, hash: "#how-it-works", full: true },
   { name: "11-failure-lab-dark", scenario: "idle", theme: "dark", width: 1440, height: 900, hash: "#failure-lab", full: true },
   {
@@ -72,7 +72,7 @@ const SHOTS: Shot[] = [
   { name: "13-mobile-analyze-dark", scenario: "idle", theme: "dark", width: 390, height: 844, full: true },
   { name: "14-mobile-result-dark", scenario: "consistent", theme: "dark", width: 390, height: 844, run: true, full: true },
   { name: "15-mobile-result-light", scenario: "high-risk", theme: "light", width: 390, height: 844, run: true },
-  { name: "16-mobile-results-dark", scenario: "idle", theme: "dark", width: 390, height: 844, hash: "#results", full: true },
+  { name: "16-mobile-results-dark", scenario: "idle", theme: "dark", width: 390, height: 844, hash: "#evidence", full: true },
   { name: "17-small-result-dark", scenario: "consistent", theme: "dark", width: 320, height: 640, run: true },
   {
     name: "18-mobile-history-dark",

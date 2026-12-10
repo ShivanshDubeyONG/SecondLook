@@ -1,109 +1,287 @@
-/* A segmented rail: one sunk track, a raised indicator that slides to the current area. The
-   current area is also bold, so it never depends on the indicator alone. */
+/* Area navigation in two levels (D56). Analyze and Evidence are the product: editorial tabs, the
+   current one in full ink with a heavy bar under it that slides between areas (never the only
+   cue). Learn is the reference level: set apart by a short vertical rule, quieter, with a chevron;
+   it opens a small printed index card of two pages. No pill track, no tinted selection, no
+   sidebar. */
 .nav {
   min-width: 0;
   max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.nav::-webkit-scrollbar {
-  display: none;
 }
 
 .list {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--sunk);
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
 }
 
 .item {
   flex: none;
+  display: flex;
 }
 
-.link {
+.link,
+.learnButton {
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 38px;
-  padding: 0 var(--space-4);
-  border-radius: 999px;
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
   color: var(--ink-2);
   font-size: var(--size-small);
-  font-weight: 540;
+  font-weight: 560;
   text-decoration: none;
   white-space: nowrap;
   transition: color var(--quick) var(--ease);
 }
 
-.link:hover {
+.link:hover,
+.learnButton:hover {
   color: var(--ink);
 }
 
 .link[aria-current="page"] {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 720;
 }
 
+/* The bar sits on the masthead's lower rule, like a tab cut into it. */
 .indicator {
   position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: var(--surface-3);
-  box-shadow: 0 0 0 1px var(--rule-strong);
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: 4px;
+  height: 3px;
+  background: var(--ink);
 }
 
 .label {
   position: relative;
 }
 
-.link:focus-visible {
+.link:focus-visible,
+.learnButton:focus-visible,
+.panelLink:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
+/* --- Learn: the reference level ----------------------------------------------------------- */
+
+.learn {
+  position: relative;
+  margin-inline-start: var(--space-2);
+  padding-inline-start: var(--space-2);
+}
+
+/* A short rule separates the reference level from the product tabs. */
+.learn::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 1.25rem;
+  margin-top: -0.625rem;
+  border-left: 1px solid var(--rule-strong);
+}
+
+.learnButton {
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.learnButton[data-active],
+.learnButton[aria-expanded="true"] {
+  color: var(--ink);
+}
+
+.current {
+  font-family: var(--font-ui);
+  font-size: var(--size-small);
+  font-weight: 720;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.chevron {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+  transition: transform 220ms var(--ease);
+}
+
+.learnButton[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+
+/* The index card: 2px ink frame with an offset hairline twin, printed on the page colour. */
+.panel {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: var(--space-2);
+  z-index: 30;
+  min-width: 17rem;
+  padding: var(--space-2);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  isolation: isolate;
+  animation: card-in 240ms var(--ease) backwards;
+}
+
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--ink);
+  transform: translate(6px, 6px);
+  pointer-events: none;
+}
+
+.panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--paper);
+}
+
+.panelList {
+  display: grid;
+}
+
+.panelList li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.panelLink {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 3.25rem;
+  padding: 0 var(--space-3);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color var(--quick) var(--ease);
+}
+
+.panelLink:hover {
+  background: var(--hover);
+}
+
+.panelIndex {
+  color: var(--ink-3);
+  font-size: var(--size-tag);
+}
+
+.panelName {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-stretch: var(--stretch-title);
+  font-weight: 760;
+  line-height: 1.1;
+}
+
+.panelLink[aria-current="page"] .panelName {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+
+.arrow {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: square;
+  transition: transform var(--quick) var(--ease);
+}
+
+.panelLink:hover .arrow,
+.panelLink:focus-visible .arrow {
+  transform: translateX(3px);
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 -12px 0);
+    transform: none;
+  }
+}
+
+/* Phones and narrow windows: the tabs take their own row; Learn opens a full-width card under the
+   masthead instead of a small pop-over. */
 @media (max-width: 60rem) {
   .nav {
-    margin-inline: calc(var(--gutter) * -1);
-    padding-inline: var(--gutter);
+    width: calc(100% + var(--space-3));
+    margin-inline-start: calc(var(--space-3) * -1);
   }
 
-  .list {
-    display: flex;
-    width: max-content;
-    min-width: 100%;
+  .learn {
+    position: static;
+    margin-inline-start: auto;
   }
 
-  .item {
-    flex: 1 0 auto;
-  }
-
-  .link {
-    justify-content: center;
-    width: 100%;
-    padding: 0 var(--space-3);
+  .panel {
+    left: 0;
+    right: 0;
+    min-width: 0;
+    margin-inline: var(--gutter);
   }
 }
 
 @media (max-width: 34rem) {
+  .nav {
+    width: calc(100% + 0.55rem);
+    margin-inline-start: -0.55rem;
+  }
+
+  .link,
+  .learnButton {
+    padding: 0 0.55rem;
+  }
+
   .link {
-    padding: 0 0.6rem;
     font-size: 0.875rem;
+  }
+
+  .indicator {
+    left: 0.55rem;
+    right: 0.55rem;
+  }
+
+  /* The current page name under Learn stays in the button's name, visually hidden. */
+  .current {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }
 
 @media (forced-colors: active) {
-  .link[aria-current="page"] {
-    outline: 2px solid Highlight;
+  .indicator {
+    background: CanvasText;
   }
-}
-
-/* Touch screens: each area link is a full 44px target. */
-@media (pointer: coarse) {
-  .link {
-    min-height: var(--target);
+  .link[aria-current="page"],
+  .panelLink[aria-current="page"] {
+    outline: 2px solid Highlight;
   }
 }

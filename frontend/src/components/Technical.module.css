@@ -1,48 +1,35 @@
 /* Technical details: a ledger drawer. Tables are ruled, numbers tabular, code sparing. */
 .technical {
   display: grid;
-  gap: var(--space-5);
   min-width: 0;
-  padding: var(--space-5) var(--space-6);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
+  margin-top: var(--space-3);
+  border-top: 2px solid var(--ink);
   scroll-margin-top: 6rem;
-}
-
-.technical[data-open] {
-  background: var(--lift), var(--surface);
-  box-shadow: var(--shadow-raised);
-}
-
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
-}
-
-.heading {
-  font-size: var(--size-section);
-  font-weight: 680;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-  scroll-margin-top: 6rem;
-}
-
-.summary {
-  color: var(--ink-2);
-  font-size: var(--size-small);
-}
-
-.chevron {
-  font-weight: 700;
 }
 
 .body {
   display: grid;
   gap: var(--space-4);
   min-width: 0;
+  padding: var(--space-2) 0 var(--space-5);
+}
+
+/* Opens beneath its header row with the shared clip reveal (D56). */
+.body:not([hidden]) {
+  animation: reveal 280ms var(--ease) backwards;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
 }
 
 .tabs {

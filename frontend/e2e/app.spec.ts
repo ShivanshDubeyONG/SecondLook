@@ -12,7 +12,7 @@ const WIDTHS = [
   { width: 320, height: 640 },
 ] as const;
 const THEMES: Theme[] = ["dark", "light"];
-const AREAS = ["", "#results", "#how-it-works", "#failure-lab"] as const;
+const AREAS = ["", "#evidence", "#how-it-works", "#failure-lab"] as const;
 
 function watch(page: Page) {
   const errors: string[] = [];
@@ -58,7 +58,7 @@ for (const theme of THEMES) {
         await selectScenario(page, "multiple-groups");
         await open(page, { theme });
         await analyze(page);
-        for (const name of ["Show token uncertainty", "Show five sampled answers", "Show technical details"]) {
+        for (const name of ["View token uncertainty", "View five sampled answers", "View technical details"]) {
           await page.getByRole("button", { name, exact: true }).click();
         }
         await page.waitForTimeout(500);
@@ -68,14 +68,14 @@ for (const theme of THEMES) {
         expect(seen.foreign).toEqual([]);
       });
 
-      for (const hash of ["#results", "#how-it-works", "#failure-lab"]) {
+      for (const hash of ["#evidence", "#how-it-works", "#failure-lab"]) {
         test(`area ${hash} with every disclosure open (D51)`, async ({ page }) => {
           const seen = watch(page);
           await page.setViewportSize(size);
           await selectScenario(page, "idle");
           await open(page, { theme, hash });
           await page.evaluate(() => {
-            for (const d of document.querySelectorAll("details")) d.open = true;
+            for (const b of document.querySelectorAll<HTMLButtonElement>("[data-disclosure] > button[aria-expanded='false']")) b.click();
           });
           await page.waitForTimeout(500);
           expect(await horizontalOverflow(page)).toBe(0);
@@ -92,10 +92,12 @@ for (const theme of THEMES) {
         await analyze(page);
         await expect(page.getByRole("heading", { level: 2, name: "Unverified model answer", exact: true })).toBeVisible();
         await expect(page.getByText("Do not rely on this answer without checking another source.")).toBeVisible();
-        await page.getByRole("button", { name: "Show five sampled answers", exact: true }).click();
+        await page.getByRole("button", { name: "View five sampled answers", exact: true }).click();
+        // Once, beside Five sampled answers (D50); the constellation has its own short reading note (D57).
         await expect(
           page.getByText("These are raw model generations, not suggested answers. They may be false or nonsensical."),
         ).toBeVisible();
+        await expect(page.getByText("Paths show meaning-group agreement, not correctness.")).toBeVisible();
         await page.waitForTimeout(500);
         expect(await horizontalOverflow(page)).toBe(0);
         expect(await axe(page)).toEqual([]);
@@ -106,20 +108,31 @@ for (const theme of THEMES) {
   }
 }
 
-test("the footer limitations open and close from the keyboard and stay compact when closed (D51)", async ({ page }) => {
-  await selectScenario(page, "idle");
-  await open(page, { theme: "dark", hash: "#how-it-works" });
-  const footer = page.getByRole("contentinfo");
-  const summary = footer.locator("summary");
-  await expect(footer.locator("details")).not.toHaveAttribute("open");
-  const closed = (await footer.boundingBox())?.height ?? 0;
-  expect(closed).toBeLessThan(160);
-  await summary.focus();
-  await page.keyboard.press("Enter");
-  await expect(footer.locator("details")).toHaveAttribute("open");
-  await expect(footer.getByRole("listitem")).toHaveCount(6);
-  await page.keyboard.press("Space");
-  await expect(footer.locator("details")).not.toHaveAttribute("open");
+test("the footer limitations open and close from the keyboard and the colophon stays compact (D56)", async ({ page }) => {
+  for (const size of WIDTHS) {
+    await page.setViewportSize(size);
+    await selectScenario(page, "idle");
+    await open(page, { theme: "dark", hash: "#how-it-works" });
+    const footer = page.getByRole("contentinfo");
+    const trigger = footer.locator("[data-disclosure] > button");
+    await expect(trigger).toHaveAccessibleName("View Limitations · 6");
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    // Closed: identity, authorship and the limitations row, no taller than a short colophon.
+    const closed = (await footer.boundingBox())?.height ?? 0;
+    // Closed colophon: 254px at 1440 (D57), held under 280; phones stack naturally (322px at 390, 396px at 320).
+    expect(closed).toBeLessThan(size.width >= 1000 ? 280 : 420);
+    // The whole row is the target, at least 44px tall.
+    const row = await trigger.boundingBox();
+    expect(row?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expect(trigger).toBeFocused();
+    await expect(footer.getByRole("listitem")).toHaveCount(6);
+    expect(await horizontalOverflow(page)).toBe(0);
+    await page.keyboard.press("Space");
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  }
 });
 
 test("History opens as a dialog without overflow or violations", async ({ page }) => {
@@ -154,7 +167,7 @@ test("keyboard focus is visible on the skip link, the area rail and the question
   expect(await outline()).not.toMatch(/^none|0px$/);
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/#results$/);
+  await expect(page).toHaveURL(/#evidence$/);
   await expect(page.getByRole("heading", { level: 2, name: "Evaluation results" })).toBeFocused();
 });
 

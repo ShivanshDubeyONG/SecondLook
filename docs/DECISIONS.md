@@ -670,3 +670,125 @@ Answer: <answer>`; for A→B the premise is A's text and the hypothesis is B's. 
 - **History count:** on narrow screens (≤34rem) the "History" label is visually hidden, which left the saved-history count as a contextless number beside the list icon. The count is now a badge attached to the History icon; the button keeps its icon-only width and 44px height. Zero entries show no badge; desktop still shows "History N". The accessible name is unchanged: "History, N saved result(s)".
 - **Repeated header in screenshots:** a full-page Playwright capture taken after scrolling showed the sticky header midway down a long result. The page has one `<header>`, pinned to the top of the viewport at every scroll position; the full-page capture stitches the sticky header at the scroll offset. It is a screenshot artefact, not a second DOM header or a production bug, so no layout workaround was added. Long pages are captured as segmented viewport screenshots for visual evidence.
 - **Unchanged:** models, prompts, generation, sampling, scoring, calibration, thresholds, states, fixtures and every reported number.
+
+### D55 — Visual design phase: Double Vision (2026-12-11)
+
+- **Decision:** at the repository owner's request the frontend gets a dedicated visual identity: "a retro scientific field manual crossed with an editorial poster and a spatial data instrument", with double vision (an object and its second contour) as its signature. `docs/DESIGN.md` defines it: thesis, references and the GridPulse anti-reference, typography, colour, grid, rules, illustration, motion, state compositions, mobile and prohibited patterns. Visual and interaction work only, on the `frontend-visual-design` branch.
+- **Type:**
+  - The bundled Bricolage Grotesque now loads all its standard axes from the same package (`standard.css` instead of `opsz.css`), so its 75% width is the condensed poster voice.
+  - JetBrains Mono carries every technical label and value.
+  - No dependency was added, upgraded or removed.
+- **Colour:**
+  - Light ("Paper") is navy ink on warm cream; dark ("Night print") is cream ink on navy-black. Illustration plates are printed in the opposite tone.
+  - Blue now marks both the token signal and the Consistent — lower risk state (it was neutral ink). Amber and orange keep their meanings.
+  - Lavender is an editorial surface only, never a line, glyph or value colour. Focus is violet in both themes, distinct from every state colour.
+- **Composition:**
+  - Analyze is a poster: a condensed headline whose second line carries a blue outline echo (CSS generated content with empty alternative text, so the heading's accessible name is unchanged), the question field as a framed instrument input, and a portrait illustration plate. The plate shows a question, the lens, token marks, next-token branches, five sample traces, meaning groups and one unresolved trace.
+  - Analyzing is a readout: the real elapsed time and the six steps as stations on one track. The track draws in once and then stays static; no step is marked current.
+  - Each result state has its own composition: a continuous rule; a split rule; a heavy rule with an offset warning plane; a dashed rule that stops short.
+  - The three evidence readings are modular tiles on a dark gutter.
+  - How it works is a storyboard with outlined numerals, and the Failure lab a case file. Results opens with an evidence poster: AUROC on a plate tile beside the separation bars, and the reading guide on lavender.
+  - Header and footer close and open with a printed double rule.
+- **Motion:**
+  - Removed for being continuous on an idle page: the idle reading head, the rotating lens track, the pointer-following lean and the pulsing readiness dot.
+  - Drawings assemble once and settle. Loops run only while an analysis is in flight.
+  - Reduced motion shows the final drawings.
+- **Style rules (D49) kept:** no blur, glass, glow, text shadows, blend modes, CSS `url()` textures or remote assets; box shadows only as hairline rings or the two depth tokens. Offset planes are pseudo-elements. Hard-stop state rules use borders and cut-outs, not gradients. Outlined type paints its fill in the page colour over a doubled stroke (`paint-order`), so the variable font's overlapping contours never show. Paper grain was considered and left out: the style rules ban CSS textures, and the edge comes from composition and type.
+- **Tests:** `e2e/design.spec.ts` checks that:
+  - each poster title keeps its exact accessible name, and its echo has empty alternative text;
+  - idle areas leave no running animation after the entrance;
+  - the lavender surface and the focus colour differ from every state colour.
+- **Unchanged:** copy and served wording, information architecture, disclosure defaults, the backend, API contract, models, prompts, generation, sampling, NLI, combiner, calibration, thresholds, states, fixtures and every reported number. Nothing was rerun, fitted or tuned.
+
+### D56 — Product hierarchy, one disclosure language, analysis workspace, start over and the colophon (2026-12-11)
+
+A targeted pass on the D55 design: hierarchy, interaction and motion. The visual direction is kept. Frontend only, on the `frontend-visual-design` branch.
+
+- **Navigation:**
+  - Two levels. Analyze and Evidence are the product.
+  - How it works and the Failure lab sit behind one "Learn" control. It follows the WAI disclosure-navigation pattern (a button with `aria-expanded` controlling a list of links), not an application menu.
+  - Learn closes on Escape (focus returns to it), an outside click, focus leaving it, or any change of area. ArrowDown opens it on its first link. While a Learn page is shown it reads "Learn · <page>".
+  - The scrolling tab rail is gone. At ≤60rem the list opens as a full-width card under the masthead.
+- **Results renamed Evidence:**
+  - The label and the fragment are now "Evidence" and `#evidence`.
+  - `#results` still opens the page, so older links keep working. Back and Forward follow the fragments as before.
+  - The page opens with "System evidence / Not an analysis of your current question." Every number and caveat is unchanged.
+- **Current analysis kept across areas:** the result already lived in the application state; it now also has a ribbon on How it works and the Failure lab, shown only while a completed analysis exists.
+  - The ribbon shows the question, the model answer, the state and "Return to this analysis".
+  - How it works adds "Applied to this answer": token count, most surprising token and its surprisal, number of meaning groups, largest group, and estimated risk, all read from the result.
+  - The Failure lab adds "Your current analysis cannot rule out these known failure modes."
+  - The ribbon makes no request and diagnoses no failure mode.
+- **One disclosure language:**
+  - Every disclosure (result sections, Technical details, risk help, the token scale, How it works, Failure lab, Protocol detail, Limitations) is one full-row button at least 44px tall. Native `<details>` is no longer used.
+  - Each trigger shows an action word ("View" or "Hide") before the section's own label, with a framed chevron, `aria-expanded` and `aria-controls`.
+  - Content opens beneath with a 280ms clip/opacity reveal and 8px of movement. Focus stays on the trigger.
+  - The reported jump came from the result's evidence tracks calling `scrollIntoView` when a section was opened from them; that path is gone.
+  - "About this estimate" moved its own trigger by 11px when opened, because its note grew the vertically centred state row. The note now opens beneath the row.
+  - Only "Go to technical details", an explicit navigation action, scrolls.
+- **Analysis workspace:** replaces the evidence tracks (`EvidenceTracks.tsx` removed) and uses only the result's own values.
+  - A token profile with a keyboard-operable bar per token, exact values on hover or focus, the top recorded next-token alternatives, and a text summary.
+  - A five-sample constellation drawn into the real meaning groups, with each group's sample text and sample numbers.
+  - The risk position on the frozen thresholds, with each region's group-level final-test observed error labelled as group-level.
+  - No per-feature contribution is drawn: the score is stated to come from the four tracked token features (D39), with a link to Technical details.
+- **Brand mark and favicon:**
+  - Replaced by two equal strokes that cross twice and interlock around a lens with a small pupil, read as two hands or two contours meeting: the double-vision thesis reduced to one colour.
+  - Masks weave the crossings. Variants were drawn and compared at 16, 24, 32 and 64px before choosing.
+  - The SVG favicon repeats it.
+  - The strokes slide in once on load and close by 1px on hover. Reduced motion shows the final mark.
+- **Start over:**
+  - The brand link ("SecondLook — start over") returns to Analyze. It clears the question, result or replay, error and notice; closes History and every disclosure; scrolls to the top; and focuses the question field.
+  - History, the theme, readiness and the loaded models are kept, and nothing reloads.
+  - There is no cancellation endpoint, so none was invented: an analysis in flight keeps running and is shown when it finishes.
+  - A modified click keeps the browser's own behaviour.
+- **Colophon:**
+  - The footer becomes a full-bleed printed block, navy on Paper and a deeper separate surface on Night print.
+  - It carries the honesty line, the privacy line, "Built by Shivansh Dubey", "© 2026 Shivansh Dubey" and "Version <v>" in subordinate mono (it read "SecondLook <v>"). The authorship lines were requested by the repository owner.
+  - The six limitations sit behind "View Limitations · 6", unchanged.
+  - No social or repository links are added, since no verified project URL exists in the documentation.
+- **Motion:** each item plays once and settles; reduced motion disables all of it.
+  - Page-title clip reveals and rule wipes.
+  - Token bars rising, sample paths splitting into their groups, and the risk marker travelling to its position.
+  - The ribbon dropping in, the navigation bar sliding, the disclosure reveals and the logo entrance.
+- **Copy:** locked apart from:
+  - navigation labels ("Evidence", "Learn");
+  - disclosure action words;
+  - the ribbon;
+  - the Evidence scope label;
+  - footer authorship and version;
+  - workspace labels and accessible names;
+  - "View technical details" (was "Show technical details").
+
+  `UI_BEHAVIOUR.md` §9 is amended and §9a added; `DESIGN.md` is updated.
+- **Tests:**
+  - `test/hierarchy.test.tsx`: ribbon only with an analysis; return restores the result; brand reset; workspace drawn from fixture values; Evidence label.
+  - `e2e/hierarchy.spec.ts`: Learn at three widths with axe; Learn from the keyboard; direct links, `#results` and Back/Forward; a disclosure trigger-position regression across every disclosure; whole-row targets; reveal duration; start over without reload; motion settling and reduced motion.
+  - Existing tests are updated for the new names.
+- **Unchanged:** backend, API contract, served wording, models, prompts, generation, sampling, NLI, combiner, calibration, thresholds, states, fixtures and every reported number. Nothing was rerun, fitted or tuned.
+
+### D57 — Stabilisation: controls never move during entrances, one samples warning, a human brand mark (2026-12-11)
+
+A stabilisation pass on D56 before committing. Frontend only, on the `frontend-visual-design` branch.
+
+- **Disclosure movement, root cause:** each area and each result state entered with a 14px rise of its whole container (`App.tsx`), and the current-analysis ribbon dropped 6px. Both hold controls.
+  - **Measured:** a probe opened a disclosure immediately after in-app navigation and after the entrance had finished, with normal and reduced motion, at 1440, 390 and 320px. It sampled `scrollY`, the trigger's rect and the nearest animated ancestor before the click and at about 0, 50, 150, 280 and 500ms after it.
+  - **Real pointer or keyboard:** with motion on, clicking during the entrance left `scrollY` unchanged but the trigger drifted 1–2.5px as the container finished rising.
+  - **Playwright locator:** `locator.click()` waited about 1.1s for the moving element to stabilise and re-scrolled it during its retries, moving the page 288–428px. That was the large movement seen in the browser suite.
+  - **Unaffected:** reduced motion and settled pages showed no movement. Focus stayed on the trigger in every case.
+- **Correction:** containers that hold controls no longer translate. Areas, result states and the ribbon fade in, the Learn card reveals with a clip only, and History rows fade in place. Movement stays on titles, rules and drawings. After the change, all 36 measured cases moved 0px with `scrollY` unchanged, and the locator click takes about 130ms.
+  - **New test:** a browser test clicks a disclosure the moment an area appears, with motion and with reduced motion, at three widths. It requires the trigger to stay within 1px with `scrollY` unchanged at each sample time. It fails on the previous motion. The "wait until still" check stays.
+- **Samples warning shown once:** the full raw-generation warning (D50) stays beside "Five sampled answers". The analysis workspace no longer repeats it and instead carries one short reading note on its drawing: "Paths show meaning-group agreement, not correctness."
+- **Isolated test runs:** `test/hierarchy.test.tsx` had two different failures when run alone.
+  - **A real race in the test:** results arrive outside `act()`, so the answer heading could be found before the effect that moves focus to it had run; a test focusing a token bar then lost focus to the heading. The test helper now waits for that documented focus move. 20 more single-file runs gave one long burst of the second failure and otherwise passed.
+  - **A runner start-up failure:** "Vitest failed to find the current suite", raised at the first `afterEach` in `test/setup.ts` before any project or test code runs. It came in bursts and cleared without any code change. It was not reproduced by editing the test file or by running the browser suite beforehand. No project code was changed for it.
+- **Bundle:** the main chunk is about 509 kB raw (158 kB gzip). Sourcemap attribution: React DOM 207 kB, Motion 94 kB, React and the scheduler 12 kB, application code about 195 kB.
+  - **Learn and Evidence share:** their code and copy are about 45–55 kB raw (about 15 kB gzip), so lazy-loading them would bring the chunk just under 500 kB.
+  - **Why it stays as one chunk:** `content.ts` mixes the navigation labels with page copy, and an area change moves focus to the new page's heading synchronously. A Suspense boundary would delay that heading and add a loading state, which is fragile focus and layout timing for about 3% of the gzip size.
+  - **Warning kept:** the warning threshold is not raised. No bundle-analysis dependency was added.
+- **Footer:** the Limitations row now uses a reading-size label instead of the section display size, so the brand line stays the loudest thing in the colophon and Limitations is subordinate. The closed footer measures 254px at 1440px (was 264px), 322px at 390px and 396px at 320px. The browser guard is under 280px on desktop.
+- **Brand mark (replaces the D56 woven strokes, at the repository owner's request for a more human mark):** a face doing a double take.
+  - **Form:** two eyes, a level brow and a raised brow, and a short, level, slightly wry mouth. A person looking again, sceptical rather than certain. It is never a smile, so it never reads as reassurance beside a risk estimate.
+  - **Comparison:** three human directions (the double take, lowered reading glasses, an eye with a second lid) were drawn and compared at native 16, 24 and 32px in both themes. The glasses collapsed to "oo" at 16px, and the eye read as a generic visibility icon.
+  - **Size:** one colour, round strokes, no internal cuts, so no separate small-size drawing is needed.
+  - **Motion:** the raised brow lifts into place once on load and 1px more on hover or focus; the eyes glance aside while an analysis runs. Reduced motion shows the final face.
+  - **Favicon:** the SVG favicon matches it.
+- **Unchanged:** backend, API contract, served wording, models, prompts, generation, sampling, NLI, combiner, calibration, thresholds, states, fixtures and every reported number. Nothing was rerun, fitted or tuned.

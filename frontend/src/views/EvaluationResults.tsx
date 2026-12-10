@@ -65,7 +65,11 @@ export function EvaluationResults({ headingRef }: { headingRef?: Ref<HTMLHeading
   return (
     <article className={styles.section} aria-labelledby="results-heading">
       <header className={styles.intro}>
-        <h2 id="results-heading" ref={headingRef} tabIndex={-1} className={styles.title}>
+        <p className={styles.scope}>
+          <span className={`${styles.scopeLabel ?? ""} mono`}>{C.scope.label}</span>
+          <span className={styles.scopeNote}>{C.scope.note}</span>
+        </p>
+        <h2 id="results-heading" data-echo={C.heading} ref={headingRef} tabIndex={-1} className={styles.title}>
           {C.heading}
         </h2>
         <p className={styles.lead}>{C.lead}</p>
@@ -73,7 +77,8 @@ export function EvaluationResults({ headingRef }: { headingRef?: Ref<HTMLHeading
 
       <ResultsHero />
 
-      <section className={styles.block} aria-labelledby="reading-heading">
+      {/* The page's one editorial (lavender) surface: how to read what follows. */}
+      <section className={`tone-accent ${styles.block ?? ""} ${styles.aside ?? ""}`} aria-labelledby="reading-heading">
         <h3 id="reading-heading" className={styles.subheading}>
           {C.reading.heading}
         </h3>

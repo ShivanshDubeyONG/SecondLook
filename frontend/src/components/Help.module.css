@@ -1,36 +1,5 @@
 .help {
-  border-top: 1px solid var(--rule);
-}
-
-.summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-  color: var(--ink-2);
-  font-size: var(--size-small);
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-}
-
-.summary::-webkit-details-marker {
-  display: none;
-}
-
-.summary::before {
-  content: "+";
-  display: inline-block;
-  width: 1.25rem;
-  color: var(--ink-3);
-  font-weight: 400;
-}
-
-.help[open] > .summary::before {
-  content: "−";
-}
-
-.summary:hover {
-  color: var(--ink);
+  border-top: 1px solid var(--rule-strong);
 }
 
 .body {

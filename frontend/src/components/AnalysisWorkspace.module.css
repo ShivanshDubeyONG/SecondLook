@@ -1,0 +1,726 @@
+/* The analysis workspace (D56): three readings of the current answer as unequal tiles on the dark
+   gutter. The token profile spans the top; the sample constellation and the risk position share the
+   row beneath (1.15 : 1). One column below 60rem, in reading order. Measured values in mono. */
+.workspace {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--ink);
+}
+
+.heading {
+  font-size: var(--size-section);
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.question {
+  display: flex;
+  min-width: 0;
+  max-width: 46rem;
+  gap: var(--space-3);
+  align-items: baseline;
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+.questionLabel {
+  flex: none;
+  color: var(--ink-3);
+  font-size: var(--size-tag);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.questionText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-areas:
+    "tokens tokens"
+    "samples risk";
+  gap: var(--tile-gap);
+  padding: var(--tile-gap);
+  background: var(--gutter-ink);
+}
+
+.tile {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  background: var(--paper);
+}
+
+.tile[data-tile="tokens"] {
+  grid-area: tokens;
+}
+
+.tile[data-tile="samples"] {
+  grid-area: samples;
+}
+
+.tile[data-tile="risk"] {
+  grid-area: risk;
+}
+
+.tileTitle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-stretch: var(--stretch-title);
+  font-weight: 760;
+  line-height: 1.1;
+}
+
+.index {
+  color: var(--ink-3);
+  font-size: var(--size-tag);
+  font-weight: 700;
+}
+
+.reading {
+  color: var(--ink);
+  font-size: var(--size-small);
+  font-weight: 560;
+}
+
+.muted,
+.hint {
+  color: var(--ink-3);
+  font-size: var(--size-tag);
+  line-height: 1.5;
+}
+
+.caption {
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+}
+
+.caution {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--ink);
+  color: var(--ink);
+  font-size: var(--size-tag);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* --- A. token profile ---------------------------------------------------------------------- */
+
+.tokenChart {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(15rem, 1fr);
+  grid-template-areas:
+    "reading reading"
+    "chart readout"
+    "hint readout"
+    "caption caption";
+  gap: var(--space-3) var(--space-6);
+  min-width: 0;
+}
+
+.tokenChart > .reading {
+  grid-area: reading;
+}
+
+.chartArea {
+  grid-area: chart;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.hint {
+  grid-area: hint;
+}
+
+.tokenChart > .caption {
+  grid-area: caption;
+}
+
+.axis {
+  color: var(--ink-3);
+  font-size: var(--size-tag);
+}
+
+/* Long answers scroll inside the chart, never the page; each column keeps a readable width. */
+.scroller {
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+  border-bottom: 2px solid var(--ink);
+}
+
+.bars {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  min-width: 100%;
+  width: max-content;
+}
+
+.barItem {
+  display: flex;
+  flex: 1 0 2.25rem;
+  max-width: 4.5rem;
+}
+
+.bar {
+  display: grid;
+  grid-template-rows: 9rem auto;
+  gap: var(--space-1);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.bar:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.column {
+  position: relative;
+  display: block;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.fill {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 0;
+  height: var(--h);
+  background: var(--measure);
+  transform-origin: bottom;
+  animation: rise 520ms var(--ease) backwards;
+  animation-delay: calc(var(--i) * 35ms + 120ms);
+  transition: background-color var(--quick) var(--ease);
+}
+
+.clip {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: -4px;
+  height: 3px;
+  background: var(--ink);
+}
+
+.bar[data-special] .fill {
+  background: transparent;
+  border: 1.5px dashed var(--ink-3);
+}
+
+.bar:hover .fill,
+.bar[aria-pressed="true"] .fill {
+  background: var(--ink);
+}
+
+.bar[aria-pressed="true"] .column {
+  border-bottom: 3px solid var(--ink);
+}
+
+.barLabel {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar[aria-pressed="true"] .barLabel {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.readout {
+  grid-area: readout;
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 2px solid var(--ink);
+}
+
+.readoutHead {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.readoutIndex {
+  color: var(--ink-3);
+  font-size: var(--size-tag);
+}
+
+.readoutToken {
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-stretch: var(--stretch-title);
+  font-weight: 760;
+  line-height: 1.05;
+}
+
+.readoutValues {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.readoutValues dt {
+  color: var(--ink-3);
+  font-size: var(--size-tag);
+}
+
+.readoutValues dd {
+  color: var(--ink);
+  font-size: var(--size-small);
+  font-weight: 600;
+}
+
+.altHead {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--rule);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.alts {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.alts li {
+  display: grid;
+  grid-template-columns: minmax(0, 5rem) minmax(0, 1fr) 4.25rem;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--size-tag);
+}
+
+.alts li[data-chosen] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.altText {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.altBar {
+  height: 0.5rem;
+  background: var(--sunk);
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+.altBar > span {
+  display: block;
+  height: 100%;
+  background: var(--sketch-dim);
+}
+
+.alts li[data-chosen] .altBar > span {
+  background: var(--measure);
+}
+
+.alts li > .mono {
+  text-align: end;
+}
+
+/* --- B. constellation ---------------------------------------------------------------------- */
+
+.constellation {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.constellationBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.constellationSvg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.origin {
+  fill: var(--ink);
+}
+
+.originText {
+  fill: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.trace {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.6;
+}
+
+.sampleDot {
+  fill: var(--ink);
+}
+
+.groupBar {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.groupLetter {
+  fill: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.groupList {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.groupList li {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--rule-strong);
+}
+
+.groupHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  color: var(--ink);
+  font-size: var(--size-small);
+  font-weight: 650;
+}
+
+.groupHead .mono {
+  color: var(--ink-2);
+  font-size: var(--size-tag);
+  font-weight: 500;
+}
+
+.groupTag {
+  display: inline-grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  background: var(--ink);
+  color: var(--paper) !important;
+  font-weight: 700 !important;
+}
+
+.mainTag {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--ink-2);
+  text-transform: uppercase;
+}
+
+.groupText {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--ink);
+  font-size: var(--size-small);
+}
+
+.groupMembers {
+  color: var(--ink-3);
+  font-size: var(--size-tag);
+}
+
+/* --- C. risk position ---------------------------------------------------------------------- */
+
+.riskPosition {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.riskValue {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+.riskValue strong {
+  color: var(--ink);
+  font-size: 2.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.stateLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.scaleFigure {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-5) 0 0;
+}
+
+.scale {
+  position: relative;
+  height: 2.25rem;
+  box-shadow: 0 0 0 1px var(--rule-strong);
+}
+
+.region {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--state-none-wash);
+}
+
+.region[data-state="consistent"] {
+  background: var(--state-consistent-wash);
+}
+
+.region[data-state="uncertain"] {
+  background: var(--state-uncertain-wash);
+}
+
+.region[data-state="high_risk"] {
+  background: var(--state-high-wash);
+}
+
+.region[data-current] {
+  border-top: 4px solid var(--ink);
+}
+
+.threshold {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  border-left: 2px dashed var(--ink-2);
+}
+
+.marker {
+  position: absolute;
+  top: -10px;
+  bottom: -10px;
+  width: 0;
+  border-left: 3px solid var(--ink);
+}
+
+.markerLabel {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 0;
+  transform: translateX(-50%);
+  color: var(--ink);
+  font-size: var(--size-tag);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.markerLabel[data-edge="start"] {
+  transform: translateX(-4px);
+}
+
+.markerLabel[data-edge="end"] {
+  transform: translateX(calc(-100% + 4px));
+}
+
+.scaleTicks {
+  position: relative;
+  height: 1.25rem;
+  color: var(--ink-3);
+  font-size: 0.6875rem;
+}
+
+.scaleTicks span {
+  position: absolute;
+  top: 0.25rem;
+  transform: translateX(-50%);
+}
+
+.scaleCaption {
+  color: var(--ink-3);
+  font-size: var(--size-tag);
+  line-height: 1.5;
+}
+
+.groupLevel {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule-strong);
+}
+
+.groupLevelHead {
+  color: var(--ink-3);
+  font-size: var(--size-tag);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.groupLevel ul {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.groupLevel li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--size-tag);
+}
+
+.groupLevel li[data-current] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.toTechnical {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--size-small);
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.toTechnical:hover {
+  text-decoration-thickness: 2px;
+}
+
+.toTechnical svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: square;
+  transition: transform var(--quick) var(--ease);
+}
+
+.toTechnical:hover svg {
+  transform: translateY(2px);
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (max-width: 60rem) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "tokens"
+      "samples"
+      "risk";
+  }
+
+  .tokenChart {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "reading"
+      "chart"
+      "hint"
+      "readout"
+      "caption";
+  }
+}
+
+@media (max-width: 40rem) {
+  .tile {
+    padding: var(--space-4);
+  }
+
+  .constellationBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bar {
+    grid-template-rows: 7rem auto;
+  }
+
+  .question {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .questionText {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+@media (forced-colors: active) {
+  .fill,
+  .region[data-current],
+  .marker {
+    forced-color-adjust: none;
+    background: CanvasText;
+    border-color: CanvasText;
+  }
+}

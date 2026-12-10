@@ -1,35 +1,42 @@
-/* Editorial layouts for How it works, the token-only decision and the Failure lab: numbered rails,
-   strong top rules and type scale instead of boxed cards. Marks settle once and stop under reduced
-   motion; their resting position is the final drawing. */
+/* Editorial layouts for How it works, the token-only decision and the Failure lab: a magazine
+   storyboard and a case file. Hard rules, oversized outlined numerals, condensed titles, mono
+   fine print and drawings printed on plates, not boxed cards. Marks settle once and stop under
+   reduced motion; their resting position is the final drawing. Numerals carry the mono class from
+   their markup, so their display face is set with a doubled selector. */
 
 /* ── Shared ─────────────────────────────────────────────────────────── */
 .kicker {
-  color: var(--ink-3);
+  color: var(--ink-2);
   font-family: var(--font-mono);
-  font-size: var(--size-label);
+  font-size: var(--size-tag);
+  font-stretch: 100%;
   font-weight: 500;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
   text-transform: uppercase;
 }
 
 .railNumber {
-  padding-top: 0.55rem;
-  color: var(--measure-ink);
-  font-size: var(--size-label);
+  color: var(--ink-3);
+  font-size: var(--size-tag);
 }
 
+/* A drawing printed on its own plate (or the lavender surface). */
 .art {
   display: grid;
   gap: var(--space-2);
-  justify-items: start;
+  justify-items: center;
+  align-content: center;
   margin: 0;
   min-width: 0;
+  padding: clamp(1rem, 0.6rem + 1.4vw, 1.75rem);
 }
 
 /* One note per section saying its diagrams are illustrative or conceptual. */
 .sectionNote {
   color: var(--ink-3);
-  font-size: var(--size-small);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
 }
 
 .more,
@@ -37,39 +44,8 @@
   min-width: 0;
 }
 
-.moreSummary {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-  color: var(--ink);
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-}
-
-.moreSummary::-webkit-details-marker {
-  display: none;
-}
-
-.moreSummary::before {
-  content: "+";
-  display: inline-block;
-  width: 1.25rem;
-  color: var(--ink-3);
-  font-weight: 400;
-}
-
-.more[open] > .moreSummary::before,
-.inlineMore[open] > .moreSummary::before {
-  content: "−";
-}
-
-.more[open] > :not(summary),
-.inlineMore[open] > :not(summary) {
-  animation: unfold var(--settle) var(--ease-out);
-}
-
-.inlineMore > p {
+/* Disclosure triggers and their reveal come from components/Disclosure (D56). */
+.inlineMore p {
   max-width: 40rem;
   color: var(--ink-2);
 }
@@ -81,7 +57,7 @@
   color: var(--ink-2);
 }
 
-/* ── How it works: three readings ───────────────────────────────────── */
+/* ── How it works: three lenses on one answer ───────────────────────── */
 .concepts,
 .rail,
 .choices {
@@ -93,54 +69,84 @@
 .conceptList,
 .choiceList {
   display: grid;
+}
+
+/* Each reading: an outlined numeral, the text and its plate. The middle reading mirrors the
+   other two (plate left, text right), so the three read as a storyboard, not a table. */
+.concept {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr) minmax(0, 22rem);
+  grid-template-areas: "num text art";
+  align-items: center;
+  gap: var(--space-5) clamp(1.5rem, 4vw, 4.5rem);
+  padding-block: var(--space-6) var(--space-7);
   border-top: 2px solid var(--ink);
 }
 
-.concept {
-  display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr) minmax(0, 18rem);
-  align-items: center;
-  gap: var(--space-5) var(--space-6);
-  padding-block: var(--space-6);
-  border-bottom: 1px solid var(--rule);
+.concept:nth-child(2) {
+  grid-template-columns: minmax(0, 8.5rem) minmax(0, 22rem) minmax(0, 1fr);
+  grid-template-areas: "num art text";
+}
+
+/* A dashed trace runs from each numeral down to the next reading. */
+.concept:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--space-6) + 7rem);
+  bottom: 0;
+  left: 1.75rem;
+  border-inline-start: 2px dashed var(--ink-3);
 }
 
 .concept .railNumber {
+  grid-area: num;
   align-self: start;
-}
-
-/* Stagger the middle reading so the three rows do not read as one symmetrical table. */
-.concept:nth-child(2) .conceptText {
-  padding-inline-start: clamp(0rem, 5vw, 4.5rem);
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: clamp(4rem, 2.6rem + 3.4vw, 6.75rem);
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 0.8;
+  -webkit-text-stroke: 4px var(--ink);
+  paint-order: stroke fill;
 }
 
 .conceptText {
+  grid-area: text;
   min-width: 0;
+}
+
+.concept > .art {
+  grid-area: art;
+  align-self: stretch;
 }
 
 .conceptName {
   font-family: var(--font-display);
-  font-size: clamp(1.875rem, 1.35rem + 1.7vw, 3rem);
-  font-weight: 720;
-  letter-spacing: -0.04em;
-  line-height: 1;
+  font-size: var(--size-title);
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  line-height: 0.92;
 }
 
 .conceptNote {
   max-width: 34rem;
   margin-top: var(--space-3);
   padding-inline-start: var(--space-3);
-  border-inline-start: 2px solid var(--rule-strong);
+  border-inline-start: 3px solid var(--ink);
   color: var(--ink-2);
   font-size: var(--size-small);
 }
 
 .conceptLine {
-  max-width: 32ch;
+  max-width: 30ch;
   margin-top: var(--space-3);
-  color: var(--ink-2);
-  font-size: var(--size-reading);
-  line-height: 1.4;
+  color: var(--ink);
+  font-size: clamp(1.1875rem, 1.05rem + 0.4vw, 1.4375rem);
+  line-height: 1.3;
 }
 
 /* Calibrated risk: the final-test observed error of each state on one 0–1 strip. */
@@ -153,8 +159,9 @@
 }
 
 .stripCaption {
-  color: var(--ink-3);
-  font-size: var(--size-label);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
   line-height: 1.4;
 }
 
@@ -171,7 +178,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: var(--rule-strong);
+  background: var(--ink);
 }
 
 .stripMark {
@@ -185,8 +192,8 @@
 .stripAxis {
   display: flex;
   justify-content: space-between;
-  color: var(--ink-3);
-  font-size: var(--size-label);
+  color: var(--ink-2);
+  font-size: var(--size-tag);
 }
 
 .stripLegend {
@@ -205,13 +212,27 @@
 .stripLegend .mono {
   margin-inline-start: auto;
   color: var(--ink);
+  white-space: nowrap;
 }
 
-/* ── How it works: the pipeline as a rail of step names ─────────────── */
+/* ── How it works: the pipeline as a journey ────────────────────────── */
+/* Seven stations on one heavy track: each icon sits on the line in a framed cell, its number and
+   name beneath. On narrow screens the track turns and runs down the left edge. */
 .steps {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  border-top: 1px solid var(--rule-strong);
+  gap: 0 var(--space-3);
+}
+
+.steps::before {
+  content: "";
+  position: absolute;
+  top: 2.05rem;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--ink);
 }
 
 .stepItem {
@@ -219,51 +240,66 @@
   display: grid;
   align-content: start;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-3) var(--space-2) 0;
+  padding-bottom: var(--space-2);
 }
 
 .stepItem::before {
-  content: "";
-  position: absolute;
-  top: -4px;
-  left: 0;
-  width: 1px;
-  height: 8px;
-  background: var(--ink-2);
+  content: none;
+}
+
+.stepIcon {
+  position: relative;
+  justify-self: start;
+  margin-bottom: var(--space-2);
+  padding: 0.25rem;
+  border: 2px solid var(--ink);
+  background: var(--paper);
 }
 
 .stepIcon svg {
+  display: block;
   width: 2.75rem;
   height: auto;
 }
 
 .stepIndex {
   color: var(--ink-3);
-  font-size: var(--size-label);
+  font-size: var(--size-tag);
 }
 
 .stepName {
-  font-size: var(--size-small);
-  font-weight: 600;
-  line-height: 1.25;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-stretch: var(--stretch-title);
+  font-weight: 700;
+  line-height: 1.15;
 }
 
 /* ── How it works: design choices on a numbered rail ────────────────── */
 .choice {
   display: grid;
-  grid-template-columns: 3.5rem minmax(0, 0.85fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 8.5rem) minmax(0, 0.85fr) minmax(0, 1.15fr);
   align-items: baseline;
-  gap: var(--space-2) var(--space-6);
+  gap: var(--space-2) clamp(1.5rem, 4vw, 4.5rem);
   padding-block: var(--space-5);
-  border-bottom: 1px solid var(--rule);
+  border-top: 1px solid var(--rule-strong);
+}
+
+.choice:first-child {
+  border-top: 2px solid var(--ink);
+}
+
+.choice .railNumber {
+  font-size: var(--size-label);
 }
 
 .choiceTerm {
   font-family: var(--font-display);
-  font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2.125rem);
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  line-height: 1;
 }
 
 .choiceBody {
@@ -278,15 +314,16 @@
   display: grid;
   gap: var(--space-4);
   min-width: 0;
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--rule);
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--ink);
 }
 
 .decisionHeading {
-  font-size: clamp(1.5rem, 1.25rem + 0.8vw, 2.125rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-size: var(--size-title);
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  line-height: 0.95;
 }
 
 .decisionLead {
@@ -302,13 +339,14 @@
   min-width: 0;
   margin: 0;
   padding-block: var(--space-4);
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--rule);
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
 }
 
 .decisionAxis {
-  color: var(--ink-3);
-  font-size: var(--size-label);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
 }
 
 .dRows {
@@ -325,7 +363,7 @@
 
 .dRow dt {
   grid-area: label;
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.25;
 }
 
@@ -372,10 +410,9 @@
 
 .dInterval {
   position: absolute;
-  top: calc(50% - 1px);
-  height: 3px;
-  border-radius: 2px;
-  background: var(--measure-ink);
+  top: calc(50% - 1.5px);
+  height: 4px;
+  background: var(--measure);
   transform-origin: left;
   animation: grow 700ms var(--ease-out) both;
 }
@@ -392,14 +429,14 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--measure-ink);
+  background: var(--measure);
   transform: translate(-50%, -50%);
   animation: slide 900ms var(--ease-out) both;
 }
 
 .dDot[data-reported] {
   border: 2px solid var(--ink-2);
-  background: var(--surface);
+  background: var(--paper);
 }
 
 .dValue {
@@ -417,7 +454,7 @@
   grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) minmax(0, 15rem);
   column-gap: var(--space-5);
   color: var(--ink-3);
-  font-size: var(--size-label);
+  font-size: var(--size-tag);
 }
 
 .dTickRow {
@@ -445,6 +482,7 @@
   font-size: var(--size-label);
 }
 
+/* The decision itself, set as a poster line. */
 .verdict {
   display: grid;
   grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
@@ -453,17 +491,21 @@
 }
 
 .verdictLabel {
-  color: var(--ink-3);
-  font-size: var(--size-label);
-  font-weight: 600;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .verdictValue {
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
-  font-weight: 720;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
+  font-size: clamp(2.25rem, 1.6rem + 2vw, 3.75rem);
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  line-height: 1;
 }
 
 .verdictWhy {
@@ -478,45 +520,52 @@
   padding-inline-start: 1.25rem;
   color: var(--ink-2);
   font-size: var(--size-small);
-  list-style: disc;
+  list-style: square;
 }
 
-/* ── Failure lab: a ledger of case studies ──────────────────────────── */
+/* ── Failure lab: a case file ───────────────────────────────────────── */
+/* Each case is a documented incident: a heavy rule, an oversized outlined case number, a blunt
+   title, "what happens" and "why" as two disciplined columns, measured evidence in mono, the
+   conceptual drawing on a plate and the example folded beneath. */
 .ledger {
   display: grid;
-  border-top: 2px solid var(--ink);
 }
 
 .entry {
   display: grid;
-  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) minmax(0, 13rem);
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) minmax(0, 16rem);
   align-items: start;
-  gap: var(--space-4) var(--space-7);
-  padding-block: var(--space-7) var(--space-6);
-  border-bottom: 1px solid var(--rule);
+  gap: var(--space-4) clamp(1.5rem, 4vw, 4rem);
+  padding-block: var(--space-5) var(--space-7);
+  border-top: 3px solid var(--ink);
 }
 
-.entryNumber {
+.entry .entryNumber {
   grid-row: span 2;
-  color: var(--ink-3);
-  font-size: clamp(2.75rem, 2rem + 2.6vw, 4.5rem);
-  font-weight: 300;
-  letter-spacing: -0.06em;
-  line-height: 0.85;
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 3rem + 4vw, 8rem);
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.78;
+  -webkit-text-stroke: 4px var(--ink);
+  paint-order: stroke fill;
 }
 
 .entryBody {
   display: grid;
   gap: var(--space-4);
-  max-width: 46rem;
+  max-width: 48rem;
   min-width: 0;
 }
 
 .entryTitle {
-  font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.625rem);
-  font-weight: 720;
-  letter-spacing: -0.04em;
-  line-height: 1.02;
+  font-size: clamp(2rem, 1.4rem + 2vw, 3.5rem);
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  line-height: 0.92;
 }
 
 .entryFacts {
@@ -525,10 +574,18 @@
   gap: var(--space-5);
 }
 
+.entryFacts > div {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--rule-strong);
+}
+
 .entryFacts dt {
-  color: var(--ink-3);
-  font-size: var(--size-label);
-  font-weight: 600;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .entryFacts dd {
@@ -540,25 +597,19 @@
   display: grid;
   grid-column: 3;
   grid-row: 1 / span 2;
-  gap: var(--space-2);
-  justify-items: start;
+  justify-items: center;
   margin: 0;
-  padding-top: var(--space-2);
+  padding: var(--space-4);
 }
 
 .entryMore {
   grid-column: 2;
-  max-width: 46rem;
+  max-width: 48rem;
 }
 
+/* A section-level disclosure: its trigger row carries the 2px rule. */
 .moreCases {
-  display: grid;
-  gap: var(--space-4);
-}
-
-/* Closed, the hidden content slot still counts as a grid row; without this its gap stays. */
-.moreCases:not([open]) {
-  gap: 0;
+  min-width: 0;
 }
 
 .moreList {
@@ -581,9 +632,10 @@
 }
 
 .moreTitle {
-  font-size: 1.125rem;
-  font-weight: 680;
-  letter-spacing: -0.015em;
+  font-size: 1.375rem;
+  font-stretch: var(--stretch-title);
+  font-weight: 750;
+  letter-spacing: -0.005em;
 }
 
 /* ── Motion ─────────────────────────────────────────────────────────── */
@@ -609,51 +661,87 @@
 /* ── Narrower screens ───────────────────────────────────────────────── */
 @media (max-width: 72rem) {
   .entry {
-    grid-template-columns: minmax(0, 5rem) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 6rem) minmax(0, 1fr);
   }
 
   /* Text, drawing, then the example, all in the second column. */
-  .entryNumber {
+  .entry .entryNumber {
     grid-row: auto;
   }
 
   .entryArt {
     grid-column: 2;
     grid-row: auto;
-    padding-top: 0;
+    justify-self: start;
   }
 }
 
 @media (max-width: 60rem) {
-  .concept {
-    grid-template-columns: 2.5rem minmax(0, 1fr);
+  .concept,
+  .concept:nth-child(2) {
+    grid-template-columns: minmax(0, 4.5rem) minmax(0, 1fr);
+    grid-template-areas:
+      "num text"
+      "num art";
+    padding-block: var(--space-5) var(--space-6);
   }
 
-  .concept > :last-child {
-    grid-column: 2;
+  .concept:not(:last-child)::after {
+    top: calc(var(--space-5) + 5rem);
+    left: 1.1rem;
   }
 
-  .concept:nth-child(2) .conceptText {
-    padding-inline-start: 0;
+  .concept .railNumber {
+    font-size: 3.75rem;
+    -webkit-text-stroke-width: 3px;
+  }
+
+  .concept > .art {
+    justify-self: stretch;
   }
 
   .choice {
-    grid-template-columns: 2.5rem minmax(0, 1fr);
+    grid-template-columns: minmax(0, 4.5rem) minmax(0, 1fr);
   }
 
   .choiceBody {
     grid-column: 2;
   }
 
+  /* The track turns: stations run down the left edge, icon, number and name on one line. */
   .steps {
-    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-    row-gap: var(--space-3);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
   }
 
-  /* Once the steps wrap, only the first row sits on the rail; a tick on any later row would
-     hang in empty space. The numbered order carries the sequence. */
+  .steps::before {
+    top: 0;
+    bottom: 0;
+    left: 1.7rem;
+    right: auto;
+    width: 2px;
+    height: auto;
+  }
+
+  .stepItem {
+    grid-template-columns: auto 2.25rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    padding-bottom: 0;
+  }
+
+  /* Once the steps wrap, no step keeps a tick that no rail connects; the turned track and the
+     numbered order carry the sequence. */
   .stepItem::before {
     content: none;
+  }
+
+  .stepIcon {
+    margin-bottom: 0;
+  }
+
+  .stepIcon svg {
+    width: 2.5rem;
   }
 }
 
@@ -696,11 +784,11 @@
 
   .entry {
     grid-template-columns: minmax(0, 1fr);
-    padding-block: var(--space-6) var(--space-5);
+    padding-block: var(--space-4) var(--space-6);
   }
 
-  .entryNumber {
-    font-size: 2.5rem;
+  .entry .entryNumber {
+    font-size: 4.5rem;
   }
 
   .entryArt,
@@ -708,8 +796,20 @@
     grid-column: 1;
   }
 
+  .entryArt {
+    justify-self: stretch;
+  }
+
   .entryFacts {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
+  }
+}
+
+@media (forced-colors: active) {
+  .concept .railNumber,
+  .entry .entryNumber {
+    color: CanvasText;
+    -webkit-text-stroke: 0;
   }
 }

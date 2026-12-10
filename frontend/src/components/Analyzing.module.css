@@ -1,58 +1,62 @@
-/* Analyzing: the live mark, the real elapsed time, an indeterminate activity rule and the static
-   list of steps. No step is highlighted and there is no percentage. */
+/* Analyzing: an instrument readout under a heavy rule. The live mark, a condensed heading, the
+   real elapsed time in a framed mono cell, an indeterminate scan line, and the six steps as
+   stations on one track. The track and stations draw in once and then stay still: no station is
+   highlighted, nothing travels along the track and there is no percentage (the backend reports no
+   progress). */
 .analyzing {
   display: grid;
   gap: var(--space-5);
-  padding: var(--space-6);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
-  background: var(--lift), var(--surface);
-  box-shadow: var(--shadow-raised);
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--ink);
 }
 
 .head {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
+  align-items: start;
   gap: var(--space-4);
 }
 
 .mark {
+  margin-top: 0.35rem;
   color: var(--measure);
 }
 
 .titles {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .heading {
-  font-size: clamp(1.5rem, 1.2rem + 1vw, 2.125rem);
-  font-weight: 680;
-  letter-spacing: -0.025em;
+  font-size: clamp(2.25rem, 1.2rem + 3.4vw, 4.25rem);
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 0.9;
 }
 
 .line {
   color: var(--ink-2);
+  font-size: var(--size-reading);
 }
 
+/* Elapsed: the only live number, a real clock. */
 .elapsed {
-  align-self: start;
-  min-width: 3.5rem;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--rule-strong);
-  border-radius: 999px;
+  min-width: 4.5rem;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--ink);
   color: var(--ink);
-  font-size: var(--size-body);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.1;
   text-align: center;
 }
 
-/* An indeterminate rule: a short segment sweeping a hairline. It states activity, not progress. */
+/* An indeterminate scan line: activity, not progress. */
 .activity {
   position: relative;
   height: 2px;
   overflow: hidden;
-  border-radius: 2px;
   background: var(--rule);
 }
 
@@ -60,10 +64,9 @@
   position: absolute;
   inset-block: 0;
   left: 0;
-  width: 22%;
-  border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--measure), transparent);
-  animation: sweep 1.8s var(--ease) infinite;
+  width: 18%;
+  background: var(--measure);
+  animation: sweep 2.2s var(--ease) infinite;
 }
 
 @keyframes sweep {
@@ -71,7 +74,7 @@
     transform: translateX(-100%);
   }
   to {
-    transform: translateX(460%);
+    transform: translateX(560%);
   }
 }
 
@@ -81,34 +84,85 @@
 }
 
 .stagesLabel {
-  color: var(--ink-3);
-  font-size: var(--size-label);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
+/* The track: six stations on one rule, read left to right (top to bottom on phones). */
 .stageList {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  background: var(--rule);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0 var(--space-2);
+}
+
+.stageList::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--ink);
+  transform-origin: left;
+  animation: track 900ms var(--ease-out) both;
+}
+
+@keyframes track {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 .stage {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  background: var(--surface);
-  color: var(--ink-2);
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding-top: var(--space-5);
+  color: var(--ink);
   font-size: var(--size-small);
+  font-weight: 600;
+  line-height: 1.25;
+  animation: station 520ms var(--ease-out) both;
+}
+
+/* Each station: a ring on the track. All six are drawn the same. */
+.stage::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.stage:nth-child(2) {
+  animation-delay: 90ms;
+}
+.stage:nth-child(3) {
+  animation-delay: 180ms;
+}
+.stage:nth-child(4) {
+  animation-delay: 270ms;
+}
+.stage:nth-child(5) {
+  animation-delay: 360ms;
+}
+.stage:nth-child(6) {
+  animation-delay: 450ms;
 }
 
 .stageNumber {
-  flex: none;
   color: var(--ink-3);
-  font-size: 0.75rem;
+  font-size: var(--size-tag);
+  font-weight: 500;
 }
 
 .note,
@@ -120,14 +174,10 @@
 .long {
   color: var(--ink-2);
   padding-inline-start: var(--space-3);
-  border-inline-start: 2px solid var(--state-uncertain);
+  border-inline-start: 3px solid var(--state-uncertain);
 }
 
-@media (max-width: 34rem) {
-  .analyzing {
-    padding: var(--space-4);
-  }
-
+@media (max-width: 44rem) {
   .head {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -137,7 +187,45 @@
     justify-self: start;
   }
 
+  /* Phones: the track runs down the left edge. */
   .stageList {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-inline-start: var(--space-5);
+  }
+
+  .stageList::before {
+    top: 0;
+    bottom: 0;
+    left: 5px;
+    right: auto;
+    width: 2px;
+    height: auto;
+    transform-origin: top;
+    animation-name: track-down;
+  }
+
+  .stage {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    align-items: baseline;
+    padding-top: 0;
+  }
+
+  .stage::before {
+    top: 0.3rem;
+    left: calc(var(--space-5) * -1);
+  }
+}
+
+@keyframes station {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes track-down {
+  from {
+    transform: scaleY(0);
   }
 }

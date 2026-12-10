@@ -16,6 +16,7 @@ import {
 } from "../lib/evidence.ts";
 import { formatNats, formatProbability, formatRisk, visibleWhitespace } from "../lib/format.ts";
 import { CopyValue } from "./CopyValue.tsx";
+import { FoldHead } from "./Fold.tsx";
 import { StateGlyph } from "./StateGlyph.tsx";
 import styles from "./Technical.module.css";
 
@@ -721,30 +722,17 @@ export function Technical({
 
   return (
     <section className={styles.technical} aria-labelledby="technical-heading" data-open={open || undefined}>
-      <div className={styles.head}>
-        <div>
-          <h3 id="technical-heading" className={styles.heading}>
-            {T.heading}
-          </h3>
-          <p className={styles.summary}>{T.summary}</p>
-        </div>
-        <button
-          type="button"
-          className="btn"
-          aria-expanded={open}
-          aria-controls={`${base}-body`}
-          aria-label={open ? T.hide : T.show}
-          onClick={() => {
-            if (onToggle) onToggle();
-            else setOpenState((o) => !o);
-          }}
-        >
-          {open ? COPY.result.details.hide : COPY.result.details.show}
-          <span aria-hidden="true" className={styles.chevron}>
-            {open ? "−" : "+"}
-          </span>
-        </button>
-      </div>
+      <FoldHead
+        id="technical"
+        heading={T.heading}
+        summary={T.summary}
+        open={open}
+        controls={`${base}-body`}
+        onToggle={() => {
+          if (onToggle) onToggle();
+          else setOpenState((o) => !o);
+        }}
+      />
       <div id={`${base}-body`} hidden={!open} className={styles.body}>
         {open && (
           <>

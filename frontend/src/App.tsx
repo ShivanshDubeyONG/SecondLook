@@ -19,6 +19,7 @@ import {
 } from "./api/client.ts";
 import type { About, AppResult, HistoryList } from "./api/types.ts";
 import styles from "./App.module.css";
+import { AnalysisRibbon } from "./components/AnalysisRibbon.tsx";
 import { Analyzing } from "./components/Analyzing.tsx";
 import { Footer } from "./components/Footer.tsx";
 import { Header, readinessText, type Readiness } from "./components/Header.tsx";
@@ -90,6 +91,8 @@ export function App({ dev }: { dev?: DevHooks }) {
   const historyButton = useRef<HTMLButtonElement>(null);
   const autoSubmitted = useRef(false);
   const noticeId = useRef(0);
+  // Bumped by Start over: remounts the Analyze poster and the footer, closing their disclosures.
+  const [resetKey, setResetKey] = useState(0);
 
   // Theme: apply now, and follow the system while the setting is "system".
   useEffect(() => {
@@ -322,6 +325,30 @@ export function App({ dev }: { dev?: DevHooks }) {
     });
   }
 
+  // The brand link (D56): start over on Analyze. Clears the question, the shown result or replay, any
+  // notice and every open disclosure or drawer; keeps History, the theme, readiness and the loaded
+  // models. There is no cancellation, so an analysis in flight is left to finish and stays shown.
+  function startOver() {
+    setHistoryOpen(false);
+    setReplay(null);
+    setNotice(null);
+    setSave(false);
+    if (live.kind !== "analyzing") {
+      setLive({ kind: "idle" });
+      setQuestion("");
+    }
+    setResetKey((k) => k + 1);
+    setAnnouncement(COPY.brand.announce);
+    shownView.current = "analyze";
+    setView("analyze");
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      const field = document.getElementById("question");
+      if (field instanceof HTMLTextAreaElement && !field.disabled) field.focus();
+      else document.getElementById("main")?.focus();
+    });
+  }
+
   const form = (
     <QuestionForm
       question={question}
@@ -339,8 +366,10 @@ export function App({ dev }: { dev?: DevHooks }) {
   );
 
   const tagline = about?.honesty.tagline ?? COPY.fallbackTagline;
-  // Areas and states enter with a short rise; nothing waits on an exit, so focus moves at once.
-  const enter = { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 } };
+  // Areas and states fade in; nothing waits on an exit, so focus moves at once. The containers hold
+  // controls, so they never translate (D57): a control must not be moving when it can be clicked.
+  // Movement belongs to titles, rules and drawings.
+  const enter = { initial: { opacity: 0 }, animate: { opacity: 1 } };
 
   return (
     <MotionConfig reducedMotion="user" transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}>
@@ -364,6 +393,7 @@ export function App({ dev }: { dev?: DevHooks }) {
             void refreshHistory();
           }}
           historyButtonRef={historyButton}
+          onStartOver={startOver}
         />
         <main id="main" className={styles.main} tabIndex={-1}>
           <h1 className="sr-only">{COPY.product}</h1>
@@ -374,6 +404,16 @@ export function App({ dev }: { dev?: DevHooks }) {
           )}
           {view !== "analyze" && (
             <motion.div key={view} {...enter}>
+              {/* Learn pages carry the current analysis, when there is one, with a way back to it. */}
+              {shown && (view === "how-it-works" || view === "failure-lab") && (
+                <AnalysisRibbon
+                  result={shown}
+                  variant={view === "how-it-works" ? "how" : "lab"}
+                  onReturn={() => {
+                    setView("analyze");
+                  }}
+                />
+              )}
               {view === "results" && <EvaluationResults headingRef={viewHeading} />}
               {view === "how-it-works" && <HowItWorks headingRef={viewHeading} />}
               {view === "failure-lab" && <FailureLab headingRef={viewHeading} />}
@@ -405,15 +445,22 @@ export function App({ dev }: { dev?: DevHooks }) {
               onAskAnother={askAnother}
             />
           ) : (
-            <motion.section key="ask" className={styles.ask} data-live={live.kind} aria-labelledby={live.kind === "analyzing" ? undefined : "ask-heading"} {...enter}>
+            <motion.section key={`ask-${String(resetKey)}`} className={styles.ask} data-live={live.kind} aria-labelledby={live.kind === "analyzing" ? undefined : "ask-heading"} {...enter}>
+              {/* The poster headline spans the page; its second line carries an outline echo drawn
+                  by CSS from data-echo, with empty alternative text so it is never read twice. */}
+              {live.kind !== "analyzing" && (
+                <h2 id="ask-heading" className={styles.headline}>
+                  <span className={styles.first}>{COPY.ask.headline}</span>{" "}
+                  <span className={styles.accent} data-echo={COPY.ask.headlineAccent}>
+                    {COPY.ask.headlineAccent}
+                  </span>
+                </h2>
+              )}
               <div className={styles.askMain}>
                 {live.kind === "analyzing" ? (
                   <Analyzing startedAt={live.startedAt} />
                 ) : (
                   <div className={styles.intro}>
-                    <h2 id="ask-heading" className={styles.headline}>
-                      <span>{COPY.ask.headline}</span> <span className={styles.accent}>{COPY.ask.headlineAccent}</span>
-                    </h2>
                     <p className={styles.tagline}>{tagline}</p>
                     <p className={styles.support}>{COPY.ask.support}</p>
                   </div>
@@ -433,14 +480,16 @@ export function App({ dev }: { dev?: DevHooks }) {
                 {live.kind !== "analyzing" && <Help about={about} />}
               </div>
               <figure className={styles.illustration}>
-                <UncertaintyLens mode={live.kind === "analyzing" ? "analyzing" : "idle"} />
+                <div className={`plate ${styles.plate ?? ""}`}>
+                  <UncertaintyLens mode={live.kind === "analyzing" ? "analyzing" : "idle"} />
+                </div>
                 <figcaption className={styles.caption}>{COPY.lens.caption}</figcaption>
               </figure>
             </motion.section>
           )}
         </main>
-        <Footer limitations={limitations} version={about?.app_version ?? null} />
       </div>
+      <Footer key={resetKey} limitations={limitations} version={about?.app_version ?? null} />
       {historyOpen && (
         <HistoryDrawer
           state={history}

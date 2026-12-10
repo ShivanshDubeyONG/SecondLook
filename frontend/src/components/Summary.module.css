@@ -1,17 +1,19 @@
-/* Layer one of a result. A full-width answer stage with a state-coloured horizon along its lower
-   edge and a measurement field beneath the answer; then the verdict row: the state marker with the
-   state and risk, and the explanation with the final-test context. */
+/* Layer one of a result: the readout. The question in fine print, the model answer as the largest
+   type on the page, its token measurements beneath, then a state rule and the verdict: the state
+   marker with the state and risk, and the explanation with the final-test context. Each state has
+   its own composition inside this one system (docs/DESIGN.md §8):
+   - consistent: convergence, one continuous rule;
+   - uncertain: a split rule with an unresolved gap;
+   - high risk: a heavy rule and an offset warning plane behind the verdict;
+   - can't tell: a broken, dashed rule that stops short. */
 .summary {
   --state-color: var(--ink);
   --state-wash: transparent;
+  position: relative;
   display: grid;
   gap: 0;
   min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-raised);
+  isolation: isolate;
 }
 
 .summary[data-state="consistent"] {
@@ -39,23 +41,42 @@
   display: grid;
   gap: var(--space-3);
   min-width: 0;
-  padding: clamp(1.5rem, 1rem + 2.5vw, 3.5rem) clamp(1.25rem, 0.8rem + 3vw, 4rem) clamp(2rem, 1.4rem + 2vw, 3.25rem);
-  background:
-    radial-gradient(120% 90% at 0% 100%, var(--state-wash), transparent 60%),
-    var(--lift),
-    var(--surface);
+  padding-block: clamp(0.5rem, 0.2rem + 1vw, 1.25rem) clamp(1.75rem, 1.2rem + 2vw, 3rem);
 }
 
-/* The horizon: a state-coloured line along the stage's lower edge, strongest at the left. */
+/* The state rule along the stage's lower edge. */
 .horizon {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--state-color), color-mix(in srgb, var(--state-color) 35%, transparent) 55%, transparent);
+  height: 4px;
+  background: var(--state-color);
   transform-origin: left;
   animation: draw 900ms var(--ease-out) both;
+}
+
+/* Uncertain: the rule is split, an unresolved gap cut into it. */
+.summary[data-state="uncertain"] .horizon::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 57%;
+  width: 4%;
+  background: var(--paper);
+}
+
+.summary[data-state="high_risk"] .horizon {
+  height: 7px;
+}
+
+/* Can't tell: a broken circuit, a dashed rule that stops short. */
+.summary[data-state="not_assessed"] .horizon {
+  right: 28%;
+  height: 0;
+  border-top: 3px dashed var(--state-color);
+  background: none;
 }
 
 @keyframes draw {
@@ -69,23 +90,47 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-1) var(--space-3);
-  max-width: 60rem;
+  max-width: 62rem;
   margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--rule);
   color: var(--ink-2);
   font-size: var(--size-reading);
 }
 
 .questionLabel {
   color: var(--ink-3);
-  font-size: var(--size-label);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .label {
-  color: var(--ink-3);
-  font-family: var(--font-ui);
-  font-size: var(--size-label);
-  font-weight: 560;
-  letter-spacing: 0;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  font-stretch: 100%;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* High risk: "Unverified model answer" in full ink behind an orange key. */
+.summary[data-state="high_risk"] .label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.summary[data-state="high_risk"] .label::before {
+  content: "";
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--state-high);
 }
 
 .label:focus-visible {
@@ -93,29 +138,30 @@
 }
 
 .answer {
-  max-width: 22ch;
+  max-width: 20ch;
   color: var(--ink);
   font-family: var(--font-display);
   font-size: var(--size-answer);
-  font-weight: 680;
-  letter-spacing: -0.045em;
-  line-height: 1;
+  font-stretch: 80%;
+  font-weight: 760;
+  letter-spacing: -0.015em;
+  line-height: 0.92;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
 .answer[data-length="medium"] {
-  max-width: 30ch;
-  font-size: clamp(1.9rem, 1.3rem + 2.2vw, 3.25rem);
-  letter-spacing: -0.03em;
-  line-height: 1.08;
+  max-width: 28ch;
+  font-size: clamp(2rem, 1.3rem + 2.6vw, 3.75rem);
+  line-height: 1;
 }
 
 .answer[data-length="long"] {
   max-width: 62ch;
   font-size: var(--size-answer-long);
+  font-stretch: 92%;
   font-weight: 560;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   line-height: 1.3;
 }
 
@@ -136,12 +182,32 @@
   font-size: var(--size-label);
 }
 
+/* The verdict: marker and state on the left, interpretation on the right. */
 .verdict {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: var(--space-6) clamp(1.5rem, 4vw, 4rem);
-  padding: clamp(1.5rem, 1rem + 2vw, 2.75rem) clamp(1.25rem, 0.8rem + 3vw, 4rem);
-  border-top: 1px solid var(--rule);
+  gap: var(--space-6) clamp(1.5rem, 4vw, 4.5rem);
+  padding-block: clamp(1.5rem, 1rem + 2vw, 2.75rem);
+}
+
+/* High risk: the verdict sits on a warning plane printed out of register (offset, not an alert
+   box): a wash field framed by a heavy orange edge, with a hairline copy of the frame displaced. */
+.summary[data-state="high_risk"] .verdict {
+  margin-top: var(--space-5);
+  padding-inline: clamp(1rem, 0.5rem + 2vw, 2.25rem);
+  border: 2px solid var(--state-high);
+  background: var(--state-wash);
+}
+
+.summary[data-state="high_risk"] .verdict::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border: 1px solid var(--state-high);
+  transform: translate(9px, 9px);
+  pointer-events: none;
 }
 
 .state {
@@ -149,6 +215,32 @@
   align-items: center;
   gap: var(--space-5);
   min-width: 0;
+}
+
+.stateColumn {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Opens beneath the state row with the shared disclosure reveal (D56). */
+.riskHelp {
+  animation: help-in 280ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes help-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riskHelp {
+    animation: none;
+  }
 }
 
 .stateText {
@@ -163,18 +255,19 @@
   gap: var(--space-2);
   color: var(--state-color);
   font-size: var(--size-state);
-  font-weight: 720;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  line-height: 0.95;
 }
 
 /* High risk only: the instruction to check another source, set in full ink directly under the
    state so it reads as part of the verdict, not as a separate alert. */
 .instruction {
-  max-width: 32ch;
+  max-width: 30ch;
   color: var(--ink);
   font-size: var(--size-reading);
-  font-weight: 640;
+  font-weight: 700;
   line-height: 1.3;
   text-wrap: pretty;
 }
@@ -188,9 +281,10 @@
   display: block;
   margin-block: var(--space-1);
   color: var(--ink);
-  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.375rem);
+  font-size: clamp(2rem, 1.5rem + 1.4vw, 2.875rem);
   font-weight: 600;
-  line-height: 1.1;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
 }
 
 .explain {
@@ -213,19 +307,24 @@
 .observation {
   max-width: 46rem;
   padding-inline-start: var(--space-3);
-  border-inline-start: 2px solid var(--state-color);
+  border-inline-start: 3px solid var(--state-color);
   color: var(--ink-2);
   font-size: var(--size-small);
 }
 
 .observationLabel {
   color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
   font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .honesty {
   color: var(--ink-3);
-  font-size: var(--size-label);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
 }
 
 .note {
@@ -253,14 +352,22 @@
 }
 
 @media (max-width: 34rem) {
+  /* Phones: the marker stays beside the state, the state text wraps in the remaining column. */
   .state {
-    flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--space-3);
   }
 
   .stateLabel {
-    font-size: 1.75rem;
+    font-size: 2.25rem;
+  }
+
+  .summary[data-state="high_risk"] .verdict {
+    margin-inline-end: 7px;
+  }
+
+  .summary[data-state="high_risk"] .verdict::before {
+    transform: translate(6px, 6px);
   }
 }
 

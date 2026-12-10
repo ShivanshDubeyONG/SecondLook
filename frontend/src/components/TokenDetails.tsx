@@ -6,6 +6,7 @@ import type { About, AppResult } from "../api/types.ts";
 import { COPY } from "../copy.ts";
 import { BINS, LEVEL_WORDS, type Level, type MarkMode } from "../lib/levels.ts";
 import type { SegmentPlan } from "../lib/segments.ts";
+import { DisclosureButton } from "./Disclosure.tsx";
 import styles from "./TokenDetails.module.css";
 import { Segmented } from "./Segmented.tsx";
 import { TokenMarks } from "./TokenMarks.tsx";
@@ -94,17 +95,14 @@ export function TokenDetails(props: {
             <span>
               {COPY.marks.scale} · {COPY.marks.modes[mode]}
             </span>
-            <button
-              type="button"
-              className="link-button"
-              aria-expanded={rangesOpen}
-              aria-controls="scale-ranges"
-              onClick={() => {
+            <DisclosureButton
+              label={COPY.marks.scaleToggle}
+              open={rangesOpen}
+              controls="scale-ranges"
+              onToggle={() => {
                 setRangesOpen((open) => !open);
               }}
-            >
-              {COPY.marks.scaleToggle}
-            </button>
+            />
           </figcaption>
           <ol className={styles.bins}>
             {LEVELS.map((level) => (

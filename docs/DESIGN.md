@@ -1,0 +1,188 @@
+# SecondLook — Visual Design System
+
+Status: the design language of the frontend from the visual-design phase (D55) onward. It governs appearance only. Wording, data, states and behaviour are fixed by `docs/UI_BEHAVIOUR.md` and `docs/PRODUCT_SPEC.md` and do not change for design reasons.
+
+## 1. Thesis: Double Vision
+
+SecondLook is a local scientific instrument that lets someone look at an answer twice. The visual world is a **retro scientific field manual crossed with an editorial poster and a spatial data instrument**.
+
+The signature is **double vision**: one confident object shown together with its second contour. It appears as:
+
+- the brand mark: a face doing a double take, one brow level and one raised (D57);
+- offset outline echoes behind key type;
+- a second ring displaced by the estimated risk;
+- five parallel sample traces that split and converge;
+- misregistered print plates behind a warning.
+
+Every page should say "look again" before a word is read.
+
+What it is not: a chatbot, an AI-magic product, a monitoring dashboard or a truth detector. Nothing in the visual language suggests that an answer is verified.
+
+## 2. References and anti-references
+
+| Source | Taken | Left behind |
+|---|---|---|
+| Editorial surf-club poster (warm paper, navy, condensed type) | Enormous condensed display type, warm paper with deep navy, asymmetric poster composition, large flat illustration plates, confident cropping, fine-print technical labels, printed character (crop marks, double rules) | Surfboards, sun and literal ocean imagery. Waves become token traces, sample trajectories, threshold lines and meaning-group paths. |
+| Modular editorial data layout (bento with dark gutters) | Tiles of different sizes on strong dark gutters, large values over very small labels, mini charts inside tiles, one pastel editorial surface | A bento grid everywhere: tiles appear only where real values sit side by side (evidence tracks, Results). |
+| Front-end style survey | Editorial brutalism (hard rules, raw type scale), spatial UI (plates and depth through offset, not blur) | Neumorphism and liquid glass: they fight contrast, clarity and scientific trust. |
+| Design workflow | Define the language first, use references, inspect the rendered page, iterate from screenshots | The meme presentation. |
+
+**GridPulse is an explicit anti-reference.** It is an operational digital-twin dashboard. SecondLook must not inherit any of its visual DNA:
+
+- a permanent left sidebar;
+- a dense top control strip;
+- pale-blue selected navigation;
+- grids of equal bordered metric cards;
+- white rectangles on a grey canvas;
+- many small status badges;
+- an operations-centre tone;
+- empty cards waiting for data;
+- grey hairlines around every object;
+- clinical geometric-sans corporate type;
+- interchangeable "overview" widgets.
+
+At thumbnail scale the two must not be confusable. SecondLook reads as a printed poster or field manual with one instrument on it; GridPulse reads as a control room.
+
+## 3. Typography
+
+Two locally bundled variable families, the same two as before (no new dependency, no font CDN):
+
+- **Bricolage Grotesque Variable**, all standard axes (`wght` 200–800, `wdth` 75–100, `opsz` 12–96). Condensed (`font-stretch: 75%`) heavy cuts are the display voice; the normal width is the reading voice.
+- **JetBrains Mono Variable** for every measured value, technical label, index and caption.
+
+| Role | Token | Treatment |
+|---|---|---|
+| Poster display (Analyze headline, area titles) | `--size-hero`, `--size-display` | 75% width, weight 780–800, optical size 96, leading 0.86–0.9, tracking −0.01em. Set on deliberate line breaks; the second line carries an offset outline echo. |
+| Answer | `--size-answer` | 80% width, weight 720, leading 0.95. The largest text in a result. |
+| Section title | `--size-section`, `--size-title` | 82% width, weight 740. |
+| Case and step numbers | `--size-numeral` | 75% width, weight 800, outline (stroke) or solid, oversized, always `aria-hidden`. |
+| Body | `--size-body` 1rem, `--size-reading` 1.1875rem | Normal width, weight 400–450, leading 1.5–1.55. |
+| Technical label | `.label` (`--size-label` 0.75rem) | JetBrains Mono, uppercase, tracking 0.08em, weight 500. Never below 12px. |
+| Measured value | `.mono` | JetBrains Mono, tabular figures. |
+
+Display type is never centred, never gradient-filled and never letter-spaced open. Uppercase is used only on short mono labels, never on sentences or headings that a reader must parse.
+
+## 4. Colour
+
+Light and dark are designed separately; neither is an inversion of the other.
+
+**Light — "Paper".** Warm cream paper, deep navy ink. Illustration plates are navy with cream linework, like a two-colour print.
+
+**Dark — "Night print".** A navy-black ground, warm cream ink. Illustration plates are cream with navy linework, so the drawing becomes the brightest object on the page.
+
+| Token | Light | Dark | Job |
+|---|---|---|---|
+| `--paper` | `#efe7d7` | `#0b1019` | Page ground |
+| `--surface` / `-2` / `-3` | `#f6f0e4` / `#fbf7ef` / `#e5dcc9` | `#111a28` / `#162133` / `#1d2a40` | Raised planes |
+| `--ink` / `-2` / `-3` | `#121c33` / `#394158` / `#565e6e` | `#f1e8d6` / `#c8bfab` / `#a0988a` | Text, three steps |
+| `--rule` / `--rule-strong` | `#d3c8b2` / `#9f927a` | `#233047` / `#3d4d6a` | Dividers |
+| `--plate` / `--plate-ink` | `#13203a` / `#efe5cf` | `#ece2cc` / `#13203a` | Illustration plates |
+| `--gutter-ink` | `#13203a` | `#05080d` | Dark gutters of modular tiles |
+| `--accent` (lavender) | `#d9d2f4` | `#cfc7f6` | Editorial surface only |
+| `--focus` | `#5b3fd0` | `#c3b8ff` | Keyboard focus |
+
+**Semantic colours are reserved.** They keep one meaning each and never decorate.
+
+- **Blue** (`--measure`, `--state-consistent`): token signal and the lower-risk state.
+- **Amber** (`--state-uncertain`): uncertain.
+- **Orange** (`--state-high`): high risk, verify.
+- **Neutral** (`--state-none`): can't tell.
+
+Each has a text-safe value with at least 4.5:1 contrast against the page in both themes, and a plate value for use on illustration plates.
+
+The single editorial accent, lavender, is used only as a surface behind ink text, never as a line, glyph or value colour. So it cannot be read as a fifth state. Green, red, gradients on text, glow, glass and rainbow palettes are prohibited.
+
+## 5. Space, grid and rules
+
+- **Spacing:** a 4px base with the existing `--space-1` to `--space-9` steps.
+  - Sections breathe with `--space-8`/`--space-9`.
+  - Readings inside a section use `--space-5`/`--space-6`.
+- **Grid:** a 12-column editorial grid at ≥64rem, used asymmetrically: 7/5 and 8/4 splits, never 6/6.
+  - Narrow screens collapse to one column in source order.
+  - The page is never wider than `--page-max` (94rem).
+- **Rules carry structure; boxes do not.**
+  - Hairline (1px `--rule`) between items.
+  - Strong rule (2px `--ink`) at the top of a section.
+  - **Double rule** (2px + 1px, 3px apart) under the masthead, a printed-masthead echo of the double-vision motif.
+- **Colophon (D56):** the footer is a full-bleed printed block: navy with cream type on Paper, a separate deeper surface (`#060a11`) under a 3px ink rule on Night print. The wordmark and honesty line, the privacy line, and the authorship with the version in subordinate mono sit on a 6/3/3 grid; the six limitations open beneath as a two-column indexed note. It stacks at ≤60rem and ≤40rem, and is one column at 320px. No social or repository links.
+- **Corners:** sharp geometry. `--radius` 2px, `--radius-lg` 4px. Only short soft labels (readiness, history count, small chips) stay fully rounded.
+- **Modular tiles:** used only where real values sit side by side (the three evidence tracks, the Results evidence poster). Tiles differ in size, sit on a dark gutter (`--gutter-ink`, 3px), and at most one tile per group takes the lavender surface.
+
+## 6. Illustration language
+
+- Original SVG in React components, drawn with lines of three weights (1.25, 2, 3.5) on flat plates. No stock art, raster text, canvas-only content, gradients on linework or 3-D.
+- Recurring forms:
+  - a question node;
+  - the lens (two offset rings);
+  - an answer baseline with token marks;
+  - next-token alternatives as branches whose width stands for share;
+  - five sample traces;
+  - meaning groups as filled nodes;
+  - a separate, unresolved trace in amber;
+  - threshold lines as dashed rules;
+  - crop and registration marks at plate corners.
+- Every drawing is either decorative (`aria-hidden`, beside text that carries its meaning) or informative (`role="img"` with a concise accessible name). Illustrations are labelled once per area as illustrative or conceptual, never as model output.
+
+## 7. Motion
+
+Motion explains the instrument and then stops.
+
+- **Entrance (once):** line traces draw, the lens's second ring separates from the first, five sample paths split and settle, token bars grow, the risk marker settles. Areas and result states fade in; a container that holds controls never translates, so nothing a person can click is moving (D57).
+- **Explaining motion (D56):** each plays once and settles.
+  - Page titles reveal through a clip mask and the section rule wipes in.
+  - Token bars rise in generation order.
+  - The five sample paths leave the question node together and split into their real meaning groups.
+  - The risk marker travels from the left end of the scale to its position.
+  - The ribbon fades in (it holds a link, so it does not move).
+  - The navigation bar slides between Analyze, Evidence and Learn.
+  - The brand mark's raised brow lifts into place once on load (the double take) and lifts 1px more on hover or focus.
+- **Disclosures (D56):** content opens with a 280ms clip and opacity reveal and 8px of movement; the chevron turns 180°. The trigger never moves and the page never scrolls.
+- **Display echo:** the outline echo behind the headline starts in register and slides to its offset once.
+- **Analyzing:** while a request is in flight, the five sample traces in the illustration split and rejoin and the brand mark's eyes glance aside and back. The step list draws in once and is then static. No step is marked as current, nothing moves along the list, and there is no percentage; the backend reports no progress.
+- **Banned:** floating blobs, particles, pointer-following effects, constant pulsing, rotating decorations, scroll-jacking, parallax, bouncy springs on content, and any animation that delays access to content.
+- **Reduced motion:** every CSS animation and transition is removed globally, and Motion components render their final state. The resting state is always the final drawing, so nothing is hidden or missing without motion.
+
+## 8. State semantics
+
+Each result state has its own spatial composition inside one system. Text always names the state; colour and shape repeat it.
+
+| State | Composition |
+|---|---|
+| Consistent — lower risk | Convergence: the second ring nearly in register, a full continuous blue rule, a filled disc. Calm, never celebratory. |
+| Uncertain | Partial split: the second ring visibly displaced, a half-filled disc, the state rule broken into two segments with a gap. |
+| High risk — verify | Decisive interruption: a heavy orange rule, an offset warning plane behind the verdict (a misregistered print plate, not an alert box), the "Unverified model answer" heading and the instruction set in full ink. No red, sirens, shaking or flashing. |
+| Can't tell | Broken circuit: a single ring with a gap and a slash, a dashed rule ending short. No percentage. |
+
+## 8a. Navigation, disclosures and the mark (D56)
+
+- **Navigation:** two levels. Analyze and Evidence are editorial tabs: condensed labels with a 3px ink bar under the current one. How it works and the Failure lab sit behind one mono "Learn" control with a short leading rule. Learn opens a printed index card: a 2px ink frame with an offset twin, numbered rows (01, 02) and an arrow. On wide screens the card hangs under Learn; at ≤60rem it spans the page under the masthead. There is no scrolling tab rail, no sidebar and no application menu.
+- **Disclosures:** one language everywhere.
+  - Each trigger is a single full-row button: a mono action word ("View" or "Hide"), the section's own label, an optional count and a framed chevron.
+  - The chevron frame inverts on hover and while open.
+  - "Section" triggers carry a 2px ink top rule and a display label. "Inline" triggers are compact, with the chevron first.
+  - Result sections (Token uncertainty, Five sampled answers, Technical details) keep their heading and summary on the row, with the action word and chevron at the right; the button's hit area is stretched over the whole row.
+- **Brand mark (D57, replaces the D56 woven strokes):** a face doing a double take: two filled eyes, a level brow over one and a raised brow over the other, and a short, level, slightly wry mouth. It is a person looking again, sceptical rather than certain, and keeps the double-vision idea in human form (two eyes, two unequal brows). The mouth is never a smile, so the mark never reads as reassurance beside a risk estimate. Round strokes, one colour (`currentColor`), no internal cuts, so it stays legible at 16, 24 and 32px without a separate small-size drawing. The SVG favicon repeats it in navy, or in cream under a dark colour scheme.
+- **Analysis workspace:** the result's three readings use only the result's own values.
+  - **Token profile:** one bar per token, its height the token's surprisal, on a fixed scale with a clip mark beyond it. Hovering, focusing or choosing a bar shows its exact values and its top recorded next-token alternatives. The bars are a single tab stop: arrow keys move between them, and Home and End jump to the ends.
+  - **Five-sample constellation:** the five samples traced from the question node into their real meaning groups, with the sample text listed per group.
+  - **Risk position:** the raw score on the frozen thresholds, with each region's group-level final-test observed error labelled as such.
+  - Nothing implies the majority is correct, and no per-feature contribution is drawn.
+
+## 9. Mobile, zoom and access
+
+- **Widths:** designed at 1440, 390 and 320 CSS px and at 200% zoom.
+  - Display sizes clamp so no word overflows at 320px.
+  - Plates scale with the viewport.
+  - Grids collapse to one column in DOM order.
+- **Touch and focus:** every control has a 44px target on touch screens. Focus is a 2px lavender-violet outline with a 2px offset, distinct from every state colour.
+- **Reading order:** DOM order is reading order; asymmetric desktop placement uses grid areas only where the visual order matches.
+- **Forced colours:** marks fall back to `CanvasText`.
+
+## 10. Prohibited patterns
+
+- A sidebar, dashboards of equal cards, pale-blue selected navigation.
+- Glassmorphism, neumorphism, glow, blur, text shadows, blend modes, CSS `url()` textures and remote assets (the bundle test bans them).
+- Box shadows other than a hairline ring or the two depth tokens (the bundle test bans them). Offset planes are drawn with pseudo-elements, not shadows.
+- Gradient text, purple SaaS gradients, rainbow palettes, green or red verdict colours, check marks or crosses as verdicts.
+- Invented metrics, synthetic examples presented as results, fake progress, percentages while analyzing.
+- Rewritten, duplicated or "improved" copy. Wording is locked by `docs/UI_BEHAVIOUR.md`.

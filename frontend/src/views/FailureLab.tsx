@@ -8,6 +8,7 @@
 import type { Ref } from "react";
 import { LAB_COPY as C, type LabExample } from "../content.ts";
 import { LabSketch } from "../graphics/Sketches.tsx";
+import { Disclosure } from "../components/Disclosure.tsx";
 import { RESULTS } from "../results/results.gen.ts";
 import styles from "./Editorial.module.css";
 import sections from "./Sections.module.css";
@@ -33,7 +34,7 @@ export function FailureLab({ headingRef }: { headingRef?: Ref<HTMLHeadingElement
   return (
     <article className={sections.section} aria-labelledby="lab-heading">
       <header className={sections.intro}>
-        <h2 id="lab-heading" ref={headingRef} tabIndex={-1} className={sections.title}>
+        <h2 id="lab-heading" data-echo={C.heading} ref={headingRef} tabIndex={-1} className={sections.title}>
           {C.heading}
         </h2>
         <p className={sections.lead}>{C.lead}</p>
@@ -65,24 +66,25 @@ export function FailureLab({ headingRef }: { headingRef?: Ref<HTMLHeadingElement
             </div>
             {/* Source order is the narrow-screen reading order: text, drawing, then the closed
                 example. Wide screens place the drawing in its own column instead. */}
-            <div className={styles.entryArt}>
+            <div className={`plate ${styles.entryArt ?? ""}`}>
               <LabSketch visual={item.visual} label={item.art} />
             </div>
-            <details className={`${styles.more ?? ""} ${styles.entryMore ?? ""}`}>
-              <summary className={styles.moreSummary}>{C.disclosure}</summary>
-              <div className={styles.moreBody}>
-                <p>{item.detail}</p>
-                <Example example={item.example} />
-              </div>
-            </details>
+            <Disclosure
+              label={C.disclosure}
+              variant="inline"
+              className={`${styles.more ?? ""} ${styles.entryMore ?? ""}`}
+              bodyClassName={styles.moreBody}
+            >
+              <p>{item.detail}</p>
+              <Example example={item.example} />
+            </Disclosure>
           </li>
         ))}
       </ol>
 
       {/* One closed disclosure for the three further modes; their examples sit inline inside it,
           so there are no nested disclosures. */}
-      <details className={`${styles.more ?? ""} ${styles.moreCases ?? ""}`} data-testid="more-cases">
-        <summary className={styles.moreSummary}>{C.more.heading}</summary>
+      <Disclosure label={C.more.heading} className={`${styles.more ?? ""} ${styles.moreCases ?? ""}`} testId="more-cases">
         <ul className={styles.moreList}>
           {C.more.items.map((item) => (
             <li key={item.id} data-case={item.id}>
@@ -92,7 +94,7 @@ export function FailureLab({ headingRef }: { headingRef?: Ref<HTMLHeadingElement
             </li>
           ))}
         </ul>
-      </details>
+      </Disclosure>
     </article>
   );
 }

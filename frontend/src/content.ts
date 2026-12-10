@@ -7,10 +7,13 @@ export const NAV = {
   label: "SecondLook sections",
   items: {
     analyze: "Analyze",
-    results: "Results",
+    results: "Evidence",
     "how-it-works": "How it works",
     "failure-lab": "Failure lab",
   },
+  /** The reference pages sit under one compact Learn control (D56). */
+  learn: "Learn",
+  learnListLabel: "Learn pages",
 } as const;
 
 /** Display names of the evaluated methods, by report id. */
@@ -31,6 +34,8 @@ export const METHOD_ROLES: Record<string, string> = {
 };
 
 export const RESULTS_COPY = {
+  /** The Evidence page states first that it is system-level, not about the current question (D56). */
+  scope: { label: "System evidence", note: "Not an analysis of your current question." },
   heading: "Evaluation results",
   lead: "How the frozen pipeline did on the untouched TriviaQA final test. Every number below is read from the tracked evaluation reports.",
   hero: {

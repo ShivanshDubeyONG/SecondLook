@@ -19,7 +19,7 @@ export function ResultsHero() {
   if (!deployed?.auroc) return null;
   return (
     <section className={styles.hero} aria-labelledby="results-hero-heading">
-      <div className={styles.metric}>
+      <div className={`plate ${styles.metric ?? ""}`}>
         <h3 id="results-hero-heading" className={styles.kicker}>
           {C.hero.metricLabel}
         </h3>

@@ -1,16 +1,14 @@
 // A small, closed-by-default explanation under the question form: how an answer is produced and
-// scored, and the four states with their served descriptions. Native <details>, so it needs no
-// script to open and works with every input method.
+// scored, and the four states with their served descriptions, behind the shared disclosure (D56).
 import type { About } from "../api/types.ts";
 import { COPY } from "../copy.ts";
+import { Disclosure } from "./Disclosure.tsx";
 import styles from "./Help.module.css";
 import { StateGlyph } from "./StateGlyph.tsx";
 
 export function Help({ about }: { about: About | null }) {
   return (
-    <details className={styles.help}>
-      <summary className={styles.summary}>{COPY.how.toggle}</summary>
-      <div className={styles.body}>
+    <Disclosure label={COPY.how.toggle} variant="inline" className={styles.help} bodyClassName={styles.body}>
         <p>{COPY.how.intro}</p>
         <ol className={styles.steps}>
           {COPY.how.steps.map((step) => (
@@ -35,7 +33,6 @@ export function Help({ about }: { about: About | null }) {
             </ul>
           </>
         )}
-      </div>
-    </details>
+    </Disclosure>
   );
 }

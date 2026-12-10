@@ -1,7 +1,7 @@
 .marker {
   --c: var(--ink);
   display: block;
-  width: 132px;
+  width: 150px;
   height: auto;
   flex: none;
   overflow: visible;
@@ -24,19 +24,28 @@
   --c: var(--state-none);
 }
 
-.first {
-  fill: var(--paper);
-  stroke: var(--c);
-  stroke-width: 2.5;
+.wash {
+  fill: var(--c);
+  opacity: 0.12;
 }
 
+.first {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 3.5;
+}
+
+/* Can't tell: the first ring is broken open. */
+.marker[data-state="not_assessed"] .first {
+  stroke-dasharray: 72 28;
+  stroke-dashoffset: -14;
+}
+
+/* The second reading: a thin contour, out of register by the risk. */
 .second {
   fill: none;
   stroke: var(--c);
   stroke-width: 1.5;
-  stroke-dasharray: 3 5;
-  stroke-linecap: round;
-  opacity: 0.8;
 }
 
 .fill {
@@ -51,7 +60,7 @@
 
 @media (max-width: 34rem) {
   .marker {
-    width: 96px;
+    width: 84px;
   }
 }
 

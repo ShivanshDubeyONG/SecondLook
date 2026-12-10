@@ -1,69 +1,143 @@
-/* A detailed section: a heading row with a disclosure control; the body opens beneath. */
+/* A detailed section of a result: a heavy top rule, then one header row that is wholly the
+   disclosure trigger (D56): the condensed heading, its one-line summary and any standing caution on
+   the left, the action word and framed chevron at the right. The button's hit area is stretched
+   over the row, so the heading, the summary and the chevron all open it; hover tints the row and
+   inverts the chevron frame; focus rings the whole row. The body opens beneath. Not a card: the
+   rule carries the structure. Also used by Technical details. */
 .fold {
   display: grid;
-  gap: var(--space-5);
   min-width: 0;
-  padding: var(--space-5) var(--space-6);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
-  background: transparent;
-  transition: background-color var(--settle) var(--ease);
-  scroll-margin-top: 6rem;
+  border-top: 2px solid var(--ink);
 }
 
-.fold[data-open] {
-  background: var(--lift), var(--surface);
-  box-shadow: var(--shadow-raised);
+.fold + .fold {
+  margin-top: var(--space-3);
 }
 
 .head {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3) var(--space-5);
+  min-height: 3.5rem;
+  padding: var(--space-4) var(--space-2) var(--space-4) 0;
+  transition: background-color var(--quick) var(--ease);
+}
+
+.head:hover {
+  background: var(--hover);
+}
+
+.headText {
+  min-width: 0;
 }
 
 .heading {
   font-size: var(--size-section);
-  font-weight: 680;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-  scroll-margin-top: 6rem;
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  line-height: 1;
 }
 
 .summary {
-  margin-top: var(--space-1);
+  margin-top: var(--space-2);
   color: var(--ink-2);
   font-size: var(--size-small);
 }
 
+/* A caution that stays visible while folded (the sampled-answers disclaimer). */
 .note {
-  margin-top: var(--space-1);
+  max-width: 52rem;
+  margin-top: var(--space-2);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--ink);
   color: var(--ink);
   font-size: var(--size-small);
   font-weight: 600;
 }
 
-.chevron {
-  margin-inline-start: var(--space-1);
+.trigger {
+  scroll-margin-top: 7rem;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* The hit area covers the whole header row. */
+.trigger::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.trigger:focus-visible {
+  outline: none;
+}
+
+.trigger:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.verb {
+  color: var(--ink-2);
   font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: color var(--quick) var(--ease);
+}
+
+.head:hover .verb,
+.trigger[aria-expanded="true"] .verb {
+  color: var(--ink);
+}
+
+/* The shared chevron frame (Disclosure.module.css) inverts on hover and while open. */
+.head:hover .trigger > span:last-child,
+.trigger[aria-expanded="true"] > span:last-child {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.trigger[aria-expanded="true"] svg {
+  transform: rotate(180deg);
 }
 
 .body {
   min-width: 0;
-  animation: open var(--settle) var(--ease-out);
+  padding: var(--space-2) 0 var(--space-5);
 }
 
-@keyframes open {
+.body:not([hidden]) {
+  animation: reveal 280ms var(--ease) backwards;
+}
+
+@keyframes reveal {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(-8px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
   }
 }
 
-@media (max-width: 40rem) {
-  .fold {
-    padding: var(--space-4);
+@media (max-width: 34rem) {
+  .head {
+    align-items: flex-start;
   }
 }

@@ -1,9 +1,9 @@
 /* A result: the summary stage, the evidence tracks, then the detailed sections. */
 .result {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-6);
   min-width: 0;
-  padding-block: var(--space-6) var(--space-7);
+  padding-block: var(--space-5) var(--space-7);
 }
 
 /* Token uncertainty: the marked answer beside the inspector on wide screens, stacked on narrow ones. */

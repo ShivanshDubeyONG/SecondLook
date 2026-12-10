@@ -1,18 +1,31 @@
-/* Masthead: brand left, the section rail centred, instrument status and tools right. It stays at
-   the top while scrolling, on the page colour, with one hairline below. */
+/* Masthead: the mark and a condensed wordmark, the area tabs beside it, instrument status and tools
+   at the right. It stays at the top while scrolling, on the page colour, closed by a printed double
+   rule (heavy over hairline): the masthead echo of the double-vision motif. */
 .header {
   position: sticky;
   top: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas: "brand nav tools";
   align-items: center;
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-3) var(--space-6);
   margin-inline: calc(var(--gutter) * -1);
-  padding: var(--space-3) var(--gutter);
+  padding: var(--space-2) var(--gutter) 7px;
   background: var(--paper);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--ink);
+}
+
+/* The heavy half of the double rule, 3px above the hairline. */
+.header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3px;
+  height: 2px;
+  background: var(--ink);
+  pointer-events: none;
 }
 
 .brand {
@@ -20,7 +33,7 @@
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-height: var(--target);
   color: var(--ink);
   text-decoration: none;
@@ -29,25 +42,26 @@
 
 .mark {
   color: var(--ink);
-  transition: transform var(--settle) var(--ease-out);
-}
-
-.brand:hover .mark {
-  transform: rotate(-12deg);
 }
 
 .wordmark {
   white-space: nowrap;
   font-family: var(--font-display);
-  font-size: 1.3rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-size: 1.625rem;
+  font-stretch: var(--stretch-display);
+  font-weight: 800;
+  letter-spacing: -0.01em;
   line-height: 1;
 }
 
 .nav {
   grid-area: nav;
   min-width: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding-inline-start: var(--space-4);
+  border-inline-start: 1px solid var(--rule-strong);
 }
 
 .tools {
@@ -58,15 +72,18 @@
   gap: var(--space-3);
 }
 
+/* Readiness: a soft label in mono fine print. */
 .readiness {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 32px;
+  min-height: 30px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-strong);
   border-radius: 999px;
-  font-size: var(--size-label);
+  font-family: var(--font-mono);
+  font-size: var(--size-tag);
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
@@ -90,26 +107,18 @@
 .readiness[data-readiness="ready"] .dot {
   background: var(--measure);
   border-color: var(--measure);
-  box-shadow: 0 0 0 3px var(--tint-1);
 }
 
 .readiness[data-busy] .dot,
 .readiness[data-readiness="loading"] .dot {
   background: transparent;
   border-color: var(--state-uncertain);
-  animation: breathe 1.6s var(--ease) infinite;
 }
 
 .readiness[data-readiness="unavailable"] .dot,
 .readiness[data-readiness="unreachable"] .dot,
 .readiness[data-readiness="schema"] .dot {
   border-color: var(--state-high);
-}
-
-@keyframes breathe {
-  50% {
-    opacity: 0.35;
-  }
 }
 
 .historyButton {
@@ -119,11 +128,11 @@
   min-height: var(--target);
   padding: 0 var(--space-3);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--ink-2);
   font-size: var(--size-small);
-  font-weight: 560;
+  font-weight: 600;
   transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
 
@@ -138,8 +147,8 @@
   height: 1.1rem;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
+  stroke-width: 1.8;
+  stroke-linecap: square;
 }
 
 .count {
@@ -150,9 +159,10 @@
   height: 1.4rem;
   padding: 0 var(--space-1);
   border-radius: 999px;
-  background: var(--surface-3);
-  color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
   font-size: 0.75rem;
+  font-weight: 600;
 }
 
 @media (max-width: 72rem) {
@@ -161,15 +171,21 @@
   }
 }
 
-/* Below this the rail takes its own full-width row under brand and tools. */
+/* Below this the tabs take their own full-width row under brand and tools. */
 @media (max-width: 60rem) {
   .header {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "brand tools"
       "nav nav";
-    row-gap: var(--space-2);
-    padding-block: var(--space-2);
+    row-gap: 0;
+    padding-block: var(--space-1) 7px;
+  }
+
+  .nav {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    border-top: 1px solid var(--rule);
   }
 }
 
@@ -216,11 +232,14 @@
   }
 
   .wordmark {
-    font-size: 1.15rem;
+    font-size: 1.5rem;
   }
 }
 
 @media (forced-colors: active) {
+  .header::after {
+    background: CanvasText;
+  }
   .dot {
     forced-color-adjust: none;
     border-color: CanvasText;
