@@ -6,6 +6,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App.tsx";
+import { Header } from "../src/components/Header.tsx";
 import { COPY } from "../src/copy.ts";
 import { HOW_COPY, LAB_COPY, NAV, RESULTS_COPY } from "../src/content.ts";
 import { EvaluationResults } from "../src/views/EvaluationResults.tsx";
@@ -565,6 +566,45 @@ describe("Footer", () => {
     expect(details).toHaveAttribute("open");
     const list = within(footer).getByRole("list", { name: COPY.footer.limitations });
     expect(within(list).getAllByRole("listitem")).toHaveLength(6);
+  });
+});
+
+describe("History control (D54)", () => {
+  const renderHeader = (historyCount: number | null) =>
+    render(
+      <Header
+        readiness={{ kind: "checking" }}
+        theme="dark"
+        onTheme={() => undefined}
+        historyCount={historyCount}
+        historyOpen={false}
+        onHistory={() => undefined}
+        historyButtonRef={null}
+        nav={null}
+      />,
+    );
+
+  it.each([
+    [0, "History"],
+    [1, "History, 1 saved result"],
+    [4, "History, 4 saved results"],
+  ])("names the History button with %i saved entries, never a bare number", (count, name) => {
+    renderHeader(count);
+    const button = screen.getByRole("button", { name });
+    // The icon is always present; a count only appears with at least one entry.
+    expect(button.querySelector("svg")).not.toBeNull();
+    expect(button.textContent.replace(/\s+/g, " ").trim()).toBe(count === 0 ? "History" : `History${String(count)}, ${name.slice(9)}`);
+  });
+
+  it("keeps the count as a badge on the icon on phones, including the narrowest", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const css = await readFile("src/components/Header.module.css", "utf8");
+    const phone = css.slice(css.indexOf("@media (max-width: 34rem)"));
+    expect(phone).toMatch(/\.historyButton \{[^}]*position: relative;/);
+    expect(phone).toMatch(/\.count \{[^}]*position: absolute;/);
+    // The narrowest rule no longer hides the count.
+    const narrowest = css.slice(css.indexOf("@media (max-width: 22rem)"));
+    expect(narrowest).not.toMatch(/\.count \{[^}]*display: none/);
   });
 });
 

@@ -184,8 +184,26 @@
     display: none;
   }
 
+  /* Phones: the History word is visually hidden, so the count becomes a badge on the list icon
+     instead of a bare number beside it. The button keeps its 44px height and its icon-only width,
+     so the badge adds no width; the accessible name remains "History, N saved results". */
   .historyButton {
+    position: relative;
     padding: 0 var(--space-2);
+  }
+
+  .count {
+    position: absolute;
+    top: 5px;
+    left: 15px;
+    min-width: 1.05rem;
+    height: 1.05rem;
+    padding: 0 3px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1;
   }
 
   .historyButton > span:not(.count) {
@@ -212,15 +230,11 @@
   }
 }
 
-/* The narrowest phones: the brand keeps its full width; the History count gives way to it (the
-   button keeps its icon and name). */
+/* The narrowest phones: the brand keeps its full width. The History count stays, as a badge that
+   adds no width. */
 @media (max-width: 22rem) {
   .header {
     grid-template-columns: auto auto;
     justify-content: space-between;
-  }
-
-  .count {
-    display: none;
   }
 }
