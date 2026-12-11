@@ -6,6 +6,8 @@ You type a short factual question. A small language model running on your own co
 
 SecondLook does not look anything up, check facts or detect hallucinations. A model that is consistently and confidently wrong can still get a low-risk result.
 
+<!-- Screenshots and the walkthrough video go here. -->
+
 ## Results
 
 The frozen pipeline was run once on an untouched TriviaQA final test of 11,313 questions. All analyses completed. 11,008 answers had a determinate automatic label; 305 ambiguous answers are excluded from the binary metrics. The incorrect prevalence is 0.7198 [0.7116, 0.7279]; incorrect is the positive class.
@@ -56,11 +58,28 @@ Token colouring is a local uncertainty indicator, not a calibrated correctness p
 
 The interface works in light and dark themes, with the keyboard and with reduced motion, and the app's limitations are one click away on every page.
 
+## Interface preview
+
+A browser-only preview of the interface runs without the model or the backend, so it can be hosted for free. Every question in it returns a prepared synthetic example: nothing it shows is model output, and a bar at the top of every page says so. The same bar switches between example states, such as Consistent, Uncertain, High risk, Can't tell, models loading and an unreachable backend; `?state=high-risk` in the address opens one directly. The Evidence and Learn pages are the same as in the app, with the real final-test results.
+
+To build and view it locally:
+
+```powershell
+cd frontend
+npm ci
+npm run build:demo
+npm run preview:demo
+```
+
+Then open http://127.0.0.1:4173/. The build is written to frontend/dist-demo.
+
+To host it on Render, create a Blueprint from this repository (render.yaml describes a free static site), or create a Static Site by hand with the build command `cd frontend && npm ci && npm run build:demo` and the publish directory `frontend/dist-demo`. Only the preview can be hosted this way: the app itself needs a GPU and the local models, and serves only on 127.0.0.1.
+
 ## Testing and verification
 
 - 1,683 Python tests cover the engine, the API, the experiment runners and the documentation.
-- 277 frontend unit tests cover the views, history, navigation, colours, the illustration and the generated results.
-- 121 browser checks, with axe accessibility scans, cover every area from 1440px down to 320px wide, in both themes, by keyboard and with reduced motion.
+- 300 frontend unit tests cover the views, history, navigation, colours, the illustration, the generated results and the interface preview.
+- 122 browser checks, with axe accessibility scans, cover every area from 1440px down to 320px wide, in both themes, by keyboard and with reduced motion.
 - Lint and strict type checks run on both the Python and the TypeScript code.
 - Every experiment runner has a verify command that recomputes its report, figures and frozen model files and requires them to be byte-identical.
 - The Evidence page and the numbers in this README are generated from, or checked against, the tracked reports.

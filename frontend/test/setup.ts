@@ -1,6 +1,10 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach } from "vitest";
+
+// The bundle tests run two production builds in another worker; under that CPU load a page can
+// take longer than the 1s default to reach a state. Waits still end as soon as the state appears.
+configure({ asyncUtilTimeout: 3000 });
 
 afterEach(() => {
   cleanup();

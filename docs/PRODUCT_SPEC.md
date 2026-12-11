@@ -99,7 +99,8 @@ The Phase 7A backend serves the data for views 1–3 and 6. Current status (D48)
 - **Optional: slower live analysis.** Where hardware allows, the demo may also run the full pipeline on a new question. It is labelled as live and slower.
 - No synthetic or hard-coded results are ever presented as evaluation evidence.
 - Replay examples are chosen by a documented rule and must include failures and confident mistakes, not only successes.
-- The application is local-only, served on loopback (D44). A public deployment target is Open.
+- The application is local-only, served on loopback (D44). A public deployment target for this replay demo is Open.
+- Separately, a synthetic interface preview is hosted as a static site (D63). It runs no model, shows only labelled synthetic fixtures and is not the replay demo described here.
 
 ## 10. Visible limitations (shown in the UI)
 

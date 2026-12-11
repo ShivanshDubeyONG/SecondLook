@@ -38,5 +38,7 @@ jobs:
       - run: npm test
       - name: Production build
         run: npm run build
+      - name: Interface preview build (synthetic, no backend)
+        run: npm run build:demo
       - name: Audit installed packages
         run: npm audit

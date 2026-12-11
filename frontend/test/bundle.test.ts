@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SCENARIOS } from "../fake-api/scenarios.ts";
 import { COPY } from "../src/copy.ts";
+import { DEMO_COPY } from "../src/demo/scenarios.ts";
 import { HOW_COPY, LAB_COPY, METHOD_NAMES, METHOD_ROLES, NAV, RESULTS_COPY } from "../src/content.ts";
 import { RESULTS } from "../src/results/results.gen.ts";
 
@@ -55,6 +56,7 @@ describe("wording", () => {
   it("the reviewed copy makes no truth claims", () => {
     const offending = strings(COPY).filter((s) => s !== SAMPLES_DISCLAIMER && PROHIBITED.test(s));
     expect(offending).toEqual([]);
+    expect(strings(DEMO_COPY).filter((s) => PROHIBITED.test(s))).toEqual([]);
   });
 
   it("labels generated text as the model's and never as verified (D50)", () => {
@@ -163,6 +165,9 @@ describe("production bundle", () => {
       "fictional",
       "Varenholm",
       "data-fixture-notice",
+      "Synthetic demo data",
+      "data-demo-notice",
+      "Demo states",
     ];
     for (const file of files) {
       const text = read(file);
@@ -226,5 +231,42 @@ describe("production bundle", () => {
 
   it("ships no wording prohibited for this product", () => {
     for (const file of files) expect(read(file), file).not.toMatch(PROHIBITED_IN_CODE);
+  });
+});
+
+describe("public demo bundle (npm run build:demo)", () => {
+  let outDir = "";
+  let files: string[] = [];
+  const read = (f: string) => readFileSync(f, "utf8");
+
+  beforeAll(() => {
+    outDir = mkdtempSync(join(tmpdir(), "secondlook-demo-"));
+    execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build", "--outDir", outDir, "--emptyOutDir", "--mode", "demo", "--logLevel", "error"], {
+      encoding: "utf8",
+      env: Object.fromEntries(
+        Object.entries(process.env).filter(([key]) => key !== "NODE_ENV" && !key.startsWith("VITE") && key !== "MODE"),
+      ),
+    });
+    files = walkFiles(outDir);
+  }, 120_000);
+
+  afterAll(() => {
+    if (outDir) rmSync(outDir, { recursive: true, force: true });
+  });
+
+  it("labels its data as synthetic and leaves out the developer controls", () => {
+    const text = files.filter((f) => f.endsWith(".js")).map(read).join("\n");
+    expect(text).toContain(DEMO_COPY.notice);
+    expect(text).toContain(DEMO_COPY.hint);
+    for (const marker of ["Developer only", "Developer scenarios", "Synthetic scenario"]) expect(text.includes(marker), marker).toBe(false);
+  });
+
+  it("loads nothing from outside its own origin and ships no prohibited wording", () => {
+    const allowed = /^https?:\/\/(www\.w3\.org\/|react\.dev\/errors\/|motion\.dev\/troubleshooting\/)/;
+    for (const file of files) {
+      const urls = read(file).match(/https?:\/\/[^\s"'`)<>]+/g) ?? [];
+      expect(urls.filter((u) => !allowed.test(u)), file).toEqual([]);
+      expect(read(file), file).not.toMatch(PROHIBITED_IN_CODE);
+    }
   });
 });

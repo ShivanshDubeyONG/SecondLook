@@ -155,4 +155,4 @@ Still open:
 - Clustering algorithm and entailment threshold. Neither has been validated (`DECISIONS.md` D17).
 - Storage formats for offline datasets, labels, fitted models and evaluation outputs. Live analysis results are stored in DuckDB (`DECISIONS.md` D28).
 - Automatic cache reuse of stored analysis results, and a policy for replacing a stored transient `cant_tell`.
-- Deployment target for the public demo.
+- Deployment target for the public replay demo. The synthetic interface preview is a static site (`DECISIONS.md` D63).

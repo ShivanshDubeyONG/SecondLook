@@ -5,3 +5,4 @@ coverage/
 .vite/
 visual-review/
 playwright-report/
+dist-demo/
