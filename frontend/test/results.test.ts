@@ -148,25 +148,30 @@ describe("README summary", () => {
   it("quotes the deployed metrics and population exactly", () => {
     const token = RESULTS.finalTest.methods.find((m) => m.deployed);
     if (!token) throw new Error("no deployed method");
+    const p = RESULTS.finalTest.population;
+    const prevalence = p.incorrectPrevalence?.value ?? "";
     for (const [label, value] of [
-      ["AUROC (incorrect = positive class)", token.auroc],
-      ["AUPRC", token.auprc],
+      ["AUROC", token.auroc],
+      [`AUPRC (a random ranking would score about the prevalence, ${prevalence})`, token.auprc],
+      ["ECE, equal-mass bins", token.eceEqualMass],
       ["Brier score", token.brier],
       ["Log loss", token.logLoss],
-      ["ECE, equal-mass bins", token.eceEqualMass],
     ] as const) {
       expect(README).toContain(`| ${label} | ${est(value)} |`);
     }
-    const p = RESULTS.finalTest.population;
     expect(README).toContain(`final test of ${n(p.records)} questions`);
-    expect(README).toContain(`${n(p.determinate)} with a determinate automatic label, ${n(p.ambiguous)} ambiguous excluded; incorrect prevalence ${est(p.incorrectPrevalence)}`);
+    expect(README).toContain(
+      `${n(p.determinate)} answers had a determinate automatic label; ${n(p.ambiguous)} ambiguous answers are excluded from the binary metrics. The incorrect prevalence is ${est(p.incorrectPrevalence)}`,
+    );
   });
 
   it("quotes every state row exactly", () => {
-    for (const s of RESULTS.finalTest.states.filter((x) => x.records > 0)) {
+    for (const s of RESULTS.finalTest.states) {
       const determinate = s.correct + s.incorrect;
       expect(README).toContain(
-        `| ${s.label} | ${n(s.records)} | ${n(s.correct)} | ${n(s.incorrect)} | ${n(s.ambiguous)} | ${s.observedError?.value ?? ""} (${n(s.incorrect)} of ${n(determinate)}) |`,
+        s.records > 0
+          ? `| ${s.label} | ${n(determinate)} | ${n(s.incorrect)} | ${s.observedError?.value ?? ""} |`
+          : `| ${s.label} | 0 | — | — |`,
       );
     }
     expect(README).toContain(`+${RESULTS.selection.combinedMinusTokenOnly.deltaAuroc.replace(/^\+/, "")} on training`);

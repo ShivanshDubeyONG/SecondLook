@@ -312,7 +312,7 @@ export function App({ dev }: { dev?: DevHooks }) {
   else if (aboutFailure) pageProblem = failureMessage(aboutFailure);
 
   const saveUnavailable = historyDown || readyHistory === "unavailable" ? COPY.history.unavailable : null;
-  // Every page carries all six permanent limitations in a footer disclosure, closed by default;
+  // Every page carries all six permanent limitations behind the footer's Limitations dialog (D58);
   // every result shows its own honesty line (docs/UI_BEHAVIOUR.md §1, §6; D52).
   const limitations = about?.honesty.limitations ?? [];
 

@@ -6,7 +6,7 @@ page and the API from the same origin.
 .DESCRIPTION
 Builds the frontend first when frontend\dist is missing (or with -Rebuild), then runs the local
 backend (python -m secondlook.app) from the project's .venv with src on PYTHONPATH. The models
-load from the local cache in the background; the page shows "Loading" until they are ready.
+load from the local cache in the background; Analyze stays unavailable until they are ready.
 Nothing is downloaded or installed: if frontend\node_modules is missing, the script stops and
 says how to install the locked frontend packages. Press Ctrl+C to stop the server.
 
