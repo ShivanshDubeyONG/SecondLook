@@ -120,6 +120,10 @@
   --accent: #172235;
   --accent-ink: #f1e8d6;
   --accent-ink-2: #c8bfab;
+  /* Report paper: the tracked final-test figures are mounted on warm paper in both themes, as
+     printed report pages. They are never inverted, recoloured or filtered (D59). */
+  --report-paper: #ece2cc;
+  --report-paper-rule: #857a65;
 }
 
 :root[data-theme="light"] {
@@ -129,6 +133,8 @@
   --paper: #efe7d7;
   --surface: #f6f0e4;
   --surface-2: #fbf7ef;
+  --report-paper: #fbf7ef;
+  --report-paper-rule: #8f846f;
   --surface-3: #e5dcc9;
   --sunk: #e7decc;
   --ink: #121c33;

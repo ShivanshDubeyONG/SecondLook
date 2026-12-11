@@ -205,10 +205,15 @@ describe("production bundle", () => {
     expect(read(join(outDir, "theme-init.js"))).toContain("secondlook.theme");
   });
 
-  it("ships the three tracked final-test figures byte for byte, as same-origin files", () => {
+  it("ships the two shown final-test figures byte for byte, as same-origin files, and not equal-width (D59)", () => {
     const svgs = files.filter((f) => f.endsWith(".svg") && !f.endsWith("favicon.svg"));
     const hashes = svgs.map((f) => createHash("sha256").update(readFileSync(f)).digest("hex")).sort();
-    expect(hashes).toEqual(RESULTS.sources.figures.map((f) => f.sha256).sort());
+    const shown = RESULTS.sources.figures.filter((f) => f.id !== "reliability_equal_width");
+    expect(shown.map((f) => f.id)).toEqual(["selective_risk", "reliability_equal_mass"]);
+    expect(hashes).toEqual(shown.map((f) => f.sha256).sort());
+    const equalWidth = RESULTS.sources.figures.find((f) => f.id === "reliability_equal_width");
+    expect(equalWidth).toBeDefined();
+    expect(hashes).not.toContain(equalWidth?.sha256);
     for (const svg of svgs) expect(svg.replace(/\\/g, "/")).toMatch(/\/assets\/[^/]+\.svg$/);
   });
 

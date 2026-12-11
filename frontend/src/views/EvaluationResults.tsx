@@ -3,12 +3,17 @@
 // is recomputed beyond determinate = correct + incorrect, and no record-level data exists in the app.
 // The report paths and SHA-256 hashes stay in the generated module and its checks; they are cited
 // in the README and docs rather than listed on the page (D58).
+//
+// Reading order (D59): what was achieved and whether the states separate (ResultsHero), why the
+// deployed model is token-only (the selection strip), then the two evidence curves: does abstaining
+// help (selective risk) and is the estimated risk calibrated (equal-mass reliability). The detail
+// tables follow, then the limits. The equal-width reliability figure stays in the final-test report
+// and its checked copy stays in src/results/figures; the page no longer shows it.
 import type { Ref } from "react";
 import { METHOD_NAMES, METHOD_ROLES, RESULTS_COPY as C } from "../content.ts";
 import { RESULTS } from "../results/results.gen.ts";
 import type { Estimate, StateResult } from "../results/types.ts";
 import reliabilityEqualMass from "../results/figures/reliability_equal_mass.svg";
-import reliabilityEqualWidth from "../results/figures/reliability_equal_width.svg";
 import selectiveRisk from "../results/figures/selective_risk.svg";
 import type { RiskState } from "../api/types.ts";
 import { Disclosure } from "../components/Disclosure.tsx";
@@ -17,11 +22,11 @@ import { ResultsHero } from "./ResultsHero.tsx";
 import { SelectionDecision } from "./SelectionDecision.tsx";
 import styles from "./Sections.module.css";
 
-const FIGURE_URLS: Record<string, string> = {
-  selective_risk: selectiveRisk,
-  reliability_equal_mass: reliabilityEqualMass,
-  reliability_equal_width: reliabilityEqualWidth,
-};
+/** The two report figures the page shows, in reading order, with their bundled URLs. */
+const VISIBLE_FIGURES: readonly (readonly [string, string])[] = [
+  ["selective_risk", selectiveRisk],
+  ["reliability_equal_mass", reliabilityEqualMass],
+];
 
 const n = (value: number) => value.toLocaleString("en");
 
@@ -89,6 +94,58 @@ export function EvaluationResults({ headingRef }: { headingRef?: Ref<HTMLHeading
           <li>{C.reading.bootstrap(finalTest.bootstrap.resamples)}</li>
         </ul>
       </Disclosure>
+
+      <SelectionDecision />
+
+      {/* The evidence curves (D59): two tracked report figures, each in its own band with a
+          question, a takeaway, the unchanged figure on report paper and a precise caption. */}
+      <section className={styles.block} aria-labelledby="figures-heading" data-testid="curves">
+        <h3 id="figures-heading" className={styles.subheading}>
+          {C.figures.heading}
+        </h3>
+        <p className={styles.note}>{C.figures.note}</p>
+        {VISIBLE_FIGURES.map(([id, url]) => {
+          const text = C.figures.items[id];
+          const figure = sources.figures.find((f) => f.id === id);
+          if (!text || !figure) return null;
+          return (
+            <section key={id} className={styles.curve} aria-labelledby={`curve-${id}`} data-curve={id}>
+              <div className={styles.curveText}>
+                <h4 id={`curve-${id}`} className={styles.curveQuestion}>
+                  <span className={styles.curveLetter} aria-hidden="true">
+                    {text.letter}
+                  </span>
+                  {text.question}
+                </h4>
+                <p className={styles.takeaway}>{text.takeaway}</p>
+                <a
+                  className={styles.fullSize}
+                  href={url}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label={`${C.figures.fullSize}: ${text.title} (${C.figures.opensInNewTab})`}
+                >
+                  {C.figures.fullSize}
+                  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+                    <path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" strokeWidth="1.75" />
+                  </svg>
+                </a>
+              </div>
+              <figure className={styles.chart} data-figure={id}>
+                <div className={styles.paper}>
+                  <img src={url} alt={text.alt} width={figure.width} height={figure.height} decoding="async" />
+                </div>
+                <figcaption>
+                  <strong>{text.title}.</strong> {text.caption}
+                </figcaption>
+              </figure>
+            </section>
+          );
+        })}
+        <p className={styles.note} data-testid="more-diagnostics">
+          {C.figures.more}
+        </p>
+      </section>
 
       <section className={styles.block} aria-labelledby="population-heading">
         <h3 id="population-heading" className={styles.subheading}>
@@ -259,30 +316,6 @@ export function EvaluationResults({ headingRef }: { headingRef?: Ref<HTMLHeading
           </table>
         </div>
         <p className={styles.note}>{C.methods.trainingNote}</p>
-      </section>
-
-      <SelectionDecision />
-
-      <section className={styles.block} aria-labelledby="figures-heading">
-        <h3 id="figures-heading" className={styles.subheading}>
-          {C.figures.heading}
-        </h3>
-        <p className={styles.note}>{C.figures.note}</p>
-        <div className={styles.figureGrid}>
-          {sources.figures.map((figure) => {
-            const text = C.figures.items[figure.id];
-            const url = FIGURE_URLS[figure.id];
-            if (!text || !url) return null;
-            return (
-              <figure key={figure.id} className={styles.chart} data-figure={figure.id}>
-                <img src={url} alt={text.alt} width={figure.width} height={figure.height} decoding="async" />
-                <figcaption>
-                  <strong>{text.title}.</strong> {text.caption}
-                </figcaption>
-              </figure>
-            );
-          })}
-        </div>
       </section>
 
       <section className={styles.block} aria-labelledby="limits-heading">

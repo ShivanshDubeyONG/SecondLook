@@ -135,7 +135,7 @@ export const RESULTS_COPY = {
       "Training AUROC is out-of-fold on the training partition, before calibration; final-test values are calibrated. n/a: the diagnostic is not calibrated.",
   },
   selection: {
-    heading: "Why the deployed model is token-only",
+    heading: "Why is the deployed model token-only?",
     lead: (minDelta: string) => `Before testing, the combined model had to improve AUROC by at least +${minDelta} over token-only.`,
     axis: "AUROC gain of combined over token-only",
     axisNote: "Linear scale from 0 to +0.006. On AUROC's 0–1 scale every gain shown here is under one hundredth.",
@@ -159,25 +159,33 @@ export const RESULTS_COPY = {
       "Sample disagreement still matters in the app. The five sampled answers and their meaning groups remain inspectable evidence, and agreement gates the Consistent state: all five samples must share one meaning group. Semantic features are not inputs to the deployed token-only risk model.",
   },
   figures: {
-    heading: "Figures",
-    note: "The tracked final-test figures, copied byte for byte from the repository and checked by SHA-256.",
+    heading: "Evidence curves",
+    note: "Two tracked final-test report figures, shown unchanged: copied byte for byte from the repository and checked by SHA-256.",
+    fullSize: "Open full-size figure",
+    opensInNewTab: "opens in a new tab",
+    more: "Additional calibration diagnostics, including equal-width bins, are documented in the final-test report.",
     items: {
       selective_risk: {
-        title: "Selective risk",
-        alt: "Line chart of selective risk against coverage for the four methods on the final test: the share of answers labelled incorrect among those kept, when the lowest-risk answers are kept first.",
-        caption: "Risk among kept answers as coverage grows, keeping the lowest calibrated risk first.",
+        letter: "A",
+        question: "Does abstaining help?",
+        takeaway:
+          "Keeping the lowest-risk answers first, the share labelled incorrect among the kept answers falls steadily as coverage falls for the deployed token-only model.",
+        title: "Selective risk against coverage",
+        alt: "Line chart from the final-test report: selective risk against coverage for four methods. Answers are kept from the lowest calibrated risk upwards; for the deployed token-only model the share of kept answers labelled incorrect falls as fewer answers are kept.",
+        caption:
+          "Final test, four methods. Answers are kept in order of lowest calibrated risk; risk is the share of kept answers labelled incorrect, at coverage from 5% to 100% in 5% steps.",
       },
       reliability_equal_mass: {
+        letter: "B",
+        question: "Is the deployed risk calibrated?",
+        takeaway:
+          "Equal-mass bins compare predicted risk with observed error on the untouched final test. Points near the dashed diagonal mean the stated risk matched the observed error in that bin; read the token_only (deployment) panel.",
         title: "Reliability, equal-mass bins",
-        alt: "Four reliability panels, one per method, with equal-count bins: mean calibrated risk against observed error rate, with Wilson 95% intervals.",
-        caption: "Stated risk against observed error, ten bins of equal size.",
+        alt: "Reliability diagram from the final-test report, four panels, one per method: mean calibrated risk of an incorrect answer against the observed error rate in ten bins with the same number of answers each, with Wilson 95% intervals and a dashed line for perfect calibration.",
+        caption:
+          "Final test, determinate answers, ten bins with the same number of answers each. Points show observed error per bin with Wilson 95% intervals; the dashed line is perfect calibration.",
       },
-      reliability_equal_width: {
-        title: "Reliability, equal-width bins",
-        alt: "Four reliability panels, one per method, with bins of equal probability width: mean calibrated risk against observed error rate, with Wilson 95% intervals.",
-        caption: "Stated risk against observed error, ten bins of equal width; some bins are empty.",
-      },
-    } as Record<string, { title: string; alt: string; caption: string }>,
+    } as Record<string, { letter: string; question: string; takeaway: string; title: string; alt: string; caption: string }>,
   },
   limits: {
     heading: "Limits of this evidence",

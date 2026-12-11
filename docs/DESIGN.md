@@ -98,7 +98,8 @@ Rules:
 
 - Blue is common and quiet; coral-orange is rare and loud, so high risk visibly interrupts the page. They are never given equal weight in one composition.
 - Headings and explanatory text are ink. A section is never coloured to make it look important.
-- There is no yellow, amber, purple feature panel, green or red. The three tracked figures on the Evidence page are reproduced byte for byte from the reports and keep their own plotting colours.
+- There is no yellow, amber, purple feature panel, green or red. The two tracked figures on the Evidence page (D59) are reproduced byte for byte from the reports and keep their own plotting colours. They are mounted on report paper (`--report-paper`: cream at night, near-white on Paper, with a `--report-paper-rule` edge) and the paper selects each figure's own light variant (`color-scheme: light`; the figures carry a light and a dark variant themselves), so a figure reads as a printed report page in both themes. No figure is filtered, inverted or recoloured.
+- **Evidence curves (D59):** each figure has its own full-width band: a lettered question (A "Does abstaining help?", B "Is the deployed risk calibrated?"), one takeaway, an "Open full-size figure" link that opens the unchanged SVG in a new tab, then the figure at no more than its natural 760px and a precise caption. On wide screens (>64rem) the question and takeaway sit in a 14–20rem column beside the figure; narrower, they stack above it.
 - States never rely on colour alone: ● Consistent (solid disc, blue), ◐ Uncertain (half-filled disc, neutral), ▲ High risk (triangle, coral-orange), ⊘ Can't tell (ring with a slash, neutral), always beside the state's name.
 - Every state colour has at least 4.5:1 contrast with the page in both themes, and its plate value at least 3:1 with the plate (`frontend/test/colour.test.tsx`).
 - Gradients on text, glow, glass and rainbow palettes are prohibited.

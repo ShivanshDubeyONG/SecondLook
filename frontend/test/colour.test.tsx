@@ -96,3 +96,31 @@ describe("colour roles (D58)", () => {
     expect(shapes[2]).toMatch(/^path:M12 3\.5 L21 19\.5 H3 Z$/); // the high-risk triangle
   });
 });
+
+describe("report paper (D59)", () => {
+  it("mounts the tracked figures on warm paper that stands clear of the page in both themes", () => {
+    // Night print: cream paper on the navy-black page, with a visible edge.
+    expect(contrast(token(dark, "--report-paper"), token(dark, "--paper"))).toBeGreaterThanOrEqual(3);
+    expect(contrast(token(dark, "--report-paper-rule"), token(dark, "--report-paper"))).toBeGreaterThanOrEqual(3);
+    // Paper: the mat is lighter than the page and its rule is visible against it.
+    expect(contrast(token(light, "--report-paper-rule"), token(light, "--report-paper"))).toBeGreaterThanOrEqual(3);
+    // Warm, not violet or blue: the paper is a neutral cream in both themes.
+    for (const theme of [dark, light]) {
+      const [r, , b] = rgb(token(theme, "--report-paper"));
+      expect(r).toBeGreaterThanOrEqual(b);
+    }
+  });
+
+  it("never filters, inverts or recolours a figure; it asks for the figure's own light variant", () => {
+    const sections = readFileSync("src/views/Sections.module.css", "utf8");
+    const rules = sections.slice(sections.indexOf(".curve {"), sections.indexOf("/* How it works")).replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(rules).not.toMatch(/filter|invert|mix-blend|hue-rotate|opacity:/);
+    expect(rules).toMatch(/\.paper \{[^}]*color-scheme: light;[^}]*background: var\(--report-paper\)/);
+    // Each tracked figure carries its own light and dark variants; the paper selects the light one.
+    for (const name of ["selective_risk", "reliability_equal_mass"]) {
+      const svg = readFileSync(`src/results/figures/${name}.svg`, "utf8");
+      expect(svg).toMatch(/\.surface\{fill:#ffffff\}/);
+      expect(svg).toMatch(/@media \(prefers-color-scheme: dark\)/);
+    }
+  });
+});

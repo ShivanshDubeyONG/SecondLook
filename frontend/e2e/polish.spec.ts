@@ -1,5 +1,6 @@
 // Browser checks for the final polish pass (D58), against the fixture preview. Every result shown
 // is a synthetic fixture, never model output.
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { horizontalOverflow, open, selectScenario } from "./helpers.ts";
 
@@ -178,6 +179,84 @@ test.describe("evidence hierarchy (D58)", () => {
       const size = await highlights.locator('[data-metric="auroc"] dd').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
       const mid = await highlights.locator('[data-metric="auprc"] dd').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
       expect(size).toBeGreaterThan(mid * 1.5);
+    });
+  }
+});
+
+test.describe("evidence curves (D59)", () => {
+  // 720px at 1440 is the layout a 1440px window shows at 200% zoom.
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 720, height: 450 },
+    { width: 390, height: 844 },
+    { width: 320, height: 640 },
+  ] as const) {
+    test(`two report figures follow the selection strip, on report paper, at ${String(size.width)}px`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await selectScenario(page, "idle");
+      await open(page, { theme: "dark", hash: "#evidence" });
+      const figures = page.locator("[data-figure]");
+      await expect(figures).toHaveCount(2);
+      expect(await figures.evaluateAll((els) => els.map((el) => el.getAttribute("data-figure")))).toEqual([
+        "selective_risk",
+        "reliability_equal_mass",
+      ]);
+      await expect(page.locator('[data-figure="reliability_equal_width"]')).toHaveCount(0);
+      await expect(page.getByTestId("more-diagnostics")).toContainText("including equal-width bins");
+      const strip = await page.getByTestId("selection").boundingBox();
+      const first = await figures.first().boundingBox();
+      expect((strip?.y ?? 0) < (first?.y ?? -1)).toBe(true);
+      for (const figure of await figures.all()) {
+        const img = figure.locator("img");
+        const box = await img.boundingBox();
+        // Held at its natural width at most, never wider than the viewport.
+        expect(box?.width ?? 0).toBeLessThanOrEqual(760.5);
+        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(size.width);
+        // Unfiltered, on cream report paper, rendering the figure's own light variant.
+        expect(await img.evaluate((el) => getComputedStyle(el).filter)).toBe("none");
+        expect(await figure.locator("div").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(236, 226, 204)");
+        await img.scrollIntoViewIfNeeded();
+        const shot = await img.screenshot();
+        const corner = await page.evaluate(async (bytes) => {
+          const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
+          const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+          const context = canvas.getContext("2d");
+          context?.drawImage(bitmap, 0, 0);
+          return Array.from(context?.getImageData(bitmap.width - 4, bitmap.height - 4, 1, 1).data ?? []);
+        }, Array.from(shot));
+        // The light variant's white surface (the dark variant is #191919); edge resampling may shave a level.
+        for (const channel of corner.slice(0, 3)) expect(channel).toBeGreaterThanOrEqual(240);
+      }
+      expect(await horizontalOverflow(page)).toBe(0);
+    });
+  }
+
+  test("full-size actions are keyboard links that open the unchanged figure", async ({ page, context }) => {
+    await selectScenario(page, "idle");
+    await open(page, { theme: "light", hash: "#evidence" });
+    const link = page.getByRole("link", { name: "Open full-size figure: Selective risk against coverage (opens in a new tab)" });
+    await link.scrollIntoViewIfNeeded();
+    await link.focus();
+    await expect(link).toBeFocused();
+    const outline = await link.evaluate((el) => getComputedStyle(el).outlineStyle);
+    expect(outline).not.toBe("none");
+    const [opened] = await Promise.all([context.waitForEvent("page"), page.keyboard.press("Enter")]);
+    await opened.waitForLoadState();
+    expect(opened.url()).toMatch(/selective_risk.*\.svg$/);
+    const served = await (await opened.request.get(opened.url())).text();
+    expect(served).toContain("Selective risk against coverage, final test");
+    await opened.close();
+    await expect(page.getByRole("link", { name: /^Open full-size figure: Reliability, equal-mass bins/ })).toBeVisible();
+  });
+
+  for (const theme of ["dark", "light"] as const) {
+    test(`the evidence bands pass axe (${theme})`, async ({ page }) => {
+      await selectScenario(page, "idle");
+      await open(page, { theme, hash: "#evidence" });
+      await page.getByTestId("curves").scrollIntoViewIfNeeded();
+      await page.waitForTimeout(800);
+      const results = await new AxeBuilder({ page }).include('[data-testid="curves"]').analyze();
+      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
     });
   }
 });

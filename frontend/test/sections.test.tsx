@@ -293,19 +293,71 @@ describe("Results", () => {
     }
   });
 
-  it("shows the three tracked figures with text alternatives", () => {
+  it("shows exactly two tracked report figures, selective risk then equal-mass calibration (D59)", () => {
     render(<EvaluationResults />);
     const images = screen.getAllByRole("img").filter((i) => i.tagName === "IMG");
-    expect(images).toHaveLength(3);
+    expect(images).toHaveLength(2);
     for (const image of images) {
-      expect(image.getAttribute("alt")?.length).toBeGreaterThan(40);
+      expect(image.getAttribute("alt")?.length).toBeGreaterThan(80);
       expect(image.getAttribute("src")).toMatch(/\.svg/);
+      // Purpose and interpretation, not every plotted value.
+      expect(image.getAttribute("alt")).not.toMatch(/\d\.\d{3}/);
     }
-    expect(images.map((i) => i.closest("figure")?.getAttribute("data-figure"))).toEqual([
-      "selective_risk",
-      "reliability_equal_mass",
-      "reliability_equal_width",
-    ]);
+    expect(images.map((i) => i.closest("figure")?.getAttribute("data-figure"))).toEqual(["selective_risk", "reliability_equal_mass"]);
+    // Equal-width reliability is not on the page, and the page says where it is.
+    expect(document.querySelector('[data-figure="reliability_equal_width"]')).toBeNull();
+    expect(document.body.innerHTML).not.toMatch(/reliability_equal_width/);
+    expect(screen.getByTestId("more-diagnostics")).toHaveTextContent(
+      "Additional calibration diagnostics, including equal-width bins, are documented in the final-test report.",
+    );
+  });
+
+  it("gives each figure a question, a takeaway, a precise caption and a full-size link (D59)", () => {
+    render(<EvaluationResults />);
+    for (const [id, question] of [
+      ["selective_risk", "Does abstaining help?"],
+      ["reliability_equal_mass", "Is the deployed risk calibrated?"],
+    ] as const) {
+      const band = document.querySelector(`[data-curve="${id}"]`);
+      expect(band).toBeTruthy();
+      if (!(band instanceof HTMLElement)) return;
+      const text = RESULTS_COPY.figures.items[id];
+      expect(within(band).getByRole("heading", { level: 4 })).toHaveTextContent(question);
+      expect(within(band).getByText(text?.takeaway ?? "?")).toBeInTheDocument();
+      expect(band.querySelector("figcaption")).toHaveTextContent(text?.caption ?? "?");
+      const link = within(band).getByRole("link", { name: `Open full-size figure: ${text?.title ?? "?"} (opens in a new tab)` });
+      expect(link).toHaveAttribute("href", band.querySelector("img")?.getAttribute("src") ?? "?");
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link.getAttribute("rel")).toMatch(/noopener/);
+    }
+    // No claim of perfect calibration.
+    expect(RESULTS_COPY.figures.items.reliability_equal_mass?.takeaway).not.toMatch(/perfect|perfectly|well calibrated/i);
+  });
+
+  it("reads in the D59 order: achieved, separation, token-only, abstention, calibration, details, limits", () => {
+    render(<EvaluationResults />);
+    const order = [
+      screen.getByTestId("highlights"),
+      screen.getByTestId("separation"),
+      screen.getByTestId("selection"),
+      document.querySelector('[data-curve="selective_risk"]'),
+      document.querySelector('[data-curve="reliability_equal_mass"]'),
+      screen.getByTestId("population"),
+      screen.getByRole("heading", { level: 3, name: RESULTS_COPY.limits.heading }),
+    ];
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1]?.compareDocumentPosition(order[i] as Node) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+    expect(screen.getByRole("heading", { level: 3, name: "Why is the deployed model token-only?" })).toBeInTheDocument();
+  });
+
+  it("keeps the equal-width evidence in the final-test report and its checked copy (D59)", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const report = await readFile("../docs/FINAL_TEST_RESULTS.md", "utf8");
+    expect(report).toMatch(/!\[Reliability diagram, equal_width bins, four methods\]\(figures\/final_test\/reliability_equal_width\.svg\)/);
+    expect(report).toMatch(/ECE equal-width/);
+    expect(RESULTS.sources.figures.map((f) => f.id)).toContain("reliability_equal_width");
+    await expect(readFile("src/results/figures/reliability_equal_width.svg")).resolves.toBeTruthy();
   });
 
   it("opens with the strongest verified results, then state separation, then theory behind a closed disclosure (D58)", () => {
@@ -779,7 +831,10 @@ describe("responsive structure", () => {
     const { readFile } = await import("node:fs/promises");
     const css = await readFile("src/views/Sections.module.css", "utf8");
     expect(css).toMatch(/\.tableWrap \{[^}]*overflow-x: auto/);
-    expect(css).toMatch(/\.figureGrid \{[^}]*minmax\(min\(100%, 30rem\), 1fr\)/);
+    // D59: each figure has its own band; it stacks below 64rem and is held at its natural width.
+    expect(css).not.toMatch(/\.figureGrid/);
+    expect(css).toMatch(/\.curve \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+    expect(css).toMatch(/\.paper \{[^}]*max-width: 47\.5rem/);
     const editorial = await readFile("src/views/Editorial.module.css", "utf8");
     expect(editorial).toMatch(/\.moreList \{[^}]*minmax\(min\(100%, 18rem\), 1fr\)/);
     expect(editorial).toMatch(/@media \(max-width: 44rem\) \{[\s\S]*\.entry \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
