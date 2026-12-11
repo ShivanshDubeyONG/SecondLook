@@ -1,6 +1,7 @@
-/* The opening illustration, drawn on a plate: every colour comes from the plate's remapped tokens
-   (global .plate), so the same drawing prints navy-on-cream at night and cream-on-navy on paper.
-   Blue marks measured token data; coral-orange appears only as the high-risk glyph (D58). */
+/* The opening illustration (D59), drawn on a plate: every colour comes from the plate's remapped
+   tokens (global .plate), so the same drawing prints navy-on-cream at night and cream-on-navy on
+   paper. Ink carries the structure, blue marks measured token data, and coral-orange appears only
+   as the high-risk glyph, one of three possible states, never as a selected one. */
 .lens {
   display: block;
   width: 100%;
@@ -12,7 +13,7 @@
 .label {
   fill: var(--ink-2);
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 15px;
   letter-spacing: 0.02em;
 }
 
@@ -21,25 +22,40 @@
   font-weight: 700;
 }
 
-.crop {
-  fill: none;
-  stroke: var(--ink-3);
-  stroke-width: 1.25;
+/* The lane names: what each lane is, in small capitals above it. */
+.laneTitle {
+  fill: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.guide {
+/* Structure: the question's trunk and branches, the arrows inside each lane. */
+.line {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 2;
-  stroke-linecap: square;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.repeat {
+.head {
   fill: none;
-  stroke: var(--ink-3);
-  stroke-width: 1.5;
-  stroke-dasharray: 2 6;
+  stroke: var(--ink);
+  stroke-width: 1.75;
   stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The two links that meet at the state: quieter than the lanes they join. */
+.link {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .node {
@@ -57,7 +73,7 @@
   fill: var(--measure-dim);
   transform-box: fill-box;
   transform-origin: top;
-  animation: grow 300ms var(--ease-out) both;
+  animation: grow 280ms var(--ease-out) both;
 }
 
 .token[data-hot] {
@@ -70,30 +86,28 @@
   }
 }
 
-.lensRing {
+.scale {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 2;
+  stroke-width: 2.5;
 }
 
-/* The second reading: a thinner blue contour out of register with the first. */
-.lensEcho {
-  fill: none;
-  stroke: var(--measure);
+.threshold {
+  stroke: var(--ink-2);
   stroke-width: 1.5;
 }
 
 .sample {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 1.75;
+  stroke-width: 1.5;
   stroke-linecap: round;
 }
 
-/* The sample that joins no other: dashed, in neutral ink, never an alert colour. */
-.sample[data-alone] {
+/* The second meaning group: neutral ink, dashed, never an alert colour. */
+.sample[data-sample="b"] {
   stroke: var(--ink-2);
-  stroke-dasharray: 5 5;
+  stroke-dasharray: 4 4;
 }
 
 .group {
@@ -102,29 +116,19 @@
   stroke-width: 2;
 }
 
-.group[data-alone] {
+.group[data-group="b"] {
   fill: var(--paper);
   stroke: var(--ink-2);
   stroke-width: 2.5;
 }
 
-/* The right-hand rule that carries the measured signals into the risk scale. */
-.bus {
-  fill: none;
-  stroke: var(--ink-3);
-  stroke-width: 1.5;
-}
-
-.scale {
-  fill: none;
+/* The guard: a decision diamond. It gates Consistent; it is not a score. */
+.guard {
+  fill: var(--paper);
   stroke: var(--ink);
-  stroke-width: 2.5;
-}
-
-.threshold {
-  stroke: var(--ink-3);
-  stroke-width: 1.5;
-  stroke-dasharray: 3 3;
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .glyphLow {
@@ -145,36 +149,13 @@
   fill: var(--state-high);
 }
 
-.needle {
-  stroke: var(--ink);
-  stroke-width: 2;
-}
-
-.markerRing {
-  fill: var(--paper);
-  stroke: var(--ink);
-  stroke-width: 2.5;
-}
-
-/* Phones: the drawing is smaller, so its labels are set larger (12px or more on screen) and the
-   decorative crop marks and the lens's echo are left out. */
-@media (max-width: 34rem) {
-  .label {
-    font-size: 16px;
-  }
-
-  .crop,
-  .lensEcho {
-    display: none;
-  }
-}
-
 @media (forced-colors: active) {
   .lens * {
     stroke: CanvasText;
   }
   .label,
   .step,
+  .laneTitle,
   .group,
   .token,
   .glyphLow,

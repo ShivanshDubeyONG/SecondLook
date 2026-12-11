@@ -1,6 +1,6 @@
 // Browser checks for the final polish pass (D58), against the fixture preview. Every result shown
 // is a synthetic fixture, never model output.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { horizontalOverflow, open, selectScenario } from "./helpers.ts";
 
 test.describe("masthead (D58)", () => {
@@ -52,24 +52,27 @@ test.describe("masthead (D58)", () => {
   });
 });
 
-test.describe("opening illustration (D58)", () => {
-  const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
-    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+test.describe("opening illustration (D59)", () => {
+  type Box = { x: number; y: number; width: number; height: number };
+  const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  const drawingOf = (page: Page) => page.getByRole("img", { name: /two lanes from one question/ });
 
-  // 720px at 1440 is the layout a 1440px window shows at 200% zoom.
+  // 720px at 1440 is the layout a 1440px window shows at 200% zoom. At 1100 the two-column plate is
+  // narrower than STACK_BELOW, so the lanes stack there too.
   for (const size of [
-    { width: 1440, height: 900 },
-    { width: 1100, height: 800 },
-    { width: 720, height: 450 },
-    { width: 390, height: 844 },
-    { width: 320, height: 640 },
+    { width: 1440, height: 900, layout: "wide" },
+    { width: 1100, height: 800, layout: "stacked" },
+    { width: 720, height: 450, layout: "wide" },
+    { width: 390, height: 844, layout: "stacked" },
+    { width: 320, height: 640, layout: "stacked" },
   ] as const) {
-    test(`stays in its own column at ${String(size.width)}px and ends as a legible diagram`, async ({ page }) => {
+    test(`two lanes stay in their own column at ${String(size.width)}px with legible, separate labels`, async ({ page }) => {
       await page.setViewportSize(size);
       await selectScenario(page, "idle");
       await open(page, { theme: "dark" });
       await page.waitForTimeout(1800);
-      const drawing = page.getByRole("img", { name: /six steps/ });
+      const drawing = drawingOf(page);
+      await expect(drawing).toHaveAttribute("data-layout", size.layout);
       const art = await drawing.boundingBox();
       const plate = await drawing.locator("xpath=..").boundingBox();
       expect(art && plate).toBeTruthy();
@@ -81,34 +84,80 @@ test.describe("opening illustration (D58)", () => {
       }
       const button = await page.getByRole("button", { name: "Analyze", exact: true }).boundingBox();
       if (button) expect(overlaps(art, button)).toBe(false);
-      // Inside its plate.
+      // Inside its plate, and the page never scrolls sideways.
       expect(art.x).toBeGreaterThanOrEqual(plate.x - 0.5);
       expect(art.x + art.width).toBeLessThanOrEqual(plate.x + plate.width + 0.5);
       expect(await horizontalOverflow(page)).toBe(0);
-      // Every step label is drawn at a readable size.
-      const sizes = await drawing.locator("text").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
-      expect(sizes).toHaveLength(6);
-      for (const h of sizes) expect(h).toBeGreaterThanOrEqual(11);
+      // Every label is drawn at a readable size, inside the drawing, and no two labels collide.
+      const labels = await drawing.locator("text").evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.x, y: r.y, width: r.width, height: r.height, size: parseFloat(getComputedStyle(el).fontSize) };
+        }),
+      );
+      expect(labels).toHaveLength(10);
+      const scale = art.width / Number((await drawing.getAttribute("viewBox"))?.split(" ")[2]);
+      for (const l of labels) {
+        expect(l.size * scale).toBeGreaterThanOrEqual(11);
+        expect(l.x).toBeGreaterThanOrEqual(art.x - 0.5);
+        expect(l.x + l.width).toBeLessThanOrEqual(art.x + art.width + 0.5);
+      }
+      for (let i = 0; i < labels.length; i += 1)
+        for (let j = i + 1; j < labels.length; j += 1) {
+          const a = labels[i];
+          const b = labels[j];
+          if (a && b) expect(overlaps(a, b), `labels ${String(i)} and ${String(j)}`).toBe(false);
+        }
+      // Labels never sit on the drawn marks: groups, the guard, the state glyphs, the samples' origin.
+      const marks = await drawing.locator("circle, [data-state], path[class*='guard']").evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.x, y: r.y, width: r.width, height: r.height };
+        }),
+      );
+      for (const m of marks) for (const l of labels) expect(overlaps(m, l)).toBe(false);
+      // The guard's link ends at Consistent, not at the score.
+      const link = await drawing.locator('path[data-link="guard"]').boundingBox();
+      const consistent = await drawing.locator('[data-state="consistent"]').boundingBox();
+      const score = await drawing.locator('[data-lane="token"] path[class*="scale"]').boundingBox();
+      expect(link && consistent && score).toBeTruthy();
+      if (!link || !consistent || !score) return;
+      const tip = size.layout === "wide" ? { x: link.x + link.width, y: link.y + link.height / 2 } : { x: link.x + link.width / 2, y: link.y + link.height };
+      expect(Math.hypot(tip.x - (consistent.x + consistent.width / 2), tip.y - (consistent.y + consistent.height / 2))).toBeLessThan(20 * scale);
+      expect(overlaps(link, score)).toBe(false);
     });
   }
 
-  test("has settled by 1.6s and shows the finished diagram under reduced motion", async ({ page }) => {
+  test("has settled by 1.6s, and under reduced motion is the finished diagram at once", async ({ page }) => {
     await selectScenario(page, "idle");
     await open(page, { theme: "light" });
-    const marker = page.getByRole("img", { name: /six steps/ }).locator("circle").last();
+    const states = drawingOf(page).locator('[data-role="states"]');
     await page.waitForTimeout(1700);
-    const settled = await marker.boundingBox();
+    const settled = await states.boundingBox();
+    const opacity = () => states.evaluate((el) => Number(getComputedStyle(el).opacity));
+    expect(await opacity()).toBe(1);
     await page.waitForTimeout(600);
-    expect(await marker.boundingBox()).toEqual(settled);
+    expect(await states.boundingBox()).toEqual(settled);
 
     await open(page, { theme: "light", reducedMotion: true });
-    const still = await marker.boundingBox();
-    expect(Math.round(still?.x ?? 0)).toBe(Math.round(settled?.x ?? -1));
-    const opacities = await page
-      .getByRole("img", { name: /six steps/ })
-      .locator("path, circle, g")
+    // No waiting: every part is already at full opacity and fully drawn.
+    const parts = await drawingOf(page)
+      .locator("path, circle, g, text")
       .evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)));
-    expect(Math.min(...opacities)).toBe(1);
+    expect(Math.min(...parts)).toBe(1);
+    expect(await states.boundingBox()).toEqual(settled);
+    const dashes = await drawingOf(page)
+      .locator("path")
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).strokeDashoffset));
+    for (const d of dashes) expect(["0px", "0", "none", ""]).toContain(d);
+  });
+
+  test("the caption gives the one reading rule", async ({ page }) => {
+    await selectScenario(page, "idle");
+    await open(page, { theme: "dark" });
+    await expect(page.locator("figcaption").filter({ hasText: "not model output" })).toContainText(
+      "Agreement guards Consistent; it is not a risk-model input.",
+    );
   });
 });
 

@@ -133,14 +133,22 @@ Rules:
   - a separate, unresolved trace in neutral ink;
   - threshold lines as dashed rules;
   - crop and registration marks at plate corners.
-- **Opening diagram (D58):** the Analyze plate explains the product in six numbered, labelled steps, read top to bottom: 01 question, 02 one answer (word shapes on a baseline), 03 token uncertainty (one bar per token, the lens on the hot one), 04 five samples branching from the question, 05 meaning groups (four together, one alone, dashed), 06 risk state (the signals run down a right-hand rule into a scale with ● ◐ ▲ regions, where a marker settles). It assembles once in about 1.55s by path drawing, opacity, scale and one horizontal travel, and never loops. It is clipped to its plate. Stacked (≤64rem) the plate stays full-bleed but the drawing is capped at 30rem; on phones its labels are set larger and the crop marks and lens echo are left out. It is one `role="img"` with a description of the six steps; the caption says it is an illustration, not model output.
+- **Opening diagram (D59, replacing the D58 six-step drawing):** the Analyze plate explains the product as two lanes from one question, and it draws the same distinction the risk model makes.
+  - **Shared start:** 01 question.
+  - **Token risk lane (above):** 02 one answer (word shapes), 03 token signal (one blue bar per token, one surprising token in the stronger blue), then an arrow into the fitted token-only risk score, a scale with its two thresholds and no marker. This lane is the deployed risk model.
+  - **Agreement guard lane (below):** 04 five samples branching from one origin, 05 meaning groups (three samples settle into one group, two into a clearly separate one, dashed and neutral), then a bracket and an arrow into the Consistent guard, a decision diamond. Agreement is evidence and gates Consistent; it never enters the score.
+  - **06 state:** the lanes meet only here. The score feeds the whole state rule; the guard's link points at the Consistent glyph alone. The three possible states (● ◐ ▲) are drawn side by side and none is selected; coral appears only as the high-risk glyph.
+  - **Layout:** when the drawing is wider than 460px the lanes run left to right with the state on the right; narrower (phones, and the narrow two-column plate around 1100px) the same lanes are drawn stacked in a taller drawing, so labels stay at least 11px on screen. Stacked (≤64rem) the plate stays full-bleed with the drawing capped at 35rem, its natural size.
+  - **Removed:** the lens rings, crop marks, the right-hand rule that enclosed the drawing, the dotted connector, the travelling marker and every path that crossed a label.
+  - **Motion:** it assembles once in reading order (question, token lane, samples branching, meaning groups, guard, then both links meeting at the state) within 1.55s by path drawing, opacity and scale, and never loops; under reduced motion it is the finished drawing at once.
+  - **Accessibility:** one `role="img"` whose name states both lanes, that agreement is required for Consistent but is not a risk-model input, that the lanes meet only at the state, and that neither checks truth. The caption says it is an illustration, not model output, and adds: "Agreement guards Consistent; it is not a risk-model input. Neither lane checks truth."
 - Every drawing is either decorative (`aria-hidden`, beside text that carries its meaning) or informative (`role="img"` with a concise accessible name). Illustrations are labelled once per area as illustrative or conceptual, never as model output.
 
 ## 7. Motion
 
 Motion explains the instrument and then stops.
 
-- **Entrance (once):** line traces draw, the lens's second ring separates from the first, five sample paths split and settle, token bars grow, the risk marker settles. Areas and result states fade in; a container that holds controls never translates, so nothing a person can click is moving (D57).
+- **Entrance (once):** line traces draw, token bars grow, five sample paths split and settle into their groups, and the two lanes meet at the state. Areas and result states fade in; a container that holds controls never translates, so nothing a person can click is moving (D57).
 - **Explaining motion (D56):** each plays once and settles.
   - Page titles reveal through a clip mask and the section rule wipes in.
   - Token bars rise in generation order.

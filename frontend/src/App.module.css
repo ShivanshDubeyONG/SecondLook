@@ -144,6 +144,13 @@
   letter-spacing: 0.01em;
 }
 
+/* The one reading rule the drawing needs (D59), on its own line under the caption. */
+.captionNote {
+  display: block;
+  margin-block-start: 0.25rem;
+  color: var(--ink-2);
+}
+
 .problem {
   padding: var(--space-3) var(--space-4);
   border-inline-start: 4px solid var(--state-high);
@@ -179,9 +186,9 @@
   }
 
   /* Stacked, the plate stays full-bleed but the drawing keeps a reading size, so it never grows
-     taller than the page needs (D58). */
+     taller than the page needs (D58); 35rem is its natural size (D59). */
   .plate > svg {
-    max-width: 30rem;
+    max-width: 35rem;
     margin-inline: auto;
   }
 

@@ -158,6 +158,7 @@ export const COPY = {
 
   lens: {
     caption: "Illustration of what is measured — not model output.",
+    note: "Agreement guards Consistent; it is not a risk-model input. Neither lane checks truth.",
   },
 
   analyzing: {

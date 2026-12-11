@@ -478,7 +478,10 @@ export function App({ dev }: { dev?: DevHooks }) {
                 <div className={`plate ${styles.plate ?? ""}`}>
                   <UncertaintyLens mode={live.kind === "analyzing" ? "analyzing" : "idle"} />
                 </div>
-                <figcaption className={styles.caption}>{COPY.lens.caption}</figcaption>
+                <figcaption className={styles.caption}>
+                  {COPY.lens.caption}
+                  <span className={styles.captionNote}>{COPY.lens.note}</span>
+                </figcaption>
               </figure>
             </motion.section>
           )}
