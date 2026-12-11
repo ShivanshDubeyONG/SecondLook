@@ -22,6 +22,8 @@ The frozen pipeline was run once on an untouched TriviaQA final test of 11,313 q
 | Brier score | 0.1320 [0.1282, 0.1355] |
 | Log loss | 0.4087 [0.3985, 0.4187] |
 
+<img width="1676" height="977" alt="image" src="https://github.com/user-attachments/assets/4390c3fd-091b-42e9-8aba-b35e2f73cc32" />
+
 Observed error by state on the same test:
 
 | State | Determinate answers | Labelled incorrect | Observed error |
@@ -84,7 +86,8 @@ Then open http://127.0.0.1:4173/. The build is written to frontend/dist-demo.
 
 To host it on Render, create a Blueprint from this repository (render.yaml describes a free static site), or create a Static Site by hand with the build command `cd frontend && npm ci && npm run build:demo` and the publish directory `frontend/dist-demo`. Only the preview can be hosted this way: the app itself needs a GPU and the local models, and serves only on 127.0.0.1.
 
-<img width="1676" height="977" alt="image" src="https://github.com/user-attachments/assets/4390c3fd-091b-42e9-8aba-b35e2f73cc32" />
+<img width="1395" height="882" alt="image" src="https://github.com/user-attachments/assets/a15bb6ed-a182-4fca-9236-98b10a07264e" />
+
 
 ## Testing and verification
 
