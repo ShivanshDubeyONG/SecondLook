@@ -9,8 +9,6 @@ You type a short factual question. A small language model running on your own co
 
 SecondLook does not look anything up, check facts or detect hallucinations. A model that is consistently and confidently wrong can still get a low-risk result.
 
-<img width="1676" height="977" alt="image" src="https://github.com/user-attachments/assets/4390c3fd-091b-42e9-8aba-b35e2f73cc32" />
-
 
 ## Results
 
@@ -85,6 +83,8 @@ npm run preview:demo
 Then open http://127.0.0.1:4173/. The build is written to frontend/dist-demo.
 
 To host it on Render, create a Blueprint from this repository (render.yaml describes a free static site), or create a Static Site by hand with the build command `cd frontend && npm ci && npm run build:demo` and the publish directory `frontend/dist-demo`. Only the preview can be hosted this way: the app itself needs a GPU and the local models, and serves only on 127.0.0.1.
+
+<img width="1676" height="977" alt="image" src="https://github.com/user-attachments/assets/4390c3fd-091b-42e9-8aba-b35e2f73cc32" />
 
 ## Testing and verification
 
