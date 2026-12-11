@@ -15,9 +15,13 @@
 // Layout: where the drawing is narrower than STACK_BELOW (phones, and the narrow two-column plate
 // around 1100px) the same lanes are drawn stacked in a taller drawing, so the labels keep a reading
 // size instead of shrinking with the wide drawing.
-// Motion: the explanation assembles once, in reading order, within STORY_SECONDS (path drawing,
-// opacity and scale only), then rests. It never loops, also not while analyzing. Under reduced
-// motion it is the finished drawing at once. It stays inside its own plate.
+// Motion (D60): on the first Analyze visit of a browser-tab session (decided by the caller, see
+// lib/intro.ts) the explanation assembles once in reading order over INTRO_SECONDS, following
+// INTRO: a short hold, the question, the token lane, the agreement lane overlapping its end, the
+// meaning groups and guard, then both lanes meeting at the state. Path drawing, opacity, scale
+// between 0.96 and 1, a 4px rise for labels and two one-time pulses (the question, the guard); no
+// springs, loops or glow. Every later mount, and reduced motion, draws the finished frame at once.
+// The finished frame is the same in every case. It stays inside its own plate.
 import { motion, useReducedMotion } from "motion/react";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import styles from "./UncertaintyLens.module.css";
@@ -136,15 +140,31 @@ const STACKED: Layout = {
   stateLabel: { x: 100, y: 580 },
 };
 
+/** The primary easing, and a firmer one for the final state reveal. */
 const EASE = [0.16, 1, 0.3, 1] as const;
+const FIRM = [0.3, 0, 0.15, 1] as const;
+
+/**
+ * The first-visit timeline, in seconds from mount: when each phase starts. The sequence ends at
+ * INTRO_SECONDS, when the caption's reading rule has appeared.
+ */
+export const INTRO = {
+  hold: 0.2,
+  question: 0.2,
+  tokenLane: 0.5,
+  tokenSignal: 1.2,
+  agreementLane: 1.45,
+  groupsAndGuard: 2.55,
+  state: 3.2,
+  settle: 4.0,
+} as const;
+export const INTRO_SECONDS = 4.2;
 const n = (v: number) => String(v);
 
 /** The accessible description of the whole drawing: the same distinction the lanes draw. */
 export const STORY_LABEL =
   "Illustration in two lanes from one question. Token risk lane: the model writes one answer, and the uncertainty of its tokens sets a fitted token-only risk score. Agreement guard lane: five fresh samples settle into meaning groups; all five agreeing is required for Consistent, but agreement is not an input to the risk model. The lanes meet only at the state, one of Consistent, Uncertain or High risk. Neither lane checks whether an answer is true.";
 
-/** The last moment of the entrance, in seconds: the two lanes meet at the state. */
-export const STORY_SECONDS = 1.55;
 
 /** Below this drawn width (px) the two-lane row would need labels under 11px, so the lanes stack. */
 export const STACK_BELOW = 460;
@@ -172,26 +192,49 @@ function useStacked(ref: RefObject<SVGSVGElement | null>) {
   return stacked;
 }
 
-export function UncertaintyLens({ mode = "idle" }: { mode?: "idle" | "analyzing" }) {
-  const still = useReducedMotion() ?? false;
+export function UncertaintyLens({ mode = "idle", intro = false }: { mode?: "idle" | "analyzing"; intro?: boolean }) {
+  // The first frame already knows: under reduced motion, or after the first visit, nothing animates.
+  const reduced = useReducedMotion() ?? false;
+  const play = intro && !reduced;
   const svg = useRef<SVGSVGElement>(null);
   const stacked = useStacked(svg);
   const L = stacked ? STACKED : WIDE;
 
+  const still = { initial: false as const };
+  // A path is hidden until its draw begins: a zero-length dash with round caps would show a dot.
   const draw = (delay: number, duration = 0.3) =>
-    still
-      ? { initial: false as const }
-      : {
-          initial: { pathLength: 0 },
-          animate: { pathLength: 1 },
-          transition: { pathLength: { duration, delay, ease: EASE } },
-        };
+    play
+      ? {
+          initial: { pathLength: 0, opacity: 0 },
+          animate: { pathLength: 1, opacity: 1 },
+          transition: { pathLength: { duration, delay, ease: EASE }, opacity: { duration: 0.01, delay } },
+        }
+      : still;
   const appear = (delay: number, duration = 0.2) =>
-    still ? { initial: false as const } : { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration, delay } };
-  const settle = (delay: number) =>
-    still
-      ? { initial: false as const }
-      : { initial: { scale: 0.4, opacity: 0 }, animate: { scale: 1, opacity: 1 }, transition: { duration: 0.25, delay, ease: EASE } };
+    play ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration, delay, ease: EASE } } : still;
+  /** Labels: fade in while rising 4px into place. */
+  const rise = (delay: number, duration = 0.25) =>
+    play ? { initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, transition: { duration, delay, ease: EASE } } : still;
+  /** Marks: fade in while settling from 96% to full size. */
+  const settle = (delay: number, duration = 0.3) =>
+    play ? { initial: { opacity: 0, scale: 0.96 }, animate: { opacity: 1, scale: 1 }, transition: { duration, delay, ease: EASE } } : still;
+  /** Marks that earn one emphasis: settle, then one restrained pulse, then rest. */
+  const pulse = (delay: number, duration = 0.6) =>
+    play
+      ? {
+          initial: { opacity: 0, scale: 0.96 },
+          animate: { opacity: [0, 1, 1, 1], scale: [0.96, 1, 1.12, 1] },
+          transition: { duration, delay, ease: EASE, times: [0, 0.4, 0.7, 1] },
+        }
+      : still;
+  /** The final state glyphs: a firmer, shorter settle. */
+  const reveal = (delay: number, duration = 0.15) =>
+    play ? { initial: { opacity: 0, scale: 0.96 }, animate: { opacity: 1, scale: 1 }, transition: { duration, delay, ease: FIRM } } : still;
+  /** CSS-driven token bars: a delay while playing, no animation at all otherwise. */
+  const bar = (i: number) =>
+    play
+      ? { animationDelay: i === HOT ? `${n(1300 + i * 50)}ms, 1800ms` : `${n(1300 + i * 50)}ms` }
+      : undefined;
 
   const { scale, groupA, groupB, guard, guardLabel, glyphs } = L;
   const t1 = scale.x1 + (scale.x2 - scale.x1) / 3;
@@ -204,33 +247,40 @@ export function UncertaintyLens({ mode = "idle" }: { mode?: "idle" | "analyzing"
       ref={svg}
       className={styles.lens}
       data-mode={mode}
+      data-intro={play ? "play" : "still"}
       data-layout={stacked ? "stacked" : "wide"}
       viewBox={`0 0 ${n(L.view[0])} ${n(L.view[1])}`}
       role="img"
       aria-label={STORY_LABEL}
       focusable="false"
     >
-      {/* 01 The question: the shared start of both lanes. */}
-      <motion.circle className={styles.node} cx={L.q.x} cy={L.q.y} r="7" {...settle(0)} />
-      <motion.text className={styles.label} x={L.q.x + 18} y={L.q.y + 5} {...appear(0, 0.15)}>
+      {/* 01 The question (from 0.2s, after a short hold): the shared start of both lanes. */}
+      <motion.circle className={styles.node} data-role="origin" cx={L.q.x} cy={L.q.y} r="7" {...pulse(0.2, 0.6)} />
+      <motion.text className={styles.label} x={L.q.x + 18} y={L.q.y + 5} {...rise(0.3)}>
         <tspan className={styles.step}>01</tspan> question
       </motion.text>
-      <motion.path className={styles.line} d={L.trunk} {...draw(0.05, 0.1)} />
-      <motion.path className={styles.line} d={L.tokenBranch} {...draw(0.12, 0.15)} />
+      <motion.path className={styles.line} d={L.trunk} {...draw(0.45, 0.2)} />
+      <motion.path className={styles.line} d={L.tokenBranch} {...draw(0.55, 0.25)} />
 
-      {/* Token risk lane: one answer, its token signal, the fitted token-only risk score. */}
+      {/* Token risk lane (0.5–2.1s): one answer, its token signal, the fitted token-only risk score. */}
       <g transform={`translate(${n(L.tokenLane.x)} ${n(L.tokenLane.y)})`} data-lane="token">
-        <motion.text className={styles.laneTitle} x="0" y="0" {...appear(0.1)}>
+        <motion.text className={styles.laneTitle} x="0" y="0" {...rise(0.6)}>
           Token risk
         </motion.text>
-        <motion.text className={styles.label} x="0" y="26" {...appear(0.12)}>
+        <motion.text className={styles.label} x="0" y="26" {...rise(0.7)}>
           <tspan className={styles.step}>02</tspan> one answer
         </motion.text>
-        <motion.g {...appear(0.18, 0.15)}>
-          {TOKENS.map(([x1, x2], i) => (
-            <rect key={`w${n(i)}`} className={styles.word} x={x1} y={WORD_Y} width={x2 - x1} height="12" />
-          ))}
-        </motion.g>
+        {TOKENS.map(([x1, x2], i) => (
+          <motion.rect
+            key={`w${n(i)}`}
+            className={styles.word}
+            x={x1}
+            y={WORD_Y}
+            width={x2 - x1}
+            height="12"
+            {...appear(0.8 + i * 0.06, 0.15)}
+          />
+        ))}
         {TOKENS.map(([x1, x2, h], i) => (
           <rect
             key={`t${n(i)}`}
@@ -240,21 +290,21 @@ export function UncertaintyLens({ mode = "idle" }: { mode?: "idle" | "analyzing"
             y={BAR_Y}
             width={x2 - x1}
             height={h}
-            style={{ animationDelay: `${n(280 + i * 25)}ms` }}
+            style={bar(i)}
           />
         ))}
-        <motion.text className={styles.label} x="0" y="96" {...appear(0.45)}>
+        <motion.text className={styles.label} x="0" y="96" {...rise(1.2)}>
           <tspan className={styles.step}>03</tspan> token signal
         </motion.text>
-        <motion.path className={styles.line} d={L.scoreArrow} {...draw(0.6, 0.15)} />
-        <motion.path className={styles.head} d={L.scoreHead} {...appear(0.7, 0.1)} />
-        <motion.path className={styles.scale} d={`M ${n(scale.x1)} ${n(scale.y)} H ${n(scale.x2)}`} {...draw(0.7, 0.2)} />
+        <motion.path className={styles.line} d={L.scoreArrow} {...draw(1.65, 0.2)} />
+        <motion.path className={styles.head} d={L.scoreHead} {...appear(1.8, 0.1)} />
+        <motion.path className={styles.scale} d={`M ${n(scale.x1)} ${n(scale.y)} H ${n(scale.x2)}`} {...draw(1.75, 0.25)} />
         <motion.path
           className={styles.threshold}
           d={`M ${n(t1)} ${n(scale.y - 8)} V ${n(scale.y + 8)} M ${n(t2)} ${n(scale.y - 8)} V ${n(scale.y + 8)}`}
-          {...appear(0.8, 0.15)}
+          {...appear(1.9, 0.15)}
         />
-        <motion.text className={styles.label} x={L.scoreLabel.x} y={L.scoreLabel.y} data-role="score" {...appear(0.8)}>
+        <motion.text className={styles.label} x={L.scoreLabel.x} y={L.scoreLabel.y} data-role="score" {...rise(1.85)}>
           <tspan x={L.scoreLabel.x}>fitted token-only</tspan>{" "}
           <tspan x={L.scoreLabel.x} dy="16">
             risk score
@@ -262,16 +312,17 @@ export function UncertaintyLens({ mode = "idle" }: { mode?: "idle" | "analyzing"
         </motion.text>
       </g>
 
-      {/* Agreement guard lane: five samples, their meaning groups, the Consistent guard. */}
-      <motion.path className={styles.line} d={L.sampleSpine} {...draw(0.45, 0.3)} />
+      {/* Agreement guard lane (from 1.45s, overlapping the token lane's end): five samples, their
+          meaning groups, the Consistent guard. */}
+      <motion.path className={styles.line} d={L.sampleSpine} {...draw(1.45, 0.35)} />
       <g transform={`translate(${n(L.agreeLane.x)} ${n(L.agreeLane.y)})`} data-lane="agreement">
-        <motion.text className={styles.laneTitle} x="0" y="0" {...appear(0.5)}>
+        <motion.text className={styles.laneTitle} x="0" y="0" {...rise(1.6)}>
           Agreement guard
         </motion.text>
-        <motion.text className={styles.label} x="0" y="26" {...appear(0.55)}>
+        <motion.text className={styles.label} x="0" y="26" {...rise(1.7)}>
           <tspan className={styles.step}>04</tspan> five samples
         </motion.text>
-        <motion.circle className={styles.node} cx="6" cy="74" r="5" {...settle(0.7)} />
+        <motion.circle className={styles.node} cx="6" cy="74" r="5" {...settle(1.8, 0.25)} />
         {SAMPLES.map((s, i) => {
           const g = target(s.group);
           const end = { x: g.x - g.r - 3, y: g.y + s.dy };
@@ -281,34 +332,31 @@ export function UncertaintyLens({ mode = "idle" }: { mode?: "idle" | "analyzing"
               className={styles.sample}
               data-sample={s.group}
               d={`M 11 74 C 60 74, ${n(end.x - 60)} ${n(end.y)}, ${n(end.x)} ${n(end.y)}`}
-              {...draw(0.75 + i * 0.03, 0.3)}
+              // The dashed second group keeps its CSS dash, which path drawing would override: it
+              // fades in on the same stagger instead, so the finished frame stays the still one.
+              {...(s.group === "b" ? appear(1.9 + i * 0.08, 0.5) : draw(1.9 + i * 0.08, 0.5))}
             />
           );
         })}
-        <motion.circle className={styles.group} data-group="a" cx={groupA.x} cy={groupA.y} r="9" {...settle(1.05)} />
-        <motion.circle className={styles.group} data-group="b" cx={groupB.x} cy={groupB.y} r="7" {...settle(1.1)} />
-        <motion.text className={styles.label} x={L.groupsLabel.x} y={L.groupsLabel.y} {...appear(1.1)}>
+        <motion.circle className={styles.group} data-group="a" cx={groupA.x} cy={groupA.y} r="9" {...settle(2.55)} />
+        <motion.circle className={styles.group} data-group="b" cx={groupB.x} cy={groupB.y} r="7" {...settle(2.62)} />
+        <motion.text className={styles.label} x={L.groupsLabel.x} y={L.groupsLabel.y} {...rise(2.65)}>
           <tspan className={styles.step}>05</tspan> meaning groups
         </motion.text>
         <motion.path
           className={styles.line}
           d={`M ${n(bracketX - 4)} ${n(groupA.y)} H ${n(bracketX)} V ${n(groupB.y)} H ${n(bracketX - 4)}`}
-          {...draw(1.15, 0.15)}
+          {...draw(2.75, 0.2)}
         />
-        <motion.path className={styles.line} d={L.guardArrow} {...draw(1.15, 0.15)} />
-        <motion.path className={styles.head} d={L.guardHead} {...appear(1.25, 0.1)} />
+        <motion.path className={styles.line} d={L.guardArrow} {...draw(2.8, 0.2)} />
+        <motion.path className={styles.head} d={L.guardHead} {...appear(2.95, 0.1)} />
         <motion.path
           className={styles.guard}
+          data-role="guard-mark"
           d={`M ${n(guard.x)} ${n(guard.y - 14)} L ${n(guard.x + 14)} ${n(guard.y)} L ${n(guard.x)} ${n(guard.y + 14)} L ${n(guard.x - 14)} ${n(guard.y)} Z`}
-          {...settle(1.2)}
+          {...pulse(2.95, 0.6)}
         />
-        <motion.text
-          className={styles.label}
-          x={guardLabel.x}
-          y={guardLabel.y}
-          data-role="guard"
-          {...appear(1.25)}
-        >
+        <motion.text className={styles.label} x={guardLabel.x} y={guardLabel.y} data-role="guard" {...rise(3.05)}>
           {guardLabel.split ? (
             <>
               <tspan x={guardLabel.x}>consistent</tspan>{" "}
@@ -322,31 +370,39 @@ export function UncertaintyLens({ mode = "idle" }: { mode?: "idle" | "analyzing"
         </motion.text>
       </g>
 
-      {/* 06 The lanes meet only here: the score feeds the whole state rule; the guard points at
-          Consistent alone. Three possible states, none selected. */}
-      <motion.path className={styles.link} d={L.scoreLink} {...draw(1.25, 0.2)} />
-      <motion.path className={styles.head} d={L.scoreLinkHead} {...appear(1.4, 0.1)} />
-      <motion.path className={styles.link} data-link="guard" d={L.guardLink} {...draw(1.3, 0.2)} />
-      <motion.path className={styles.head} d={L.guardLinkHead} {...appear(1.45, 0.1)} />
-      <motion.path className={styles.scale} d={L.stateRule} {...draw(1.3, 0.2)} />
-      <motion.g data-role="states" {...appear(1.35, 0.2)}>
-        <circle className={styles.glyphLow} data-state="consistent" cx={glyphs.low.x} cy={glyphs.low.y} r="6" />
-        <g data-state="uncertain">
+      {/* 06 The lanes meet only here (from 3.2s): the score feeds the whole state rule; the guard
+          points at Consistent alone. Three possible states, revealed in turn, none selected. */}
+      <motion.path className={styles.link} d={L.scoreLink} {...draw(3.2, 0.35)} />
+      <motion.path className={styles.head} d={L.scoreLinkHead} {...appear(3.5, 0.1)} />
+      <motion.path className={styles.link} data-link="guard" d={L.guardLink} {...draw(3.3, 0.3)} />
+      <motion.path className={styles.head} d={L.guardLinkHead} {...appear(3.55, 0.1)} />
+      <motion.path className={styles.scale} d={L.stateRule} {...draw(3.35, 0.3)} />
+      <motion.text className={styles.label} x={L.stateLabel.x} y={L.stateLabel.y} {...rise(3.6, 0.2)}>
+        <tspan className={styles.step}>06</tspan> state
+      </motion.text>
+      <g data-role="states">
+        <motion.circle
+          className={styles.glyphLow}
+          data-state="consistent"
+          cx={glyphs.low.x}
+          cy={glyphs.low.y}
+          r="6"
+          {...reveal(3.65)}
+        />
+        <motion.g data-state="uncertain" {...reveal(3.75)}>
           <circle className={styles.glyphMid} cx={glyphs.mid.x} cy={glyphs.mid.y} r="6" />
           <path
             className={styles.glyphMidFill}
             d={`M ${n(glyphs.mid.x)} ${n(glyphs.mid.y - 6)} A 6 6 0 0 0 ${n(glyphs.mid.x)} ${n(glyphs.mid.y + 6)} Z`}
           />
-        </g>
-        <path
+        </motion.g>
+        <motion.path
           className={styles.glyphHigh}
           data-state="high"
           d={`M ${n(glyphs.high.x)} ${n(glyphs.high.y - 7)} l 7 12 h -14 Z`}
+          {...reveal(3.85)}
         />
-      </motion.g>
-      <motion.text className={styles.label} x={L.stateLabel.x} y={L.stateLabel.y} {...appear(1.35, 0.2)}>
-        <tspan className={styles.step}>06</tspan> state
-      </motion.text>
+      </g>
     </svg>
   );
 }

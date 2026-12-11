@@ -30,7 +30,7 @@ import { QuestionForm } from "./components/QuestionForm.tsx";
 import { ReplayBanner } from "./components/ReplayBanner.tsx";
 import { ResultView } from "./components/ResultView.tsx";
 import { COPY } from "./copy.ts";
-import { UncertaintyLens } from "./graphics/UncertaintyLens.tsx";
+import { AnalysisFigure } from "./components/AnalysisFigure.tsx";
 import { readinessAnnouncement, type Readiness } from "./lib/readiness.ts";
 import { applyTheme, readThemeSetting, writeThemeSetting, type ThemeSetting } from "./lib/theme.ts";
 import { useView, type View } from "./lib/views.ts";
@@ -474,15 +474,7 @@ export function App({ dev }: { dev?: DevHooks }) {
                 )}
                 {live.kind !== "analyzing" && <Help about={about} />}
               </div>
-              <figure className={styles.illustration}>
-                <div className={`plate ${styles.plate ?? ""}`}>
-                  <UncertaintyLens mode={live.kind === "analyzing" ? "analyzing" : "idle"} />
-                </div>
-                <figcaption className={styles.caption}>
-                  {COPY.lens.caption}
-                  <span className={styles.captionNote}>{COPY.lens.note}</span>
-                </figcaption>
-              </figure>
+              <AnalysisFigure mode={live.kind === "analyzing" ? "analyzing" : "idle"} />
             </motion.section>
           )}
         </main>

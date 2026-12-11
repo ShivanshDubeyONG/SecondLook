@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COPY } from "../src/copy.ts";
-import { STACK_BELOW, STORY_LABEL, STORY_SECONDS, UncertaintyLens } from "../src/graphics/UncertaintyLens.tsx";
+import { INTRO, INTRO_SECONDS, STACK_BELOW, STORY_LABEL, UncertaintyLens } from "../src/graphics/UncertaintyLens.tsx";
 
 const text = (el: Element) => el.textContent.replace(/\s+/g, " ").trim();
 
@@ -116,23 +116,85 @@ describe("opening illustration (D59)", () => {
     expect(drawing.querySelectorAll("[data-sample]")).toHaveLength(5);
   });
 
-  it("plays once within 1.4–1.7 seconds and never loops, also while analyzing", () => {
-    expect(STORY_SECONDS).toBeGreaterThanOrEqual(1.4);
-    expect(STORY_SECONDS).toBeLessThanOrEqual(1.7);
+  it("plays its first-visit sequence in about 4.2 seconds, then never moves again (D60)", () => {
+    expect(INTRO_SECONDS).toBeGreaterThanOrEqual(4.0);
+    expect(INTRO_SECONDS).toBeLessThanOrEqual(4.4);
+    // The phases start in reading order, after a short hold, with the agreement lane overlapping
+    // the token lane's end.
+    expect(INTRO.hold).toBeGreaterThanOrEqual(0.18);
+    expect(INTRO.hold).toBeLessThanOrEqual(0.25);
+    const starts = [INTRO.question, INTRO.tokenLane, INTRO.tokenSignal, INTRO.agreementLane, INTRO.groupsAndGuard, INTRO.state, INTRO.settle];
+    expect([...starts].sort((x, y) => x - y)).toEqual(starts);
+    expect(INTRO.agreementLane).toBeLessThan(INTRO.tokenSignal + 0.85);
     const source = readFileSync("src/graphics/UncertaintyLens.tsx", "utf8");
-    expect(source).not.toMatch(/repeat:|Infinity/);
+    expect(source).not.toMatch(/repeat:|Infinity|type: "spring"|bounce/);
     const css = readFileSync("src/graphics/UncertaintyLens.module.css", "utf8");
-    expect(css).not.toMatch(/infinite/);
-    // Every scheduled delay plus duration ends by STORY_SECONDS (motion props).
-    const ends = [...source.matchAll(/(?:draw|appear)\((\d*\.?\d+)(?:, (\d*\.?\d+))?\)/g)].map(
-      (m) => Number(m[1]) + Number(m[2] ?? (m[0].startsWith("draw") ? 0.3 : 0.2)),
-    );
-    const settles = [...source.matchAll(/settle\((\d*\.?\d+)\)/g)].map((m) => Number(m[1]) + 0.25);
-    expect(Math.max(...ends, ...settles)).toBeLessThanOrEqual(STORY_SECONDS);
-    // Motion is opacity, path drawing and scale only: nothing travels.
-    expect(source).not.toMatch(/initial=\{[^}]*\b[xy]:/);
+    expect(css).not.toMatch(/infinite|blur|drop-shadow|glow/);
+    // Every scheduled motion ends by INTRO_SECONDS: delay plus duration, defaults included.
+    const defaults: Record<string, number> = { draw: 0.3, appear: 0.2, rise: 0.25, settle: 0.3, pulse: 0.6, reveal: 0.15 };
+    const calls = [...source.matchAll(/\b(draw|appear|rise|settle|pulse|reveal)\((\d*\.?\d+)(?: \+ i \* (\d*\.?\d+))?(?:, (\d*\.?\d+))?\)/g)];
+    expect(calls.length).toBeGreaterThan(30);
+    const ends = calls.map((m) => {
+      const stagger = m[3] ? Number(m[3]) * 6 : 0; // at most seven tokens or five samples
+      return Number(m[2]) + stagger + Number(m[4] ?? defaults[m[1] ?? ""] ?? 0);
+    });
+    expect(Math.max(...ends)).toBeLessThanOrEqual(INTRO_SECONDS);
+    // The token bars (CSS): last bar 1300 + 6 × 50 ms, 280ms; the surprising token's emphasis 1800ms, 260ms.
+    expect(1300 + 6 * 50 + 280).toBeLessThanOrEqual(INTRO_SECONDS * 1000);
+    expect(1800 + 260).toBeLessThanOrEqual(INTRO_SECONDS * 1000);
+    expect(source).toMatch(/\$\{n\(1300 \+ i \* 50\)\}ms, 1800ms/);
+    // The caption's reading rule settles last, ending exactly at INTRO_SECONDS.
+    expect(INTRO.settle + 0.2).toBeCloseTo(INTRO_SECONDS, 5);
+    // Restrained: labels rise at most 6px, marks scale from 0.96, pulses peak at 1.12.
+    const lifts = [...source.matchAll(/initial: \{[^}]*\b[xy]: (\d+)/g)].map((m) => Number(m[1]));
+    expect(lifts.length).toBeGreaterThan(0);
+    for (const lift of lifts) expect(lift).toBeLessThanOrEqual(6);
+    for (const m of source.matchAll(/scale: \[?(\d*\.\d+)/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(0.96);
+    expect(source).toMatch(/scale: \[0\.96, 1, 1\.12, 1\]/);
     const { container } = render(<UncertaintyLens mode="analyzing" />);
     expect(container.querySelector("svg")).toHaveAttribute("data-mode", "analyzing");
+  });
+
+  it("draws the finished frame at once unless told to play, and bars animate only while playing", () => {
+    const { container, unmount } = render(<UncertaintyLens />);
+    expect(container.querySelector("svg")).toHaveAttribute("data-intro", "still");
+    for (const bar of container.querySelectorAll("rect[class*='token']")) expect((bar as SVGElement).style.animationDelay).toBe("");
+    unmount();
+    const playing = render(<UncertaintyLens intro />);
+    const svg = playing.container.querySelector("svg");
+    expect(svg).toHaveAttribute("data-intro", "play");
+    // The accessible name is complete on the first frame.
+    expect(screen.getByRole("img", { name: STORY_LABEL })).toBe(svg);
+    const css = readFileSync("src/graphics/UncertaintyLens.module.css", "utf8");
+    expect(css).toMatch(/\.lens\[data-intro="play"\] \.token \{[^}]*animation: grow/);
+    expect(css).not.toMatch(/^\.token \{[^}]*animation/m);
+  });
+
+  it("cleans up its observer and listeners on unmount", () => {
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {
+          disconnect();
+        }
+      },
+    );
+    const added = new Map<string, number>();
+    const removed = new Map<string, number>();
+    const add = vi.spyOn(window, "addEventListener").mockImplementation(function (this: Window, type: string) {
+      added.set(type, (added.get(type) ?? 0) + 1);
+    });
+    const remove = vi.spyOn(window, "removeEventListener").mockImplementation(function (this: Window, type: string) {
+      removed.set(type, (removed.get(type) ?? 0) + 1);
+    });
+    const { unmount } = render(<UncertaintyLens intro />);
+    unmount();
+    expect(disconnect).toHaveBeenCalledTimes(1);
+    for (const [type, count] of added) expect(removed.get(type) ?? 0, type).toBeGreaterThanOrEqual(count);
+    add.mockRestore();
+    remove.mockRestore();
   });
 
   it("has none of the old decoration: no lens ring, crop marks or enclosing rule", () => {

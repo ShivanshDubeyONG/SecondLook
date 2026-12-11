@@ -2,7 +2,7 @@
 // is a synthetic fixture, never model output.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { horizontalOverflow, open, selectScenario } from "./helpers.ts";
+import { analyze, horizontalOverflow, open, selectScenario } from "./helpers.ts";
 
 test.describe("masthead (D58)", () => {
   for (const size of [
@@ -71,7 +71,8 @@ test.describe("opening illustration (D59)", () => {
       await page.setViewportSize(size);
       await selectScenario(page, "idle");
       await open(page, { theme: "dark" });
-      await page.waitForTimeout(1800);
+      // The first visit plays the D60 sequence; measure its finished frame.
+      await page.waitForTimeout(4500);
       const drawing = drawingOf(page);
       await expect(drawing).toHaveAttribute("data-layout", size.layout);
       const art = await drawing.boundingBox();
@@ -129,28 +130,47 @@ test.describe("opening illustration (D59)", () => {
     });
   }
 
-  test("has settled by 1.6s, and under reduced motion is the finished diagram at once", async ({ page }) => {
+  test("has settled by 4.5s and then never moves (D60)", async ({ page }) => {
     await selectScenario(page, "idle");
     await open(page, { theme: "light" });
+    await expect(drawingOf(page)).toHaveAttribute("data-intro", "play");
     const states = drawingOf(page).locator('[data-role="states"]');
-    await page.waitForTimeout(1700);
+    await page.waitForTimeout(4500);
     const settled = await states.boundingBox();
-    const opacity = () => states.evaluate((el) => Number(getComputedStyle(el).opacity));
-    expect(await opacity()).toBe(1);
-    await page.waitForTimeout(600);
+    const frame = () =>
+      drawingOf(page)
+        .locator("path, circle, rect, g, text")
+        .evaluateAll((els) =>
+          els.map((el) => {
+            const c = getComputedStyle(el);
+            return [c.opacity, c.transform, c.strokeDashoffset, c.strokeDasharray, c.fill].join("|");
+          }),
+        );
+    const first = await frame();
+    for (const value of first) expect(value.split("|")[0]).toBe("1");
+    expect(await drawingOf(page).evaluate((svg) => svg.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length)).toBe(0);
+    await page.waitForTimeout(800);
+    expect(await frame()).toEqual(first);
     expect(await states.boundingBox()).toEqual(settled);
+  });
 
+  test("under reduced motion, the first visit is the finished diagram at once (D60)", async ({ page }) => {
+    await selectScenario(page, "idle");
     await open(page, { theme: "light", reducedMotion: true });
+    await expect(drawingOf(page)).toHaveAttribute("data-intro", "still");
     // No waiting: every part is already at full opacity and fully drawn.
     const parts = await drawingOf(page)
-      .locator("path, circle, g, text")
+      .locator("path, circle, rect, g, text")
       .evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)));
     expect(Math.min(...parts)).toBe(1);
-    expect(await states.boundingBox()).toEqual(settled);
     const dashes = await drawingOf(page)
       .locator("path")
       .evaluateAll((els) => els.map((el) => getComputedStyle(el).strokeDashoffset));
     for (const d of dashes) expect(["0px", "0", "none", ""]).toContain(d);
+    // Nothing in the figure (drawing and caption) animates. The page's own section entrance is a
+    // separate, earlier surface (app.spec covers it), so the check is scoped to the figure.
+    const figure = page.locator("figure").filter({ has: drawingOf(page) });
+    expect(await figure.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length)).toBe(0);
   });
 
   test("the caption gives the one reading rule", async ({ page }) => {
@@ -259,4 +279,160 @@ test.describe("evidence curves (D59)", () => {
       expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
     });
   }
+});
+
+test.describe("first-visit sequence (D60)", () => {
+  const lens = (page: Page) => page.getByRole("img", { name: /two lanes from one question/ });
+  const opacities = (page: Page) =>
+    lens(page)
+      .locator("path, circle, rect, g, text")
+      .evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)));
+
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 720, height: 450 },
+    { width: 390, height: 844 },
+    { width: 320, height: 640 },
+  ] as const) {
+    test(`plays without layout shift, scrolling or overflow, and the form stays usable at ${String(size.width)}px`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await selectScenario(page, "idle");
+      await open(page, { theme: "dark" });
+      await expect(lens(page)).toHaveAttribute("data-intro", "play");
+      const boxes = async () => {
+        const figure = await page.locator("figure").filter({ has: lens(page) }).boundingBox();
+        const svg = await lens(page).boundingBox();
+        const heading = await page.getByRole("heading", { level: 2 }).first().boundingBox();
+        const field = await page.getByRole("textbox", { name: "Question" }).boundingBox();
+        return JSON.stringify([figure, svg, heading, field]);
+      };
+      // The question can be typed while the drawing is still assembling. Typing may scroll the
+      // field into view on a short screen, so the baseline is taken after it.
+      const field = page.getByRole("textbox", { name: "Question" });
+      await field.fill("Which planet is closest to the Sun?");
+      await expect(field).toHaveValue("Which planet is closest to the Sun?");
+      await expect(page.getByRole("button", { name: "Analyze", exact: true })).toBeEnabled();
+      expect(Math.min(...(await opacities(page))), "still assembling while typing").toBeLessThan(1);
+      const start = await boxes();
+      const scroll = await page.evaluate(() => window.scrollY);
+      // Representative frames every 600ms, through the token lane, samples, guard and state to the settled frame.
+      for (let frame = 0; frame < 7; frame += 1) {
+        if (frame > 0) await page.waitForTimeout(600);
+        expect(await horizontalOverflow(page), `overflow, frame ${String(frame)}`).toBe(0);
+        expect(await page.evaluate(() => window.scrollY), `scroll, frame ${String(frame)}`).toBe(scroll);
+        expect(await boxes(), `layout, frame ${String(frame)}`).toBe(start);
+      }
+      expect(Math.min(...(await opacities(page)))).toBe(1);
+    });
+  }
+
+  test("ends on exactly the still frame, and hides every path until it starts drawing", async ({ page, browser, baseURL }) => {
+    const look = (p: Page) =>
+      lens(p)
+        .locator("path, circle, rect, g, text")
+        .evaluateAll((els) =>
+          els.map((el) => {
+            const c = getComputedStyle(el);
+            // Drawn paths carry a pathLength dash when played; dashed samples must keep their own.
+            const dash = el.getAttribute("data-sample") === "b" ? c.strokeDasharray : "";
+            return [el.tagName, c.opacity, c.fill, c.fillOpacity, c.stroke, dash].join("|");
+          }),
+        );
+    await selectScenario(page, "idle");
+    await open(page, { theme: "light" });
+    await expect(lens(page)).toHaveAttribute("data-intro", "play");
+    // Before the agreement lane starts, none of its paths is visible, dashed or not.
+    const early = await lens(page)
+      .locator("[data-sample]")
+      .evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)));
+    expect(Math.max(...early)).toBeLessThan(0.01); // motion holds a hidden element at 0.001
+    await page.waitForTimeout(4600);
+    const played = await look(page);
+    const context = await browser.newContext({ baseURL, reducedMotion: "reduce" });
+    const still = await context.newPage();
+    await open(still, { theme: "light", reducedMotion: true });
+    expect(played).toEqual(await look(still));
+    await context.close();
+  });
+
+  test("the Analyze control works mid-sequence", async ({ page }) => {
+    await selectScenario(page, "consistent");
+    await open(page, { theme: "light" });
+    await expect(lens(page)).toHaveAttribute("data-intro", "play");
+    await page.waitForTimeout(600);
+    await analyze(page);
+    await expect(page.locator("#answer-heading")).toBeVisible();
+  });
+
+  test("plays once per tab: returning, Back/Forward, start-over and another analysis show the finished drawing", async ({ page }) => {
+    await selectScenario(page, "consistent");
+    await open(page, { theme: "dark" });
+    await expect(lens(page)).toHaveAttribute("data-intro", "play");
+    expect(await page.evaluate(() => sessionStorage.getItem("secondlook:intro-seen:v1"))).toBe("1");
+    expect(await page.evaluate(() => localStorage.getItem("secondlook:intro-seen:v1"))).toBeNull();
+    const finished = async (how: string) => {
+      await expect(lens(page), how).toHaveAttribute("data-intro", "still");
+      expect(Math.min(...(await opacities(page))), how).toBe(1);
+    };
+    // Away to Evidence mid-sequence and back.
+    await page.getByRole("link", { name: "Evidence", exact: true }).first().click();
+    await page.getByRole("heading", { level: 2 }).first().waitFor();
+    await page.getByRole("link", { name: "Analyze", exact: true }).first().click();
+    await finished("returning to Analyze");
+    // Back and Forward.
+    await page.goBack();
+    await page.getByRole("heading", { level: 2 }).first().waitFor();
+    await page.goForward();
+    await finished("Back/Forward");
+    // Start over from the brand.
+    await page.getByRole("link", { name: "SecondLook — start over" }).click();
+    await finished("start over");
+    // Another analysis (start-over cleared the question), then back to the question.
+    await page.getByRole("textbox", { name: "Question" }).fill("Which planet is closest to the Sun?");
+    await analyze(page);
+    await page.getByRole("link", { name: "SecondLook — start over" }).click();
+    await finished("after an analysis");
+    // A reload in the same tab is the same session.
+    await page.reload();
+    await finished("reload in the same tab");
+  });
+
+  test("a new tab plays it again", async ({ browser, baseURL }) => {
+    for (let i = 0; i < 2; i += 1) {
+      const context = await browser.newContext({ baseURL });
+      const page = await context.newPage();
+      await selectScenario(page, "idle");
+      await open(page, { theme: "light" });
+      await expect(lens(page)).toHaveAttribute("data-intro", "play");
+      await context.close();
+    }
+  });
+
+  test("renders when session storage refuses every call", async ({ page }) => {
+    await page.addInitScript(() => {
+      Storage.prototype.getItem = () => {
+        throw new DOMException("blocked", "SecurityError");
+      };
+      Storage.prototype.setItem = () => {
+        throw new DOMException("blocked", "SecurityError");
+      };
+    });
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await selectScenario(page, "idle");
+    await page.emulateMedia({ reducedMotion: "no-preference", colorScheme: "dark" });
+    await page.goto("/");
+    await expect(lens(page)).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Question" })).toBeEditable();
+    expect(errors).toEqual([]);
+  });
+
+  test("its accessible name is complete on the first frame and nothing announces each phase", async ({ page }) => {
+    await selectScenario(page, "idle");
+    await page.emulateMedia({ reducedMotion: "no-preference", colorScheme: "dark" });
+    await page.goto("/");
+    const name = await lens(page).getAttribute("aria-label");
+    expect(name).toMatch(/^Illustration in two lanes from one question\..*Neither lane checks whether an answer is true\.$/);
+    expect(await page.locator("figure [aria-live]").count()).toBe(0);
+  });
 });

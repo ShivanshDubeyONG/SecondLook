@@ -64,25 +64,44 @@
   stroke-width: 2.25;
 }
 
+/* The tint is fill-opacity, not opacity, so the first-visit entrance (which animates opacity to 1)
+   ends on exactly the same frame as the still drawing (D60). */
 .word {
   fill: var(--ink);
-  opacity: 0.22;
+  fill-opacity: 0.22;
 }
 
 .token {
   fill: var(--measure-dim);
   transform-box: fill-box;
   transform-origin: top;
-  animation: grow 280ms var(--ease-out) both;
 }
 
 .token[data-hot] {
   fill: var(--measure);
 }
 
+/* First visit only (D60): the bars rise from their resting line in generation order, and the
+   surprising token takes its blue once, after it has risen. Otherwise the bars are simply drawn. */
+.lens[data-intro="play"] .token {
+  animation: grow 280ms var(--ease-out) both;
+}
+
+.lens[data-intro="play"] .token[data-hot] {
+  animation:
+    grow 280ms var(--ease-out) both,
+    emphasis 260ms var(--ease-out) both;
+}
+
 @keyframes grow {
   from {
     transform: scaleY(0);
+  }
+}
+
+@keyframes emphasis {
+  from {
+    fill: var(--measure-dim);
   }
 }
 
