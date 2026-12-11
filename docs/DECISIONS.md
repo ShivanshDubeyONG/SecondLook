@@ -848,3 +848,12 @@ Motion only, on a local `intro-motion-polish` branch. The D59 drawing, its scien
 - **Interruption:** the motion is time-based, so a hidden tab resumes or completes rather than restarting, and unmounting the figure ends it. The figure's resize observer is disconnected on unmount.
 - **One finished frame.** The word shapes' tint moved from `opacity` to `fill-opacity` (identical for a fill-only shape) so the entrance ends on exactly the still frame. The dashed second-group sample paths fade in on the samples' stagger instead of drawing, because path drawing would replace their dash; and every drawn path stays hidden until its draw begins, so no round cap shows as a dot. A browser test compares the played final frame with the reduced-motion frame.
 - **Unchanged:** the drawing, labels, accessible name, models, prompts, sampling, scoring, calibration, thresholds and every reported number.
+
+### D61 — The Analyze sequence plays each time it appears (2026-12-11)
+
+Amends D60's once-per-tab rule after review of the shipped behaviour. The timeline, drawing and finished frame are unchanged.
+
+- **Every appearance.** Playing once per browser-tab session hid the sequence on every refresh and return, so most visits never showed how the two lanes meet. It now plays each time the illustration mounts: every load or reload, every return to Analyze (including Back/Forward), start-over and "Ask another question". The decision is still made once per mount, so a re-render never replays it, and an analysis started mid-sequence does not restart it because the figure stays mounted while the analysis runs.
+- **Nothing is stored.** The `sessionStorage` key `secondlook:intro-seen:v1` and its in-memory fallback are removed.
+- **Still unchanged from D60:** about 4.2 seconds, never loops, never blocks the form, Analyze, navigation or readiness, no layout shift, the accessible name and caption present from the first frame, no live region, and reduced motion shows the finished drawing at once.
+- **Documentation pass.** The README gains a contents list, the product areas, setup steps with what each requirements file is for, the launcher options, the development commands and a documentation map; `experiments/README.md`'s introduction now describes the folder as it is.

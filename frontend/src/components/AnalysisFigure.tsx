@@ -1,14 +1,14 @@
-// The Analyze illustration and its caption (D59, D60). The figure decides once per mount whether
-// the first-visit sequence plays, so the drawing and the caption's reading rule share one timeline.
+// The Analyze illustration and its caption (D59, D60, D61). The figure decides once per mount whether
+// the sequence plays, so the drawing and the caption's reading rule share one timeline.
 // Nothing here gates interaction: the form beside it is usable from the first frame.
 import { motion } from "motion/react";
 import styles from "../App.module.css";
 import { COPY } from "../copy.ts";
 import { INTRO, UncertaintyLens } from "../graphics/UncertaintyLens.tsx";
-import { useFirstVisitIntro } from "../lib/intro.ts";
+import { useIntro } from "../lib/intro.ts";
 
 export function AnalysisFigure({ mode }: { mode: "idle" | "analyzing" }) {
-  const play = useFirstVisitIntro();
+  const play = useIntro();
   return (
     <figure className={styles.illustration} data-intro={play ? "play" : "still"}>
       <div className={`plate ${styles.plate ?? ""}`}>

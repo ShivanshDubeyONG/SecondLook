@@ -15,12 +15,12 @@
 // Layout: where the drawing is narrower than STACK_BELOW (phones, and the narrow two-column plate
 // around 1100px) the same lanes are drawn stacked in a taller drawing, so the labels keep a reading
 // size instead of shrinking with the wide drawing.
-// Motion (D60): on the first Analyze visit of a browser-tab session (decided by the caller, see
+// Motion (D60, D61): each time the Analyze illustration appears (decided by the caller, see
 // lib/intro.ts) the explanation assembles once in reading order over INTRO_SECONDS, following
 // INTRO: a short hold, the question, the token lane, the agreement lane overlapping its end, the
 // meaning groups and guard, then both lanes meeting at the state. Path drawing, opacity, scale
 // between 0.96 and 1, a 4px rise for labels and two one-time pulses (the question, the guard); no
-// springs, loops or glow. Every later mount, and reduced motion, draws the finished frame at once.
+// springs, loops or glow. Without intro, and under reduced motion, it draws the finished frame at once.
 // The finished frame is the same in every case. It stays inside its own plate.
 import { motion, useReducedMotion } from "motion/react";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
@@ -145,7 +145,7 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 const FIRM = [0.3, 0, 0.15, 1] as const;
 
 /**
- * The first-visit timeline, in seconds from mount: when each phase starts. The sequence ends at
+ * The Analyze timeline, in seconds from mount: when each phase starts. The sequence ends at
  * INTRO_SECONDS, when the caption's reading rule has appeared.
  */
 export const INTRO = {
@@ -193,7 +193,7 @@ function useStacked(ref: RefObject<SVGSVGElement | null>) {
 }
 
 export function UncertaintyLens({ mode = "idle", intro = false }: { mode?: "idle" | "analyzing"; intro?: boolean }) {
-  // The first frame already knows: under reduced motion, or after the first visit, nothing animates.
+  // The first frame already knows: under reduced motion, or when the caller asks for the still frame, nothing animates.
   const reduced = useReducedMotion() ?? false;
   const play = intro && !reduced;
   const svg = useRef<SVGSVGElement>(null);

@@ -71,7 +71,7 @@ test.describe("opening illustration (D59)", () => {
       await page.setViewportSize(size);
       await selectScenario(page, "idle");
       await open(page, { theme: "dark" });
-      // The first visit plays the D60 sequence; measure its finished frame.
+      // Every load plays the sequence (D60, D61); measure its finished frame.
       await page.waitForTimeout(4500);
       const drawing = drawingOf(page);
       await expect(drawing).toHaveAttribute("data-layout", size.layout);
@@ -154,7 +154,7 @@ test.describe("opening illustration (D59)", () => {
     expect(await states.boundingBox()).toEqual(settled);
   });
 
-  test("under reduced motion, the first visit is the finished diagram at once (D60)", async ({ page }) => {
+  test("under reduced motion, the diagram is finished at once (D60, D61)", async ({ page }) => {
     await selectScenario(page, "idle");
     await open(page, { theme: "light", reducedMotion: true });
     await expect(drawingOf(page)).toHaveAttribute("data-intro", "still");
@@ -281,7 +281,7 @@ test.describe("evidence curves (D59)", () => {
   }
 });
 
-test.describe("first-visit sequence (D60)", () => {
+test.describe("Analyze sequence (D60, D61)", () => {
   const lens = (page: Page) => page.getByRole("img", { name: /two lanes from one question/ });
   const opacities = (page: Page) =>
     lens(page)
@@ -322,7 +322,9 @@ test.describe("first-visit sequence (D60)", () => {
         expect(await page.evaluate(() => window.scrollY), `scroll, frame ${String(frame)}`).toBe(scroll);
         expect(await boxes(), `layout, frame ${String(frame)}`).toBe(start);
       }
-      expect(Math.min(...(await opacities(page)))).toBe(1);
+      // The last frames above can land just before the 4.2s end; it must settle shortly after.
+      await expect.poll(async () => Math.min(...(await opacities(page))), { timeout: 1500 }).toBe(1);
+      expect(await boxes(), "layout, settled").toBe(start);
     });
   }
 
@@ -364,51 +366,44 @@ test.describe("first-visit sequence (D60)", () => {
     await expect(page.locator("#answer-heading")).toBeVisible();
   });
 
-  test("plays once per tab: returning, Back/Forward, start-over and another analysis show the finished drawing", async ({ page }) => {
+  test("plays again each time it appears: returning, Back/Forward, start-over, after an analysis and on reload (D61)", async ({ page }) => {
     await selectScenario(page, "consistent");
     await open(page, { theme: "dark" });
     await expect(lens(page)).toHaveAttribute("data-intro", "play");
-    expect(await page.evaluate(() => sessionStorage.getItem("secondlook:intro-seen:v1"))).toBe("1");
-    expect(await page.evaluate(() => localStorage.getItem("secondlook:intro-seen:v1"))).toBeNull();
-    const finished = async (how: string) => {
-      await expect(lens(page), how).toHaveAttribute("data-intro", "still");
-      expect(Math.min(...(await opacities(page))), how).toBe(1);
+    const storedBefore = await page.evaluate(() => [sessionStorage.length, localStorage.length]);
+    // Each appearance starts from the beginning: the agreement lane is still hidden.
+    const replays = async (how: string) => {
+      await expect(lens(page), how).toHaveAttribute("data-intro", "play");
+      const samples = await lens(page)
+        .locator("[data-sample]")
+        .evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)));
+      expect(Math.max(...samples), how).toBeLessThan(0.01);
     };
     // Away to Evidence mid-sequence and back.
     await page.getByRole("link", { name: "Evidence", exact: true }).first().click();
     await page.getByRole("heading", { level: 2 }).first().waitFor();
     await page.getByRole("link", { name: "Analyze", exact: true }).first().click();
-    await finished("returning to Analyze");
+    await replays("returning to Analyze");
     // Back and Forward.
     await page.goBack();
     await page.getByRole("heading", { level: 2 }).first().waitFor();
     await page.goForward();
-    await finished("Back/Forward");
+    await replays("Back/Forward");
     // Start over from the brand.
     await page.getByRole("link", { name: "SecondLook — start over" }).click();
-    await finished("start over");
+    await replays("start over");
     // Another analysis (start-over cleared the question), then back to the question.
     await page.getByRole("textbox", { name: "Question" }).fill("Which planet is closest to the Sun?");
     await analyze(page);
     await page.getByRole("link", { name: "SecondLook — start over" }).click();
-    await finished("after an analysis");
-    // A reload in the same tab is the same session.
+    await replays("after an analysis");
     await page.reload();
-    await finished("reload in the same tab");
+    await replays("reload");
+    // The sequence itself stores nothing.
+    expect(await page.evaluate(() => [sessionStorage.length, localStorage.length])).toEqual(storedBefore);
   });
 
-  test("a new tab plays it again", async ({ browser, baseURL }) => {
-    for (let i = 0; i < 2; i += 1) {
-      const context = await browser.newContext({ baseURL });
-      const page = await context.newPage();
-      await selectScenario(page, "idle");
-      await open(page, { theme: "light" });
-      await expect(lens(page)).toHaveAttribute("data-intro", "play");
-      await context.close();
-    }
-  });
-
-  test("renders when session storage refuses every call", async ({ page }) => {
+  test("renders when browser storage refuses every call", async ({ page }) => {
     await page.addInitScript(() => {
       Storage.prototype.getItem = () => {
         throw new DOMException("blocked", "SecurityError");

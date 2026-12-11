@@ -1,10 +1,13 @@
-# Feasibility experiments
+# Experiments
 
-Throwaway measurement scripts used to check that the planned pipeline fits the target laptop. They are not production code. The engine will be written separately and must not import from this folder.
+This folder holds two kinds of script:
 
-Current status: this folder also holds the frozen dataset, training, calibration and final-test runners, each marked "Not a spike" below; their aggregate outputs are the tracked reports in `docs/`, and the frontend's Results area is generated from those reports (`docs/DECISIONS.md` D48).
+- **The frozen runners**, each marked "Not a spike" below: dataset building, the pilot and label audit, training, combiner selection, calibration, the final test and the live-risk parity check. Their aggregate outputs are the tracked reports in `docs/`, and the frontend's Evidence page is generated from those reports (`docs/DECISIONS.md` D48). Each has a `verify` command that requires byte-identical outputs.
+- **Three early feasibility probes** (`generation_spike.py`, `generation_perf_probe.py`, `nli_spike.py`) that checked the pipeline fits the target laptop. They back the measurements below and in `docs/ARCHITECTURE.md` §6, and are not production code.
 
-**These are feasibility measurements, not final benchmarks.** Each number below comes from a small number of runs on one machine in one system state. Timings varied by 10–20% between runs of the same configuration.
+The engine in `src/secondlook/` never imports from this folder.
+
+**The feasibility measurements are not final benchmarks.** Each number below comes from a small number of runs on one machine in one system state. Timings varied by 10–20% between runs of the same configuration.
 
 ## Scripts
 
