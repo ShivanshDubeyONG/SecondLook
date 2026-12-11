@@ -33,7 +33,6 @@ Observed error by state on the same test:
 | High risk — verify | 6,440 | 5,848 | 0.9081 |
 | Can't tell | 0 | — | — |
 
-<img width="1250" height="978" alt="image" src="https://github.com/user-attachments/assets/7b11b036-1305-4bf8-adf7-a1147782f3f5" />
 
 
 What this shows:
@@ -59,7 +58,6 @@ These are aggregate results. They say nothing certain about any single answer. I
 
 Token colouring is a local uncertainty indicator, not a calibrated correctness probability, and agreement among samples is not proof of truth.
 
-<img width="1481" height="797" alt="image" src="https://github.com/user-attachments/assets/0e5f9926-7e01-42c0-af59-b046f0076d51" />
 
 
 ## The app
@@ -99,7 +97,6 @@ To host it on Render, create a Blueprint from this repository (render.yaml descr
 
 Counts are as of December 2026. The frontend checks run in GitHub Actions on every push.
 
-<img width="621" height="767" alt="image" src="https://github.com/user-attachments/assets/9ff64786-67d3-4ee6-8be5-0d91a7f31bc6" />
 
 
 ## Running it
