@@ -24,7 +24,7 @@
   justify-self: start;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
-  border: 2px solid var(--ink);
+  border: var(--line-strong) solid var(--ink);
 }
 
 .scopeLabel {
@@ -135,7 +135,7 @@
   gap: var(--space-4);
   min-width: 0;
   padding-top: var(--space-4);
-  border-top: 2px solid var(--ink);
+  border-top: var(--line-strong) solid var(--ink);
 }
 
 /* How to read this evidence: a quiet closed disclosure on the page ground (D58). */
@@ -174,7 +174,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
   gap: 0;
-  border-top: 1px solid var(--rule-strong);
+  border-top: var(--line-hair) solid var(--rule-strong);
 }
 
 .figure {
@@ -182,7 +182,7 @@
   align-content: start;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-3) var(--space-4) 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: var(--line-hair) solid var(--rule);
 }
 
 .figure dt,
@@ -219,7 +219,7 @@
   align-content: start;
   gap: var(--space-1);
   padding: var(--space-4) var(--space-4) var(--space-4) 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: var(--line-hair) solid var(--rule);
 }
 
 .metricValue {
@@ -251,8 +251,8 @@
 .tableWrap {
   max-width: 100%;
   overflow-x: auto;
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
+  border-top: var(--line-strong) solid var(--ink);
+  border-bottom: var(--line-hair) solid var(--ink);
 }
 
 .tableWrap:focus-visible {
@@ -276,7 +276,7 @@
 .table th,
 .table td {
   padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--rule);
+  border-top: var(--line-hair) solid var(--rule);
   text-align: start;
   vertical-align: top;
 }
@@ -336,7 +336,7 @@
   gap: var(--space-4);
   margin-block-start: var(--space-6);
   padding-block-start: var(--space-4);
-  border-top: 1px solid var(--rule-strong);
+  border-top: var(--line-hair) solid var(--rule-strong);
 }
 
 @media (min-width: 64.01rem) {
@@ -430,7 +430,7 @@
 
 .term {
   padding-top: var(--space-3);
-  border-top: 1px solid var(--rule-strong);
+  border-top: var(--line-hair) solid var(--rule-strong);
 }
 
 .term dt {
@@ -459,7 +459,7 @@
   display: grid;
   gap: var(--space-2);
   padding: var(--space-4);
-  border: 1px dashed var(--rule-strong);
+  border: var(--line-hair) dashed var(--rule-strong);
   background: var(--sunk);
   font-size: var(--size-small);
 }

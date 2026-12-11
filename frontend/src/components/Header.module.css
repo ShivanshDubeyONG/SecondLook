@@ -14,7 +14,7 @@
   margin-inline: calc(var(--gutter) * -1);
   padding: var(--space-2) var(--gutter) 7px;
   background: var(--paper);
-  border-bottom: 1px solid var(--ink);
+  border-bottom: var(--line-hair) solid var(--ink);
 }
 
 /* The heavy half of the double rule, 3px above the hairline. */
@@ -63,7 +63,7 @@
   display: flex;
   align-items: center;
   padding-inline-start: var(--space-4);
-  border-inline-start: 1px solid var(--rule-strong);
+  border-inline-start: var(--line-hair) solid var(--rule-strong);
 }
 
 .tools {
@@ -132,7 +132,7 @@
   .nav {
     padding-inline-start: 0;
     border-inline-start: 0;
-    border-top: 1px solid var(--rule);
+    border-top: var(--line-hair) solid var(--rule);
   }
 }
 

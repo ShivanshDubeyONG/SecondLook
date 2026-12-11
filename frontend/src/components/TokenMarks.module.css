@@ -174,7 +174,7 @@
   align-items: center;
   min-height: 2rem;
   padding: 0 var(--space-2);
-  border: 1px dashed var(--rule-strong);
+  border: var(--line-hair) dashed var(--rule-strong);
   font-family: var(--font-ui);
   font-size: var(--size-label);
   font-style: normal;

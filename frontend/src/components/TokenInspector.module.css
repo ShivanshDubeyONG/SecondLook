@@ -6,7 +6,7 @@
   gap: var(--space-3);
   min-width: 0;
   padding: var(--space-5);
-  border: 1px solid var(--rule-strong);
+  border: var(--line-hair) solid var(--rule-strong);
   border-radius: var(--radius-lg);
   background: var(--lift), var(--surface-2);
   box-shadow: var(--shadow-raised);
@@ -145,7 +145,7 @@
   gap: var(--space-3);
   min-height: var(--target);
   padding: 0 var(--space-3);
-  border: 1px solid var(--rule-strong);
+  border: var(--line-hair) solid var(--rule-strong);
   border-radius: var(--radius);
   background: transparent;
   color: var(--ink);
@@ -190,7 +190,7 @@
 
 .fragment + .fragment {
   padding-top: var(--space-3);
-  border-top: 1px dashed var(--rule-strong);
+  border-top: var(--line-hair) dashed var(--rule-strong);
 }
 
 .fragmentHeading {
@@ -209,7 +209,7 @@
 
 .measures {
   display: grid;
-  border-top: 1px solid var(--rule);
+  border-top: var(--line-hair) solid var(--rule);
 }
 
 .measure {
@@ -220,7 +220,7 @@
     "bar bar";
   gap: var(--space-1) var(--space-3);
   padding-block: var(--space-2);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: var(--line-hair) solid var(--rule);
 }
 
 .measure dt {
@@ -277,7 +277,7 @@
   display: grid;
   gap: var(--space-2);
   padding-inline-start: var(--space-3);
-  border-inline-start: 2px solid var(--rule-strong);
+  border-inline-start: var(--line-strong) solid var(--rule-strong);
   color: var(--ink-2);
   font-size: var(--size-small);
 }
@@ -301,7 +301,7 @@
   align-items: baseline;
   gap: 0.2rem var(--space-3);
   padding-block: var(--space-2);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: var(--line-hair) solid var(--rule);
   font-size: var(--size-small);
 }
 

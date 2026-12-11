@@ -36,7 +36,7 @@
   gap: var(--space-6) clamp(2rem, 4vw, 4.5rem);
   align-items: start;
   padding-top: var(--space-4);
-  border-top: 2px solid var(--ink);
+  border-top: var(--line-strong) solid var(--ink);
 }
 
 .lead,
@@ -54,7 +54,7 @@
 
 .support + .support {
   padding-top: var(--space-5);
-  border-top: 1px solid var(--rule-strong);
+  border-top: var(--line-hair) solid var(--rule-strong);
 }
 
 .big {
@@ -88,7 +88,7 @@
   max-width: 32rem;
   margin-top: var(--space-3);
   padding-top: var(--space-3);
-  border-top: 1px solid var(--rule-strong);
+  border-top: var(--line-hair) solid var(--rule-strong);
   color: var(--ink);
   font-size: var(--size-reading);
   line-height: 1.4;
@@ -111,7 +111,7 @@
   display: grid;
   gap: var(--space-5);
   padding-top: var(--space-4);
-  border-top: 2px solid var(--ink);
+  border-top: var(--line-strong) solid var(--ink);
 }
 
 .bars {
@@ -212,7 +212,7 @@
 
   .support {
     padding-top: var(--space-5);
-    border-top: 1px solid var(--rule-strong);
+    border-top: var(--line-hair) solid var(--rule-strong);
   }
 }
 

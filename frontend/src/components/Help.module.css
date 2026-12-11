@@ -1,5 +1,5 @@
 .help {
-  border-top: 1px solid var(--rule-strong);
+  border-top: var(--line-hair) solid var(--rule-strong);
 }
 
 .body {

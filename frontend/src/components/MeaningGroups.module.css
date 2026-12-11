@@ -34,7 +34,7 @@
   align-items: center;
   gap: var(--space-5) var(--space-7);
   padding: var(--space-5);
-  border: 1px solid var(--rule);
+  border: var(--line-hair) solid var(--rule);
   border-radius: var(--radius-lg);
   background: var(--sunk);
 }
@@ -51,7 +51,7 @@
   display: grid;
   gap: var(--space-1);
   padding: var(--space-3) 0 var(--space-3) var(--space-5);
-  border-inline-start: 3px solid var(--rule-strong);
+  border-inline-start: var(--line-heavy) solid var(--rule-strong);
 }
 
 .base[data-linked] {
@@ -81,7 +81,7 @@
   align-items: center;
   gap: var(--space-1) var(--space-5);
   padding-block: var(--space-2);
-  border-block: 1px solid var(--rule);
+  border-block: var(--line-hair) solid var(--rule);
 }
 
 .toggle {
@@ -131,7 +131,7 @@
   display: grid;
   gap: var(--space-2);
   padding-inline-start: var(--space-5);
-  border-inline-start: 3px solid var(--rule);
+  border-inline-start: var(--line-heavy) solid var(--rule);
 }
 
 .group[data-main] {
@@ -169,7 +169,7 @@
   justify-content: center;
   width: 1.5rem;
   height: 1.5rem;
-  border: 1px solid var(--rule-strong);
+  border: var(--line-hair) solid var(--rule-strong);
   border-radius: 50%;
   font-family: var(--font-mono);
   color: var(--ink-3);
@@ -190,7 +190,7 @@
 
 .mainMarker {
   padding: 0 var(--space-2);
-  border: 1px solid var(--ink);
+  border: var(--line-hair) solid var(--ink);
   border-radius: 999px;
   font-size: var(--size-label);
   font-weight: 650;
@@ -206,7 +206,7 @@
 }
 
 .reading + .reading {
-  border-top: 1px solid var(--rule);
+  border-top: var(--line-hair) solid var(--rule);
 }
 
 .readingButton,
@@ -287,7 +287,7 @@
   position: sticky;
   top: var(--space-4);
   padding: var(--space-4);
-  border: 1px solid var(--rule);
+  border: var(--line-hair) solid var(--rule);
   border-top: 2px solid var(--measure);
   background: var(--paper);
 }
@@ -362,7 +362,7 @@
   display: grid;
   gap: var(--space-1);
   padding-top: var(--space-3);
-  border-top: 1px solid var(--rule);
+  border-top: var(--line-hair) solid var(--rule);
   color: var(--ink-2);
   font-size: var(--size-small);
 }

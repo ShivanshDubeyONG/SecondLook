@@ -118,15 +118,58 @@ test.describe("opening illustration (D59)", () => {
         }),
       );
       for (const m of marks) for (const l of labels) expect(overlaps(m, l)).toBe(false);
-      // The guard's link ends at Consistent, not at the score.
-      const link = await drawing.locator('path[data-link="guard"]').boundingBox();
-      const consistent = await drawing.locator('[data-state="consistent"]').boundingBox();
-      const score = await drawing.locator('[data-lane="token"] path[class*="scale"]').boundingBox();
-      expect(link && consistent && score).toBeTruthy();
-      if (!link || !consistent || !score) return;
-      const tip = size.layout === "wide" ? { x: link.x + link.width, y: link.y + link.height / 2 } : { x: link.x + link.width / 2, y: link.y + link.height };
-      expect(Math.hypot(tip.x - (consistent.x + consistent.width / 2), tip.y - (consistent.y + consistent.height / 2))).toBeLessThan(20 * scale);
-      expect(overlaps(link, score)).toBe(false);
+      // The guard's link ends at the State junction, and that junction's one branch ends at
+      // Consistent (D62): measured on screen, so the endpoints meet their nodes exactly.
+      const ends = await drawing.evaluate((svg) => {
+        const toScreen = (el: SVGGeometryElement, at: number) => {
+          const p = el.getPointAtLength(at);
+          const m = el.getScreenCTM();
+          return m ? new DOMPoint(p.x, p.y).matrixTransform(m) : p;
+        };
+        const path = (sel: string) => svg.querySelector<SVGGeometryElement>(sel);
+        const last = (el: SVGGeometryElement | null) => (el ? toScreen(el, el.getTotalLength()) : null);
+        const first = (el: SVGGeometryElement | null) => (el ? toScreen(el, 0) : null);
+        const centre = (sel: string) => {
+          const r = svg.querySelector(sel)?.getBoundingClientRect();
+          return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+        };
+        return {
+          guardEnd: last(path('path[data-link="guard"]')),
+          scoreEnd: last(path('path[data-link="score"]')),
+          branchStart: first(path('path[data-branch="consistent"]')),
+          branchEnd: last(path('path[data-branch="consistent"]')),
+          junction: centre('[data-role="state-junction"]'),
+          consistent: centre('[data-state="consistent"]'),
+        };
+      });
+      const near = (a: { x: number; y: number } | null, b: { x: number; y: number } | null, within: number) =>
+        a && b ? Math.hypot(a.x - b.x, a.y - b.y) <= within : false;
+      expect(near(ends.guardEnd, ends.junction, 0.75)).toBe(true);
+      expect(near(ends.scoreEnd, ends.junction, 0.75)).toBe(true);
+      expect(near(ends.branchStart, ends.junction, 0.75)).toBe(true);
+      // The branch stops 4 units (GAP) beyond the glyph's radius of 6.
+      expect(near(ends.branchEnd, ends.consistent, 10 * scale + 0.75)).toBe(true);
+      expect(near(ends.branchEnd, ends.consistent, 10 * scale - 0.75)).toBe(false);
+      // No connector passes behind or under a label: points along every path, with a 2px margin.
+      const crossings = await drawing.evaluate((svg) => {
+        const labels = Array.from(svg.querySelectorAll("text")).map((t) => t.getBoundingClientRect());
+        const hits: string[] = [];
+        for (const el of Array.from(svg.querySelectorAll<SVGGeometryElement>("path:not([data-role='guard-mark']):not([data-state])"))) {
+          const m = el.getScreenCTM();
+          const length = el.getTotalLength();
+          if (!m || length === 0) continue;
+          for (let at = 0; at <= length; at += 2) {
+            const p = new DOMPoint(el.getPointAtLength(at).x, el.getPointAtLength(at).y).matrixTransform(m);
+            const label = labels.find((r) => p.x > r.left - 2 && p.x < r.right + 2 && p.y > r.top - 2 && p.y < r.bottom + 2);
+            if (label) {
+              hits.push(el.getAttribute("data-link") ?? el.getAttribute("data-branch") ?? el.getAttribute("data-sample") ?? el.getAttribute("class") ?? "path");
+              break;
+            }
+          }
+        }
+        return hits;
+      });
+      expect(crossings).toEqual([]);
     });
   }
 
@@ -173,12 +216,15 @@ test.describe("opening illustration (D59)", () => {
     expect(await figure.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length)).toBe(0);
   });
 
-  test("the caption gives the one reading rule", async ({ page }) => {
+  test("the caption is one compact block with the one reading rule (D62)", async ({ page }) => {
     await selectScenario(page, "idle");
-    await open(page, { theme: "dark" });
-    await expect(page.locator("figcaption").filter({ hasText: "not model output" })).toContainText(
-      "Agreement guards Consistent; it is not a risk-model input.",
-    );
+    await open(page, { theme: "dark", reducedMotion: true });
+    const caption = page.locator("figure figcaption");
+    await expect(caption).toHaveCount(1);
+    await expect(caption).toHaveText("Illustration only. Token signals drive the risk score; sample agreement only gates Consistent. Neither checks truth.");
+    await expect(page.getByText(/Illustration of what is measured|Agreement guards Consistent/)).toHaveCount(0);
+    // One block: no child element splits it into floating lines.
+    expect(await caption.evaluate((el) => el.children.length)).toBe(0);
   });
 });
 
@@ -327,6 +373,46 @@ test.describe("Analyze sequence (D60, D61)", () => {
       expect(await boxes(), "layout, settled").toBe(start);
     });
   }
+
+  test("never shows an arrowhead, junction or branch before the line it belongs to (D62)", async ({ page }) => {
+    await selectScenario(page, "idle");
+    await open(page, { theme: "dark" });
+    await expect(lens(page)).toHaveAttribute("data-intro", "play");
+    // Every animation frame for the whole sequence, in the page: each part may be visible only
+    // once everything it hangs from is visible too.
+    const violations = await lens(page).evaluate(
+      (svg) =>
+        new Promise<string[]>((resolve) => {
+          const dependsOn: Record<string, string[]> = {
+            '[data-head="score"]': ['[data-link="score-arrow"]'],
+            '[data-role="guard-input"]': ['[data-link="group-a"]', '[data-link="group-b"]'],
+            '[data-link="to-guard"]': ['[data-link="group-a"]', '[data-link="group-b"]'],
+            '[data-head="guard"]': ['[data-link="to-guard"]'],
+            '[data-role="state-junction"]': ['[data-link="score"]', '[data-link="guard"]'],
+            '[data-branch="high"]': ['[data-link="score"]'],
+            '[data-branch="uncertain"]': ['[data-link="score"]'],
+            '[data-branch="consistent"]': ['[data-role="state-junction"]'],
+            '[data-head="high"]': ['[data-branch="high"]'],
+            '[data-head="uncertain"]': ['[data-branch="uncertain"]'],
+            '[data-head="consistent"]': ['[data-branch="consistent"]'],
+          };
+          const shown = (sel: string) => {
+            const el = svg.querySelector(sel);
+            return el ? Number(getComputedStyle(el).opacity) > 0.01 : false;
+          };
+          const found = new Set<string>();
+          const start = performance.now();
+          const frame = () => {
+            for (const [part, parents] of Object.entries(dependsOn))
+              if (shown(part)) for (const parent of parents) if (!shown(parent)) found.add(`${part} before ${parent}`);
+            if (performance.now() - start < 4600) requestAnimationFrame(frame);
+            else resolve([...found]);
+          };
+          requestAnimationFrame(frame);
+        }),
+    );
+    expect(violations).toEqual([]);
+  });
 
   test("ends on exactly the still frame, and hides every path until it starts drawing", async ({ page, browser, baseURL }) => {
     const look = (p: Page) =>

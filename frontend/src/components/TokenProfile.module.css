@@ -18,7 +18,7 @@
   align-items: flex-end;
   gap: 2px;
   min-width: 0;
-  border-bottom: 1px solid var(--rule-strong);
+  border-bottom: var(--line-hair) solid var(--rule-strong);
 }
 
 .column {

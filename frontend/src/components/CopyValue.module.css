@@ -15,7 +15,7 @@
   min-height: 2.25rem;
   min-width: 2.75rem;
   padding: 0 var(--space-2);
-  border: 1px solid var(--rule-strong);
+  border: var(--line-hair) solid var(--rule-strong);
   border-radius: var(--radius);
   background: transparent;
   color: var(--ink-2);

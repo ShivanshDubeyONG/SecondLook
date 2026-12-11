@@ -250,14 +250,26 @@ function Constellation({ result }: { result: AppResult }) {
               </g>
             );
           })}
-          {groups.map((g, gi) => (
-            <g key={g.clusterIndex}>
-              <line x1={END_X + 12} x2={END_X + 12} y1={(groupY[gi] ?? 0) - 12} y2={(groupY[gi] ?? 0) + 12} className={styles.groupBar} />
-              <text x={END_X + 22} y={(groupY[gi] ?? 0) + 5} className={styles.groupLetter}>
-                {g.letter}
-              </text>
-            </g>
-          ))}
+          {groups.map((g, gi) => {
+            // The group's bar spans exactly its own members' dots (radius 3.5), so it visibly
+            // gathers them and nothing else (D62).
+            const ys = g.members.map((m) => ends.get(m.sample_answer_id) ?? groupY[gi] ?? 0);
+            return (
+              <g key={g.clusterIndex}>
+                <line
+                  x1={END_X + 12}
+                  x2={END_X + 12}
+                  y1={Math.min(...ys) - 3.5}
+                  y2={Math.max(...ys) + 3.5}
+                  className={styles.groupBar}
+                  data-group-bar={g.letter}
+                />
+                <text x={END_X + 22} y={(groupY[gi] ?? 0) + 5} className={styles.groupLetter}>
+                  {g.letter}
+                </text>
+              </g>
+            );
+          })}
         </svg>
         {groups.length > 0 && (
           <ul className={styles.groupList}>

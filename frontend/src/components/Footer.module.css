@@ -26,7 +26,7 @@
   --rule: #1e293b;
   --rule-strong: #3d4d6a;
   --hover: rgb(241 232 214 / 0.06);
-  border-top: 3px solid var(--ink);
+  border-top: var(--line-heavy) solid var(--ink);
 }
 
 .inner {
@@ -80,10 +80,10 @@
   line-height: 1.2;
 }
 
+/* No caps over these columns on wide screens: two short rules over two of three columns grouped
+   nothing (D62). Once the identity takes its own row, one inset divider separates it from them. */
 .local,
 .credit {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--rule-strong);
   font-size: var(--size-small);
   line-height: 1.5;
 }
@@ -110,7 +110,7 @@
 .limitations {
   display: flex;
   padding-top: var(--space-3);
-  border-top: 1px solid var(--rule-strong);
+  border-top: var(--line-hair) solid var(--rule-strong);
 }
 
 .limitationsButton {
@@ -168,6 +168,12 @@
 
   .sign {
     grid-column: 1 / -1;
+  }
+
+  .local,
+  .credit {
+    padding-top: var(--space-3);
+    border-top: var(--line-hair) solid var(--rule-strong);
   }
 }
 

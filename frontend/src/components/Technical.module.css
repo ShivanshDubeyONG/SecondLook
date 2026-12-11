@@ -3,7 +3,7 @@
   display: grid;
   min-width: 0;
   margin-top: var(--space-3);
-  border-top: 2px solid var(--ink);
+  border-top: var(--line-strong) solid var(--ink);
   scroll-margin-top: 6rem;
 }
 
@@ -36,7 +36,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0;
-  border-bottom: 1px solid var(--rule-strong);
+  border-bottom: var(--line-hair) solid var(--rule-strong);
 }
 
 .tab {
@@ -128,7 +128,7 @@
 .table th,
 .table td {
   padding: var(--space-2) var(--space-2) var(--space-2) 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: var(--line-hair) solid var(--rule);
   text-align: start;
   vertical-align: baseline;
 }
@@ -191,7 +191,7 @@
 .tokenButton {
   min-height: 2.25rem;
   padding: 0 var(--space-2);
-  border: 1px solid var(--rule);
+  border: var(--line-hair) solid var(--rule);
   border-radius: var(--radius);
   background: transparent;
   text-align: start;
@@ -205,7 +205,7 @@
 .tag {
   margin-inline-start: var(--space-2);
   padding: 0 var(--space-1);
-  border: 1px dashed var(--rule-strong);
+  border: var(--line-hair) dashed var(--rule-strong);
   color: var(--ink-3);
   font-size: var(--size-label);
   white-space: nowrap;
@@ -221,7 +221,7 @@
   grid-template-columns: minmax(8rem, 2fr) minmax(0, 3fr);
   gap: var(--space-1) var(--space-3);
   padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: var(--line-hair) solid var(--rule);
   font-size: var(--size-small);
 }
 
@@ -348,7 +348,7 @@
 .cell {
   width: 2.75rem;
   height: 2.75rem;
-  border: 1px solid var(--rule-strong);
+  border: var(--line-hair) solid var(--rule-strong);
   border-radius: var(--radius);
   background: transparent;
   color: var(--ink-3);

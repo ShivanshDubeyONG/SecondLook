@@ -23,7 +23,7 @@
   grid-template-rows: auto minmax(0, 1fr);
   width: min(40rem, 100%);
   max-height: min(44rem, calc(100dvh - 2 * var(--space-5)));
-  border: 2px solid var(--ink);
+  border: var(--line-strong) solid var(--ink);
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow-sheet);
@@ -42,7 +42,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
-  border-bottom: 2px solid var(--ink);
+  border-bottom: var(--line-strong) solid var(--ink);
 }
 
 .heading {
@@ -81,13 +81,13 @@
   grid-template-columns: 2.5rem minmax(0, 1fr);
   gap: var(--space-2);
   padding-block: var(--space-3);
-  border-top: 1px solid var(--rule);
+  border-top: var(--line-hair) solid var(--rule);
   font-size: var(--size-reading);
   line-height: 1.45;
 }
 
 .list li:last-child {
-  border-bottom: 1px solid var(--rule);
+  border-bottom: var(--line-hair) solid var(--rule);
 }
 
 .n {

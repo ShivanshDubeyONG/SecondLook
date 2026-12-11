@@ -7,7 +7,7 @@
 .fold {
   display: grid;
   min-width: 0;
-  border-top: 2px solid var(--ink);
+  border-top: var(--line-strong) solid var(--ink);
 }
 
 .fold + .fold {
@@ -52,7 +52,7 @@
   max-width: 52rem;
   margin-top: var(--space-2);
   padding-inline-start: var(--space-3);
-  border-inline-start: 3px solid var(--ink);
+  border-inline-start: var(--line-heavy) solid var(--ink);
   color: var(--ink);
   font-size: var(--size-small);
   font-weight: 600;

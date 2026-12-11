@@ -32,36 +32,36 @@
   text-transform: uppercase;
 }
 
-/* Structure: the question's trunk and branches, the arrows inside each lane. */
+/* Structure (primary stroke): the question's trunk and branches, the arrows inside each lane, the
+   meaning groups' paths into the guard-input junction. An arrowhead takes its connector's class,
+   so a head always matches its line. */
 .line {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 1.75;
+  stroke-width: var(--diagram-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.head {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* The two links that meet at the state: quieter than the lanes they join. */
+/* The state links (secondary stroke): the score's rail, the guard's link and the three branches
+   into the state glyphs, quieter than the lanes they join. */
 .link {
   fill: none;
   stroke: var(--ink-2);
-  stroke-width: 1.5;
+  stroke-width: var(--diagram-stroke-2);
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* Where two paths meet: the guard input, and the state junction that feeds Consistent. */
+.junction {
+  fill: var(--ink);
 }
 
 .node {
   fill: var(--paper);
   stroke: var(--ink);
-  stroke-width: 2.25;
+  stroke-width: var(--diagram-node);
 }
 
 /* The tint is fill-opacity, not opacity, so the first-visit entrance (which animates opacity to 1)
@@ -105,21 +105,22 @@
   }
 }
 
+/* The risk scale is a data axis, so it is the one heavier stroke. */
 .scale {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 2.5;
+  stroke-width: var(--diagram-axis);
 }
 
 .threshold {
   stroke: var(--ink-2);
-  stroke-width: 1.5;
+  stroke-width: var(--diagram-stroke-2);
 }
 
 .sample {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 1.5;
+  stroke-width: var(--diagram-stroke-2);
   stroke-linecap: round;
 }
 
@@ -132,20 +133,19 @@
 .group {
   fill: var(--ink);
   stroke: var(--ink);
-  stroke-width: 2;
+  stroke-width: var(--diagram-node);
 }
 
 .group[data-group="b"] {
   fill: var(--paper);
   stroke: var(--ink-2);
-  stroke-width: 2.5;
 }
 
 /* The guard: a decision diamond. It gates Consistent; it is not a score. */
 .guard {
   fill: var(--paper);
   stroke: var(--ink);
-  stroke-width: 2;
+  stroke-width: var(--diagram-node);
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -157,7 +157,7 @@
 .glyphMid {
   fill: none;
   stroke: var(--ink-2);
-  stroke-width: 1.5;
+  stroke-width: var(--diagram-stroke-2);
 }
 
 .glyphMidFill {
@@ -176,6 +176,7 @@
   .step,
   .laneTitle,
   .group,
+  .junction,
   .token,
   .glyphLow,
   .glyphMidFill,

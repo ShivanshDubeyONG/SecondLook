@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COPY } from "../src/copy.ts";
-import { INTRO, INTRO_SECONDS, STACK_BELOW, STORY_LABEL, UncertaintyLens } from "../src/graphics/UncertaintyLens.tsx";
+import { GAP, INTRO, INTRO_SECONDS, STACK_BELOW, STORY_LABEL, UncertaintyLens } from "../src/graphics/UncertaintyLens.tsx";
 
 const text = (el: Element) => el.textContent.replace(/\s+/g, " ").trim();
 
@@ -52,23 +52,151 @@ describe("opening illustration (D59)", () => {
     expect(Math.abs((ys[0] ?? 0) - (ys[1] ?? 0))).toBeGreaterThanOrEqual(40);
   });
 
-  it("keeps the agreement lane out of the risk score: the guard links only to the state", () => {
+  it("keeps the agreement lane out of the risk score: nothing from it is drawn in the token lane", () => {
     render(<UncertaintyLens />);
     const drawing = screen.getByRole("img", { name: STORY_LABEL });
-    // Nothing from the agreement lane is drawn inside the token lane.
     const token = drawing.querySelector('[data-lane="token"]');
-    expect(token?.querySelector("[data-sample], [data-group]")).toBeNull();
-    // The guard's one outgoing link ends at the state, beside the Consistent glyph.
-    const link = drawing.querySelector('path[data-link="guard"]');
-    const consistent = drawing.querySelector('[data-state="consistent"]');
-    expect(link && consistent).toBeTruthy();
-    const cx = Number(consistent?.getAttribute("cx"));
-    const cy = Number(consistent?.getAttribute("cy"));
-    const d = link?.getAttribute("d") ?? "";
-    // Wide layout: a horizontal link at the glyph's height, ending just before it.
-    expect(d).toMatch(new RegExp(`H ${String(cx - 14)}$`));
-    expect(d).toContain(` ${String(cy)} `);
+    expect(token?.querySelector("[data-sample], [data-group], [data-role='guard-input']")).toBeNull();
   });
+
+  for (const layout of ["wide", "stacked"] as const) {
+    describe(`connections, ${layout} (D62)`, () => {
+      const drawn = () => {
+        if (layout === "stacked")
+          vi.stubGlobal(
+            "ResizeObserver",
+            class {
+              readonly report: (entries: { contentRect: { width: number } }[]) => void;
+              constructor(report: (entries: { contentRect: { width: number } }[]) => void) {
+                this.report = report;
+              }
+              observe() {
+                this.report([{ contentRect: { width: STACK_BELOW - 100 } }]);
+              }
+              disconnect() {}
+            },
+          );
+        render(<UncertaintyLens />);
+        const drawing = screen.getByRole("img", { name: STORY_LABEL });
+        expect(drawing).toHaveAttribute("data-layout", layout);
+        return drawing;
+      };
+      const d = (el: Element | null) => el?.getAttribute("d") ?? "";
+      const centre = (el: Element | null) => ({ x: Number(el?.getAttribute("cx")), y: Number(el?.getAttribute("cy")) });
+      const lane = (drawing: Element) => {
+        const t = drawing.querySelector('[data-lane="agreement"]')?.getAttribute("transform") ?? "";
+        const [x, y] = (/translate\(([-\d.]+) ([-\d.]+)\)/.exec(t) ?? []).slice(1).map(Number);
+        return { x: x ?? 0, y: y ?? 0 };
+      };
+
+      it("has no standalone bracket: both meaning groups run into one guard-input junction", () => {
+        const drawing = drawn();
+        const agreement = drawing.querySelector('[data-lane="agreement"]');
+        if (!agreement) throw new Error("no agreement lane");
+        // Every path in the lane has a named role: five samples, two group links, the arrow to the
+        // guard, its head and the guard itself. No unlabelled stroke remains.
+        const roles = Array.from(agreement.querySelectorAll("path")).map(
+          (p) => p.getAttribute("data-sample") ?? p.getAttribute("data-link") ?? p.getAttribute("data-head") ?? p.getAttribute("data-role"),
+        );
+        expect(roles.filter((r) => r === "a" || r === "b")).toHaveLength(5);
+        expect(roles.filter((r) => !(r === "a" || r === "b")).sort()).toEqual(["group-a", "group-b", "guard", "guard-mark", "to-guard"]);
+        const junction = centre(agreement.querySelector('[data-role="guard-input"]'));
+        for (const id of ["a", "b"] as const) {
+          const group = agreement.querySelector(`circle[data-group="${id}"]`);
+          const g = centre(group);
+          const r = Number(group?.getAttribute("r"));
+          const path = d(agreement.querySelector(`[data-link="group-${id}"]`));
+          // Starts on the group's edge, at its height, and ends at the junction.
+          expect(path.startsWith(`M ${String(g.x + r)} ${String(g.y)} `)).toBe(true);
+          expect(path.endsWith(`V ${String(junction.y)}`)).toBe(true);
+          expect(path).toMatch(new RegExp(`Q ${String(junction.x)} `));
+        }
+        // Balanced: the junction sits midway between the two groups.
+        const ga = centre(agreement.querySelector('circle[data-group="a"]'));
+        const gb = centre(agreement.querySelector('circle[data-group="b"]'));
+        expect(junction.y).toBe((ga.y + gb.y) / 2);
+        // The junction's one output is the arrow to the guard, which stops GAP short of it.
+        expect(d(agreement.querySelector('[data-link="to-guard"]')).startsWith(`M ${String(junction.x)} ${String(junction.y)} `)).toBe(true);
+      });
+
+      it("joins the guard and the score at one State junction whose only output is Consistent", () => {
+        const drawing = drawn();
+        const j = centre(drawing.querySelector('[data-role="state-junction"]'));
+        const at = `${String(j.x)} ${String(j.y)}`;
+        const guard = d(drawing.querySelector('path[data-link="guard"]'));
+        const score = d(drawing.querySelector('path[data-link="score"]'));
+        // Both inputs end exactly at the junction: neither continues past it.
+        expect(guard.endsWith(layout === "wide" ? `H ${String(j.x)}` : `V ${String(j.y)}`)).toBe(true);
+        expect(score.endsWith(layout === "wide" ? `V ${String(j.y)}` : `H ${String(j.x)}`)).toBe(true);
+        // The guard starts on the guard's own vertex, so it is the guard's only outgoing line.
+        const lanePos = lane(drawing);
+        const mark = d(drawing.querySelector('[data-role="guard-mark"]'));
+        const vertices = [...mark.matchAll(/([-\d.]+) ([-\d.]+)/g)].map((m) => `${String(Number(m[1]) + lanePos.x)} ${String(Number(m[2]) + lanePos.y)}`);
+        expect(vertices).toContain(guard.slice(2).split(" ").slice(0, 2).join(" "));
+        // Exactly one branch leaves the junction, and it is Consistent's.
+        const branches = Array.from(drawing.querySelectorAll("path[data-branch]"));
+        expect(branches.map((b) => b.getAttribute("data-branch")).sort()).toEqual(["consistent", "high", "uncertain"]);
+        const fromJunction = branches.filter((b) => d(b).startsWith(`M ${at} `));
+        expect(fromJunction.map((b) => b.getAttribute("data-branch"))).toEqual(["consistent"]);
+        // The other branches leave the score's rail, upstream of the junction.
+        for (const b of branches.filter((x) => x.getAttribute("data-branch") !== "consistent")) {
+          const [x, y] = d(b).slice(2).split(" ").map(Number);
+          if (layout === "wide") {
+            expect(x).toBe(j.x);
+            expect(y).toBeLessThan(j.y);
+          } else {
+            expect(y).toBe(j.y);
+            expect(x).toBeGreaterThan(j.x);
+          }
+        }
+      });
+
+      it("stops every state arrow the same distance from its glyph, with no two heads overlapping", () => {
+        const drawing = drawn();
+        const tips = new Set<string>();
+        for (const [state, glyph] of [
+          ["consistent", '[data-state="consistent"]'],
+          ["uncertain", '[data-state="uncertain"] circle'],
+          ["high", '[data-state="high"]'],
+        ] as const) {
+          const head = d(drawing.querySelector(`path[data-head="${state}"]`));
+          const tip = head.split(" L ")[1] ?? "";
+          tips.add(tip);
+          const [tx, ty] = tip.split(" ").map(Number);
+          const el = drawing.querySelector(glyph);
+          const g =
+            state === "high"
+              ? { x: Number(/^M ([-\d.]+) ([-\d.]+)/.exec(d(el))?.[1]), y: Number(/^M ([-\d.]+) ([-\d.]+)/.exec(d(el))?.[2]) + 7 }
+              : centre(el);
+          // The branch ends where its head's tip is, and the tip is GAP beyond the glyph's radius.
+          const branch = d(drawing.querySelector(`path[data-branch="${state}"]`));
+          expect(branch.endsWith(layout === "wide" ? `H ${String(tx)}` : `V ${String(ty)}`)).toBe(true);
+          expect(Math.hypot((tx ?? 0) - g.x, (ty ?? 0) - g.y)).toBe(6 + GAP);
+        }
+        expect(tips.size).toBe(3);
+        // No arrowhead sits on a junction, and the score's rail and the guard carry no head.
+        const j = centre(drawing.querySelector('[data-role="state-junction"]'));
+        expect(tips.has(`${String(j.x)} ${String(j.y)}`)).toBe(false);
+        expect(drawing.querySelectorAll('path[data-head="state"], path[data-head="score-link"]')).toHaveLength(0);
+      });
+
+      it("ends the lane arrows GAP short of the scale and the guard", () => {
+        const drawing = drawn();
+        const scoreTip = (d(drawing.querySelector('[data-head="score"]')).split(" L ")[1] ?? "").split(" ").map(Number);
+        const scale = d(drawing.querySelector('[data-lane="token"] path[class*="scale"]'));
+        const [sx, sy] = scale.slice(2).split(" ").map(Number);
+        if (layout === "wide") expect(scoreTip[0]).toBe((sx ?? 0) - GAP);
+        else expect(scoreTip[1]).toBe((sy ?? 0) - GAP);
+        const guardTip = (d(drawing.querySelector('[data-head="guard"]')).split(" L ")[1] ?? "").split(" ").map(Number);
+        const mark = d(drawing.querySelector('[data-role="guard-mark"]'));
+        const v = [...mark.matchAll(/([-\d.]+) ([-\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+        // Wide: the left vertex; stacked: the top vertex.
+        const target = layout === "wide" ? v[3] : v[0];
+        if (layout === "wide") expect(guardTip[0]).toBe((target?.[0] ?? 0) - GAP);
+        else expect(guardTip[1]).toBe((target?.[1] ?? 0) - GAP);
+      });
+    });
+  }
 
   it("describes the same scientific distinction to assistive technology", () => {
     expect(STORY_LABEL).toMatch(/two lanes from one question/);
@@ -79,7 +207,9 @@ describe("opening illustration (D59)", () => {
     expect(STORY_LABEL).toMatch(/Neither lane checks whether an answer is true/);
     // Never as if agreement fed the fitted model.
     expect(STORY_LABEL).not.toMatch(/agreement (?:feeds|enters|is an input)/i);
-    expect(COPY.lens.note).toBe("Agreement guards Consistent; it is not a risk-model input. Neither lane checks truth.");
+    // One compact caption (D62): token signals drive the score; agreement only gates Consistent.
+    expect(COPY.lens.caption).toBe("Illustration only. Token signals drive the risk score; sample agreement only gates Consistent. Neither checks truth.");
+    expect(Object.keys(COPY.lens)).toEqual(["caption"]);
   });
 
   it("claims no selected state: three possible states, drawn alike", () => {

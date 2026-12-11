@@ -67,7 +67,7 @@
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border: 1.5px solid var(--ink);
+  border: var(--line-strong) solid var(--ink);
   border-radius: var(--radius);
   color: var(--ink);
   transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease);
@@ -105,7 +105,7 @@
 /* Section rows: a 2px ink rule over a full-width row, display-type label. */
 .trigger[data-variant="section"] {
   padding-block: var(--space-3);
-  border-top: 2px solid var(--ink);
+  border-top: var(--line-strong) solid var(--ink);
 }
 
 .trigger[data-variant="section"] .label {

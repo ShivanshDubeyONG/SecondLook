@@ -83,7 +83,7 @@
   top: 50%;
   height: 1.25rem;
   margin-top: -0.625rem;
-  border-left: 1px solid var(--rule-strong);
+  border-left: var(--line-hair) solid var(--rule-strong);
 }
 
 .learnButton {
@@ -132,7 +132,7 @@
   min-width: 17rem;
   padding: var(--space-2);
   background: var(--paper);
-  border: 2px solid var(--ink);
+  border: var(--line-strong) solid var(--ink);
   isolation: isolate;
   animation: card-in 240ms var(--ease) backwards;
 }
@@ -142,7 +142,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border: 1px solid var(--ink);
+  border: var(--line-hair) solid var(--ink);
   transform: translate(6px, 6px);
   pointer-events: none;
 }
@@ -160,7 +160,7 @@
 }
 
 .panelList li + li {
-  border-top: 1px solid var(--rule);
+  border-top: var(--line-hair) solid var(--rule);
 }
 
 .panelLink {

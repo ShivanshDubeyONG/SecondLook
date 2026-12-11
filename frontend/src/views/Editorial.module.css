@@ -81,22 +81,12 @@
   align-items: center;
   gap: var(--space-5) clamp(1.5rem, 4vw, 4.5rem);
   padding-block: var(--space-6) var(--space-7);
-  border-top: 2px solid var(--ink);
+  border-top: var(--line-strong) solid var(--ink);
 }
 
 .concept:nth-child(2) {
   grid-template-columns: minmax(0, 8.5rem) minmax(0, 22rem) minmax(0, 1fr);
   grid-template-areas: "num art text";
-}
-
-/* A dashed trace runs from each numeral down to the next reading. */
-.concept:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: calc(var(--space-6) + 7rem);
-  bottom: 0;
-  left: 1.75rem;
-  border-inline-start: 2px dashed var(--ink-3);
 }
 
 .concept .railNumber {
@@ -136,7 +126,7 @@
   max-width: 34rem;
   margin-top: var(--space-3);
   padding-inline-start: var(--space-3);
-  border-inline-start: 3px solid var(--ink);
+  border-inline-start: var(--line-heavy) solid var(--ink);
   color: var(--ink-2);
   font-size: var(--size-small);
 }
@@ -225,13 +215,16 @@
   gap: 0 var(--space-3);
 }
 
+/* The track runs from the first station to the last and stops there: the right inset is the last
+   column's width less its framed icon (2.75rem art, 0.25rem padding each side, 2px border each
+   side), so nothing continues past the final station (D62). */
 .steps::before {
   content: "";
   position: absolute;
   top: 2.05rem;
   left: 0;
-  right: 0;
-  height: 2px;
+  right: calc((100% - 6 * var(--space-3)) / 7 - 3.25rem - 4px);
+  height: var(--line-strong);
   background: var(--ink);
 }
 
@@ -252,7 +245,7 @@
   justify-self: start;
   margin-bottom: var(--space-2);
   padding: 0.25rem;
-  border: 2px solid var(--ink);
+  border: var(--line-strong) solid var(--ink);
   background: var(--paper);
 }
 
@@ -282,11 +275,11 @@
   align-items: baseline;
   gap: var(--space-2) clamp(1.5rem, 4vw, 4.5rem);
   padding-block: var(--space-5);
-  border-top: 1px solid var(--rule-strong);
+  border-top: var(--line-hair) solid var(--rule-strong);
 }
 
 .choice:first-child {
-  border-top: 2px solid var(--ink);
+  border-top: var(--line-strong) solid var(--ink);
 }
 
 .choice .railNumber {
@@ -315,7 +308,7 @@
   gap: var(--space-4);
   min-width: 0;
   padding-top: var(--space-4);
-  border-top: 2px solid var(--ink);
+  border-top: var(--line-strong) solid var(--ink);
 }
 
 .decisionHeading {
@@ -339,8 +332,8 @@
   min-width: 0;
   margin: 0;
   padding-block: var(--space-4);
-  border-top: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
+  border-top: var(--line-hair) solid var(--ink);
+  border-bottom: var(--line-hair) solid var(--ink);
 }
 
 .decisionAxis {
@@ -396,7 +389,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  border-inline-start: 2px dashed var(--ink);
+  border-inline-start: var(--line-strong) dashed var(--ink);
 }
 
 .requiredMark {
@@ -537,7 +530,12 @@
   align-items: start;
   gap: var(--space-4) clamp(1.5rem, 4vw, 4rem);
   padding-block: var(--space-5) var(--space-7);
-  border-top: 3px solid var(--ink);
+  border-top: var(--line-heavy) solid var(--ink);
+}
+
+/* The page intro's rule already opens the ledger: the first case adds no second rule above it. */
+.entry:first-child {
+  border-top: 0;
 }
 
 .entry .entryNumber {
@@ -576,7 +574,7 @@
 
 .entryFacts > div {
   padding-top: var(--space-2);
-  border-top: 1px solid var(--rule-strong);
+  border-top: var(--line-hair) solid var(--rule-strong);
 }
 
 .entryFacts dt {
@@ -623,7 +621,7 @@
   align-content: start;
   gap: var(--space-2);
   padding-top: var(--space-3);
-  border-top: 1px solid var(--rule-strong);
+  border-top: var(--line-hair) solid var(--rule-strong);
 }
 
 .moreList > li > p {
@@ -684,11 +682,6 @@
       "num text"
       "num art";
     padding-block: var(--space-5) var(--space-6);
-  }
-
-  .concept:not(:last-child)::after {
-    top: calc(var(--space-5) + 5rem);
-    left: 1.1rem;
   }
 
   .concept .railNumber {

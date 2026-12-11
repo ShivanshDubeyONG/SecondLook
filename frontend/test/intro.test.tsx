@@ -40,7 +40,10 @@ describe("Analyze sequence (D61)", () => {
   it("has its accessible name and full caption from the first frame", () => {
     render(<AnalysisFigure mode="idle" />);
     expect(screen.getByRole("img", { name: STORY_LABEL })).toBeInTheDocument();
-    expect(document.querySelector("figcaption")).toHaveTextContent(`${COPY.lens.caption}${COPY.lens.note}`);
+    // One caption block, exactly once, with none of the older two-line wording (D62).
+    expect(document.querySelectorAll("figcaption")).toHaveLength(1);
+    expect(document.querySelector("figcaption")?.textContent).toBe(COPY.lens.caption);
+    expect(document.body.textContent).not.toMatch(/Illustration of what is measured|Agreement guards Consistent|Neither lane checks truth/);
     expect(document.querySelector("[aria-live]")).toBeNull();
   });
 });

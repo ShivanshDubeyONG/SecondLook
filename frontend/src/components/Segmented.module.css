@@ -19,7 +19,7 @@
 
 .options {
   display: inline-flex;
-  border: 1px solid var(--rule-strong);
+  border: var(--line-hair) solid var(--rule-strong);
   border-radius: var(--radius);
 }
 
@@ -29,7 +29,7 @@
 }
 
 .option + .option {
-  border-inline-start: 1px solid var(--rule-strong);
+  border-inline-start: var(--line-hair) solid var(--rule-strong);
 }
 
 .input {

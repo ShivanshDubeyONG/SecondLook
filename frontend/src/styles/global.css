@@ -54,6 +54,19 @@
   --gutter: clamp(1rem, 3.2vw, 3.5rem);
   --target: 44px;
   --tile-gap: 3px;
+
+  /* Line roles (D62): every visible line connects, divides, contains, encodes data or shows
+     interaction. Line widths are shared; each use names its role colour beside the width
+     (--ink for section dividers and frames, --rule-strong for inset dividers, --rule for list
+     hairlines), so the remapped colours of the footer and the plates still apply. */
+  --line-hair: 1px;
+  --line-strong: 2px;
+  --line-heavy: 3px;
+  /* Diagram strokes: primary connectors, secondary links and samples, node outlines, data axes. */
+  --diagram-stroke: 1.75px;
+  --diagram-stroke-2: 1.5px;
+  --diagram-node: 2px;
+  --diagram-axis: 2.5px;
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --quick: 160ms;
@@ -431,7 +444,7 @@ code {
   gap: var(--space-2);
   min-height: var(--target);
   padding: 0 var(--space-4);
-  border: 1px solid var(--rule-strong);
+  border: var(--line-hair) solid var(--rule-strong);
   border-radius: var(--radius);
   background: transparent;
   color: var(--ink);

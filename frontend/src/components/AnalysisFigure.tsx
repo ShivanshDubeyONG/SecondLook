@@ -1,5 +1,6 @@
-// The Analyze illustration and its caption (D59, D60, D61). The figure decides once per mount whether
-// the sequence plays, so the drawing and the caption's reading rule share one timeline.
+// The Analyze illustration and its caption (D59–D62). The figure decides once per mount whether
+// the sequence plays, so the drawing and its caption share one timeline. The caption is one block:
+// what the drawing is, the one reading rule it needs, and its limit (D62).
 // Nothing here gates interaction: the form beside it is usable from the first frame.
 import { motion } from "motion/react";
 import styles from "../App.module.css";
@@ -14,18 +15,15 @@ export function AnalysisFigure({ mode }: { mode: "idle" | "analyzing" }) {
       <div className={`plate ${styles.plate ?? ""}`}>
         <UncertaintyLens mode={mode} intro={play} />
       </div>
-      <figcaption className={styles.caption}>
+      {/* The caption settles last (4.0–4.2s). It is in the document from the first frame. */}
+      <motion.figcaption
+        className={styles.caption}
+        initial={play ? { opacity: 0 } : false}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2, delay: INTRO.settle }}
+      >
         {COPY.lens.caption}
-        {/* The reading rule settles last (4.0–4.2s). It is in the document from the first frame. */}
-        <motion.span
-          className={styles.captionNote}
-          initial={play ? { opacity: 0 } : false}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2, delay: INTRO.settle }}
-        >
-          {COPY.lens.note}
-        </motion.span>
-      </figcaption>
+      </motion.figcaption>
     </figure>
   );
 }

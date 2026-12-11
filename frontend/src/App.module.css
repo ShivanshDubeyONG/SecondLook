@@ -47,7 +47,7 @@
   display: grid;
   gap: var(--space-3);
   padding-top: var(--space-4);
-  border-top: 2px solid var(--ink);
+  border-top: var(--line-strong) solid var(--ink);
 }
 
 /* Poster type: 75% width, heaviest weight, leading tighter than the cap height allows for body. */
@@ -137,18 +137,16 @@
   }
 }
 
+/* One caption block under the plate (D62): subordinate to the drawing, a readable measure, and
+   wrapping as ordinary text on phones. */
 .caption {
-  color: var(--ink-3);
+  max-width: 62ch;
+  margin-block-start: var(--space-2);
+  color: var(--ink-2);
   font-family: var(--font-mono);
   font-size: var(--size-tag);
   letter-spacing: 0.01em;
-}
-
-/* The one reading rule the drawing needs (D59), on its own line under the caption. */
-.captionNote {
-  display: block;
-  margin-block-start: 0.25rem;
-  color: var(--ink-2);
+  line-height: 1.5;
 }
 
 .problem {

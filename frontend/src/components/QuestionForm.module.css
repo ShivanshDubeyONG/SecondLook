@@ -23,7 +23,7 @@
   align-items: stretch;
   gap: 0;
   margin-inline-end: 7px;
-  border: 2px solid var(--ink);
+  border: var(--line-strong) solid var(--ink);
   background: var(--surface);
 }
 
@@ -101,7 +101,7 @@
   margin: 0;
   padding: 0 var(--space-5);
   border: 0;
-  border-inline-start: 2px solid var(--ink);
+  border-inline-start: var(--line-strong) solid var(--ink);
   border-radius: 0;
   font-size: 1.0625rem;
   letter-spacing: 0.01em;
@@ -110,7 +110,7 @@
 /* Disabled, it stays a plain cell of the frame. */
 .analyze:disabled {
   border: 0;
-  border-inline-start: 2px solid var(--ink);
+  border-inline-start: var(--line-strong) solid var(--ink);
 }
 
 .arrow {
@@ -212,12 +212,12 @@
   line-height: 1.45;
 }
 
-/* The measured scope: fine print under the instrument, ruled, never styled as a warning. */
+/* The measured scope: fine print under the instrument, never styled as a warning. No rule of its
+   own: the instrument's frame above already closes the field, and a 40rem rule under a wider frame
+   ended at an arbitrary point (D62). */
 .scope {
   max-width: 40rem;
   margin-top: var(--space-3);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--rule-strong);
   color: var(--ink-2);
   font-size: var(--size-small);
   line-height: 1.45;
@@ -241,7 +241,7 @@
   .analyze,
   .analyze:disabled {
     border-inline-start: 0;
-    border-top: 2px solid var(--ink);
+    border-top: var(--line-strong) solid var(--ink);
   }
 }
 

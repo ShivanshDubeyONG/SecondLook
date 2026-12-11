@@ -7,8 +7,13 @@
 //   Agreement guard lane (below): 04 five samples, 05 meaning groups (three samples in one group,
 //      two in another), then the Consistent guard. Agreement is shown as evidence and gates the
 //      Consistent state; it never enters the fitted risk score.
-//   06 state: the two lanes meet only here. The score feeds the whole state rule; the guard points
-//      at Consistent alone. The three possible states are drawn side by side, none selected.
+//   06 state: the two lanes meet only here. The score's rail feeds every state; the guard joins it
+//      at one junction whose only output is Consistent. The three possible states are drawn as one
+//      output column (one row when stacked), none selected.
+// Geometry (D62): every line connects, divides, contains, encodes data or shows direction. The two
+// meaning groups converge on one guard-input junction, which points at the guard; arrows stop GAP
+// short of what they point at, plain connectors meet node edges, corners share one radius and
+// arrowheads share one size. No bracket, no line past its endpoint, no crossing of two connectors.
 // Nothing here is model output and no number is shown; the caption says so, and says that neither
 // lane checks whether an answer is true.
 //
@@ -51,6 +56,18 @@ const SAMPLES: readonly { group: "a" | "b"; dy: number }[] = [
   { group: "b", dy: 3 },
 ];
 
+/** Arrowheads: length along the line and half-width across it, the same everywhere. */
+const HEAD = { len: 6, half: 4 } as const;
+/** Every arrow's tip stops this far short of the edge it points at. */
+export const GAP = 4;
+/** An arrow into a state glyph stops this far from the glyph's centre (radius 6 plus GAP). */
+const GLYPH_CLEAR = 6 + GAP;
+/** The junction dots where two paths meet. */
+const JUNCTION_R = 3;
+
+const headRight = (x: number, y: number) => `M ${String(x - HEAD.len)} ${String(y - HEAD.half)} L ${String(x)} ${String(y)} L ${String(x - HEAD.len)} ${String(y + HEAD.half)}`;
+const headDown = (x: number, y: number) => `M ${String(x - HEAD.half)} ${String(y - HEAD.len)} L ${String(x)} ${String(y)} L ${String(x + HEAD.half)} ${String(y - HEAD.len)}`;
+
 /** Where each part sits. Lane parts are in lane coordinates; the rest in drawing coordinates. */
 type Layout = {
   readonly view: readonly [number, number];
@@ -66,22 +83,26 @@ type Layout = {
   readonly scoreHead: string;
   readonly scale: { readonly x1: number; readonly x2: number; readonly y: number };
   readonly scoreLabel: Pt;
-  /** Agreement lane: the two meaning groups, the arrow to the guard, its head, the guard. */
+  /** Agreement lane: the two meaning groups, their paths into the guard-input junction, the
+      arrow from that junction to the guard, its head, the guard. */
   readonly groupA: Pt;
   readonly groupB: Pt;
+  readonly groupLinks: readonly [string, string];
+  readonly guardInput: Pt;
   readonly guardArrow: string;
   readonly guardHead: string;
   readonly guard: Pt;
-  readonly guardLabel: Pt & { readonly split: boolean };
+  readonly guardLabel: Pt & { readonly split: boolean; readonly anchor: "start" | "end" };
   readonly groupsLabel: Pt;
-  /** State: the rule the score feeds, the three glyphs, the two links that meet there. */
-  readonly stateRule: string;
-  readonly glyphs: { readonly low: Pt; readonly mid: Pt; readonly high: Pt };
+  /** State: the score's rail, the guard's link, the junction where they meet, one branch per
+      glyph (the branch from the junction is Consistent's), and the three glyphs. */
   readonly scoreLink: string;
-  readonly scoreLinkHead: string;
   readonly guardLink: string;
-  readonly guardLinkHead: string;
-  readonly stateLabel: Pt;
+  readonly stateJunction: Pt;
+  readonly branches: { readonly low: string; readonly mid: string; readonly high: string };
+  readonly branchHeads: { readonly low: string; readonly mid: string; readonly high: string };
+  readonly glyphs: { readonly low: Pt; readonly mid: Pt; readonly high: Pt };
+  readonly stateLabel: Pt & { readonly anchor: "start" | "end" };
 };
 
 const WIDE: Layout = {
@@ -92,24 +113,31 @@ const WIDE: Layout = {
   trunk: "M 28 48 V 126",
   tokenBranch: "M 28 126 Q 28 138 40 138 H 60",
   sampleSpine: "M 28 126 V 314 Q 28 326 40 326 H 57",
-  scoreArrow: "M 208 60 H 238",
-  scoreHead: "M 232 56 L 238 60 L 232 64",
+  // From the last token bar (x 200) to GAP before the scale (x 248).
+  scoreArrow: "M 204 60 H 244",
+  scoreHead: headRight(244, 60),
   scale: { x1: 248, x2: 392, y: 60 },
-  scoreLabel: { x: 248, y: 86 },
+  // Clear of the threshold ticks (scale y ± 8) by the same gap as every other label.
+  scoreLabel: { x: 248, y: 90 },
   groupA: { x: 176, y: 50 },
   groupB: { x: 176, y: 104 },
-  guardArrow: "M 196 77 H 240",
-  guardHead: "M 234 73 L 240 77 L 234 81",
+  // Each group's edge (radius 9 and 7) turns into the junction at x 208, midway between them.
+  groupLinks: ["M 185 50 H 196 Q 208 50 208 62 V 77", "M 183 104 H 196 Q 208 104 208 92 V 77"],
+  guardInput: { x: 208, y: 77 },
+  guardArrow: "M 208 77 H 244",
+  guardHead: headRight(244, 77),
   guard: { x: 262, y: 77 },
-  guardLabel: { x: 234, y: 112, split: false },
+  guardLabel: { x: 234, y: 112, split: false, anchor: "start" },
   groupsLabel: { x: 24, y: 140 },
-  stateRule: "M 478 244 V 340",
+  // The rail leaves the scale's end (448, 152), turns down at x 478 and ends at the junction.
+  scoreLink: "M 448 152 H 466 Q 478 152 478 164 V 329",
+  // From the guard's right vertex (332, 329) to the junction.
+  guardLink: "M 332 329 H 478",
+  stateJunction: { x: 478, y: 329 },
+  branches: { high: "M 478 255 H 490", mid: "M 478 292 H 490", low: "M 478 329 H 490" },
+  branchHeads: { high: headRight(500 - GLYPH_CLEAR, 255), mid: headRight(500 - GLYPH_CLEAR, 292), low: headRight(500 - GLYPH_CLEAR, 329) },
   glyphs: { high: { x: 500, y: 255 }, mid: { x: 500, y: 292 }, low: { x: 500, y: 329 } },
-  scoreLink: "M 452 152 H 466 Q 478 152 478 164 V 238",
-  scoreLinkHead: "M 474 232 L 478 238 L 482 232",
-  guardLink: "M 334 329 H 486",
-  guardLinkHead: "M 480 325 L 486 329 L 480 333",
-  stateLabel: { x: 466, y: 374 },
+  stateLabel: { x: 466, y: 374, anchor: "start" },
 };
 
 const STACKED: Layout = {
@@ -120,24 +148,33 @@ const STACKED: Layout = {
   trunk: "M 20 36 V 110",
   tokenBranch: "M 20 110 Q 20 122 32 122 H 48",
   sampleSpine: "M 20 110 V 342 Q 20 354 32 354 H 45",
-  scoreArrow: "M 208 60 H 216 Q 228 60 228 72 V 106",
-  scoreHead: "M 224 100 L 228 106 L 232 100",
+  // From the last token bar down to GAP above the scale (y 118), landing between the upper
+  // threshold (x ≈ 233) and the scale's end, clear of both ticks.
+  scoreArrow: "M 204 60 H 248 Q 260 60 260 72 V 114",
+  scoreHead: headDown(260, 114),
   scale: { x1: 120, x2: 290, y: 118 },
-  scoreLabel: { x: 120, y: 144 },
+  scoreLabel: { x: 120, y: 148 },
   groupA: { x: 150, y: 50 },
   groupB: { x: 150, y: 104 },
-  guardArrow: "M 170 77 H 174 Q 186 77 186 89 V 134",
-  guardHead: "M 182 128 L 186 134 L 190 128",
-  guard: { x: 186, y: 154 },
-  guardLabel: { x: 208, y: 150, split: true },
+  groupLinks: ["M 159 50 H 165 Q 177 50 177 62 V 77", "M 157 104 H 165 Q 177 104 177 92 V 77"],
+  guardInput: { x: 177, y: 77 },
+  // Out of the junction, then down to GAP above the guard's top vertex (y 158).
+  guardArrow: "M 177 77 H 196 Q 208 77 208 89 V 154",
+  guardHead: headDown(208, 154),
+  guard: { x: 208, y: 172 },
+  // Set left of the guard, clear of the score's rail on the right edge.
+  guardLabel: { x: 184, y: 168, split: true, anchor: "end" },
   groupsLabel: { x: 12, y: 140 },
-  stateRule: "M 100 552 H 334",
-  glyphs: { high: { x: 118, y: 530 }, mid: { x: 174, y: 530 }, low: { x: 230, y: 530 } },
-  scoreLink: "M 334 194 Q 346 194 346 206 V 540 Q 346 552 334 552",
-  scoreLinkHead: "M 340 548 L 334 552 L 340 556",
-  guardLink: "M 230 448 V 520",
-  guardLinkHead: "M 226 514 L 230 520 L 234 514",
-  stateLabel: { x: 100, y: 580 },
+  // The rail leaves the scale's end (334, 194), runs down the right edge, turns left under the
+  // glyph row and ends at the junction below Consistent.
+  scoreLink: "M 334 194 Q 346 194 346 206 V 524 Q 346 536 334 536 H 252",
+  // From the guard's bottom vertex (252, 466) down to the junction.
+  guardLink: "M 252 466 V 536",
+  stateJunction: { x: 252, y: 536 },
+  branches: { low: "M 252 536 V 554", mid: "M 290 536 V 554", high: "M 328 536 V 554" },
+  branchHeads: { low: headDown(252, 564 - GLYPH_CLEAR), mid: headDown(290, 564 - GLYPH_CLEAR), high: headDown(328, 564 - GLYPH_CLEAR) },
+  glyphs: { low: { x: 252, y: 564 }, mid: { x: 290, y: 564 }, high: { x: 328, y: 564 } },
+  stateLabel: { x: 234, y: 569, anchor: "end" },
 };
 
 /** The primary easing, and a firmer one for the final state reveal. */
@@ -240,7 +277,6 @@ export function UncertaintyLens({ mode = "idle", intro = false }: { mode?: "idle
   const t1 = scale.x1 + (scale.x2 - scale.x1) / 3;
   const t2 = scale.x1 + ((scale.x2 - scale.x1) * 2) / 3;
   const target = (g: "a" | "b") => (g === "a" ? { ...groupA, r: 9 } : { ...groupB, r: 7 });
-  const bracketX = groupA.x + 20;
 
   return (
     <svg
@@ -296,8 +332,8 @@ export function UncertaintyLens({ mode = "idle", intro = false }: { mode?: "idle
         <motion.text className={styles.label} x="0" y="96" {...rise(1.2)}>
           <tspan className={styles.step}>03</tspan> token signal
         </motion.text>
-        <motion.path className={styles.line} d={L.scoreArrow} {...draw(1.65, 0.2)} />
-        <motion.path className={styles.head} d={L.scoreHead} {...appear(1.8, 0.1)} />
+        <motion.path className={styles.line} data-link="score-arrow" d={L.scoreArrow} {...draw(1.65, 0.2)} />
+        <motion.path className={styles.line} data-head="score" d={L.scoreHead} {...appear(1.8, 0.1)} />
         <motion.path className={styles.scale} d={`M ${n(scale.x1)} ${n(scale.y)} H ${n(scale.x2)}`} {...draw(1.75, 0.25)} />
         <motion.path
           className={styles.threshold}
@@ -343,20 +379,19 @@ export function UncertaintyLens({ mode = "idle", intro = false }: { mode?: "idle
         <motion.text className={styles.label} x={L.groupsLabel.x} y={L.groupsLabel.y} {...rise(2.65)}>
           <tspan className={styles.step}>05</tspan> meaning groups
         </motion.text>
-        <motion.path
-          className={styles.line}
-          d={`M ${n(bracketX - 4)} ${n(groupA.y)} H ${n(bracketX)} V ${n(groupB.y)} H ${n(bracketX - 4)}`}
-          {...draw(2.75, 0.2)}
-        />
-        <motion.path className={styles.line} d={L.guardArrow} {...draw(2.8, 0.2)} />
-        <motion.path className={styles.head} d={L.guardHead} {...appear(2.95, 0.1)} />
+        {/* Both meaning groups converge on one guard-input junction, which points at the guard. */}
+        <motion.path className={styles.line} data-link="group-a" d={L.groupLinks[0]} {...draw(2.72, 0.2)} />
+        <motion.path className={styles.line} data-link="group-b" d={L.groupLinks[1]} {...draw(2.72, 0.2)} />
+        <motion.circle className={styles.junction} data-role="guard-input" cx={L.guardInput.x} cy={L.guardInput.y} r={JUNCTION_R} {...appear(2.86, 0.08)} />
+        <motion.path className={styles.line} data-link="to-guard" d={L.guardArrow} {...draw(2.86, 0.12)} />
+        <motion.path className={styles.line} data-head="guard" d={L.guardHead} {...appear(2.95, 0.08)} />
         <motion.path
           className={styles.guard}
           data-role="guard-mark"
           d={`M ${n(guard.x)} ${n(guard.y - 14)} L ${n(guard.x + 14)} ${n(guard.y)} L ${n(guard.x)} ${n(guard.y + 14)} L ${n(guard.x - 14)} ${n(guard.y)} Z`}
           {...pulse(2.95, 0.6)}
         />
-        <motion.text className={styles.label} x={guardLabel.x} y={guardLabel.y} data-role="guard" {...rise(3.05)}>
+        <motion.text className={styles.label} x={guardLabel.x} y={guardLabel.y} textAnchor={guardLabel.anchor} data-role="guard" {...rise(3.05)}>
           {guardLabel.split ? (
             <>
               <tspan x={guardLabel.x}>consistent</tspan>{" "}
@@ -370,14 +405,19 @@ export function UncertaintyLens({ mode = "idle", intro = false }: { mode?: "idle
         </motion.text>
       </g>
 
-      {/* 06 The lanes meet only here (from 3.2s): the score feeds the whole state rule; the guard
-          points at Consistent alone. Three possible states, revealed in turn, none selected. */}
-      <motion.path className={styles.link} d={L.scoreLink} {...draw(3.2, 0.35)} />
-      <motion.path className={styles.head} d={L.scoreLinkHead} {...appear(3.5, 0.1)} />
+      {/* 06 The lanes meet only here (from 3.2s): the score's rail feeds every state; the guard
+          joins it at one junction whose only output is Consistent. Three possible states, revealed
+          in turn, none selected. */}
+      <motion.path className={styles.link} data-link="score" d={L.scoreLink} {...draw(3.2, 0.35)} />
       <motion.path className={styles.link} data-link="guard" d={L.guardLink} {...draw(3.3, 0.3)} />
-      <motion.path className={styles.head} d={L.guardLinkHead} {...appear(3.55, 0.1)} />
-      <motion.path className={styles.scale} d={L.stateRule} {...draw(3.35, 0.3)} />
-      <motion.text className={styles.label} x={L.stateLabel.x} y={L.stateLabel.y} {...rise(3.6, 0.2)}>
+      <motion.circle className={styles.junction} data-role="state-junction" cx={L.stateJunction.x} cy={L.stateJunction.y} r={JUNCTION_R} {...appear(3.5, 0.1)} />
+      <motion.path className={styles.link} data-branch="high" d={L.branches.high} {...draw(3.48, 0.12)} />
+      <motion.path className={styles.link} data-branch="uncertain" d={L.branches.mid} {...draw(3.5, 0.12)} />
+      <motion.path className={styles.link} data-branch="consistent" d={L.branches.low} {...draw(3.56, 0.12)} />
+      <motion.path className={styles.link} data-head="high" d={L.branchHeads.high} {...appear(3.58, 0.08)} />
+      <motion.path className={styles.link} data-head="uncertain" d={L.branchHeads.mid} {...appear(3.6, 0.08)} />
+      <motion.path className={styles.link} data-head="consistent" d={L.branchHeads.low} {...appear(3.64, 0.08)} />
+      <motion.text className={styles.label} x={L.stateLabel.x} y={L.stateLabel.y} textAnchor={L.stateLabel.anchor} {...rise(3.6, 0.2)}>
         <tspan className={styles.step}>06</tspan> state
       </motion.text>
       <g data-role="states">

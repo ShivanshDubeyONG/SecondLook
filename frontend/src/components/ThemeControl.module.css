@@ -2,7 +2,7 @@
   display: inline-flex;
   gap: 0;
   padding: 2px;
-  border: 1px solid var(--rule-strong);
+  border: var(--line-hair) solid var(--rule-strong);
   border-radius: var(--radius);
   background: transparent;
 }

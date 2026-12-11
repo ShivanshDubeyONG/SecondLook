@@ -157,8 +157,8 @@ export const COPY = {
   },
 
   lens: {
-    caption: "Illustration of what is measured — not model output.",
-    note: "Agreement guards Consistent; it is not a risk-model input. Neither lane checks truth.",
+    // One caption block (D62): what the drawing is, the one reading rule it needs, and its limit.
+    caption: "Illustration only. Token signals drive the risk score; sample agreement only gates Consistent. Neither checks truth.",
   },
 
   analyzing: {
