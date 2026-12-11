@@ -2,11 +2,15 @@
 
 SecondLook is a local uncertainty signal for language-model answers. It is not a truth detector.
 
+<img width="1692" height="977" alt="image" src="https://github.com/user-attachments/assets/c179a784-ae19-4a37-b0c2-e663a87d0d01" />
+
+
 You type a short factual question. A small language model running on your own computer answers it, and SecondLook measures how uncertain the model was about that answer. The result is one of four states, an estimated risk that the answer is incorrect, and the evidence behind it. Nothing leaves your computer.
 
 SecondLook does not look anything up, check facts or detect hallucinations. A model that is consistently and confidently wrong can still get a low-risk result.
 
-<!-- Screenshots and the walkthrough video go here. -->
+<img width="1676" height="977" alt="image" src="https://github.com/user-attachments/assets/4390c3fd-091b-42e9-8aba-b35e2f73cc32" />
+
 
 ## Results
 
@@ -29,6 +33,9 @@ Observed error by state on the same test:
 | High risk — verify | 6,440 | 5,848 | 0.9081 |
 | Can't tell | 0 | — | — |
 
+<img width="1250" height="978" alt="image" src="https://github.com/user-attachments/assets/7b11b036-1305-4bf8-adf7-a1147782f3f5" />
+
+
 What this shows:
 
 - The states separate risk clearly. Observed error rises from 18% for Consistent answers to 56% for Uncertain and 91% for High risk. About one in five Consistent answers was still labelled incorrect, so Consistent never means correct.
@@ -39,6 +46,9 @@ The method was chosen on the training partition under a rule fixed in advance: a
 
 These are aggregate results. They say nothing certain about any single answer. Intervals are paired bootstrap intervals (2,000 resamples) for the metrics and Clopper–Pearson intervals for the states. The full report is in docs/FINAL_TEST_RESULTS.md.
 
+<img width="1395" height="882" alt="image" src="https://github.com/user-attachments/assets/a15bb6ed-a182-4fca-9236-98b10a07264e" />
+
+
 ## How it works
 
 1. Qwen2.5-1.5B-Instruct writes one concise answer with greedy decoding.
@@ -48,6 +58,9 @@ These are aggregate results. They say nothing certain about any single answer. I
 5. Frozen thresholds turn that risk into a state. Consistent also requires all five samples to agree in meaning; otherwise the answer is Uncertain or High risk. Can't tell is shown when the pipeline cannot assess an answer.
 
 Token colouring is a local uncertainty indicator, not a calibrated correctness probability, and agreement among samples is not proof of truth.
+
+<img width="1481" height="797" alt="image" src="https://github.com/user-attachments/assets/0e5f9926-7e01-42c0-af59-b046f0076d51" />
+
 
 ## The app
 
@@ -86,6 +99,9 @@ To host it on Render, create a Blueprint from this repository (render.yaml descr
 
 Counts are as of December 2026. The frontend checks run in GitHub Actions on every push.
 
+<img width="621" height="767" alt="image" src="https://github.com/user-attachments/assets/9ff64786-67d3-4ee6-8be5-0d91a7f31bc6" />
+
+
 ## Running it
 
 You need Windows 11, Python 3.11, Node.js 22 and an NVIDIA GPU with about 4 GB of free VRAM.
@@ -102,6 +118,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start_secondlook.ps1
 Then open http://127.0.0.1:8765/. The models take about a minute to load. Add -Rebuild to the last command after changing the frontend.
 
 PyTorch and Transformers are installed separately. Their tested versions and the one-time model download are described in experiments/README.md. The app itself never downloads anything.
+
+<img width="843" height="976" alt="image" src="https://github.com/user-attachments/assets/7a2e9ad3-7e0c-452d-bff2-33693e2d6742" />
+
 
 To run the tests:
 
@@ -120,6 +139,8 @@ npm run e2e
 - It was calibrated and tested on TriviaQA only, with one model, one prompt and one sampling seed. It may behave differently on other kinds of question.
 - Correctness labels are automatic, with no human label audit, and the model may have seen TriviaQA during pretraining.
 - It runs locally, one analysis at a time. Saved history is stored as plain text on the computer.
+
+<img width="902" height="976" alt="image" src="https://github.com/user-attachments/assets/84904c75-645e-45ac-9669-80fdd11df3fd" />
 
 ## Repository
 
