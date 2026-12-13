@@ -2,12 +2,12 @@
 
 SecondLook is a local uncertainty signal for language-model answers. It is not a truth detector.
 
-<img width="1692" height="977" alt="image" src="https://github.com/user-attachments/assets/c179a784-ae19-4a37-b0c2-e663a87d0d01" />
-
 
 You type a short factual question. A small language model running on your own computer answers it, and SecondLook measures how uncertain the model was about that answer. The result is one of four states, an estimated risk that the answer is incorrect, and the evidence behind it. Nothing leaves your computer.
 
 SecondLook does not look anything up, check facts or detect hallucinations. A model that is consistently and confidently wrong can still get a low-risk result.
+
+<img width="1692" height="977" alt="image" src="https://github.com/user-attachments/assets/c179a784-ae19-4a37-b0c2-e663a87d0d01" />
 
 
 ## Results
